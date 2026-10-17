@@ -48,7 +48,7 @@ def test_maryum_maria_collections_are_womens_unstitched():
 
 
 def test_other_categories_untouched():
-    for raw in ("Ready To Wear", "T-Shirts", "Other", "Fynora", None):
+    for raw in ("T-Shirts", "Other", "Sleepwear", "WEST", None):
         assert display_category({"brand": "X", "category": raw}) == raw
 
 

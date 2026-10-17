@@ -9,6 +9,7 @@ import re
 WOMENS_UNSTITCHED = "Women's Unstitched"
 MENS_UNSTITCHED = "Men's Unstitched"
 LUXURY_WEAR = "Luxury Wear"
+READY_TO_WEAR = "Ready To Wear"
 RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR)
 
 
@@ -66,6 +67,38 @@ _LUXURY_CATEGORIES = {
     ]
 }
 
+# Ye sab categories "Ready To Wear" mein dikhengi
+_READY_TO_WEAR_CATEGORIES = {
+    _clean(name)
+    for name in [
+        "Ready To Wear",
+        "Suits",
+        "Kurtas",
+        "Pret Aurura'25",
+        "DASTAAN PRET'24",
+        "LAWN TROSUER'READY TO WEAR-Lawn",
+        "Everywear 03",
+        "Everywear 17",
+        "Everywear Edit 04",
+        "Everywear Edit 05",
+        "Everywear 64",
+        "Easy Glam",
+        "Easy Glam 83",
+        "Forever June Vol-1",
+        "Forever June Vol-3",
+        "Forever June Vol-4",
+        "After June Vol 03",
+        "MAH",
+        "MIYA",
+        "MIYA Edition 2",
+        "Fynora",
+        "Fynora Vl 2",
+        "Fynora VI 2",
+        "Serein",
+        "CEIL-25",
+    ]
+}
+
 _MEN_GENDERS = {"men", "man", "male", "mens", "men's"}
 
 
@@ -77,6 +110,9 @@ def display_category(product):
 
     if category in _LUXURY_CATEGORIES:
         return LUXURY_WEAR
+
+    if category in _READY_TO_WEAR_CATEGORIES:
+        return READY_TO_WEAR
 
     is_unstitched = category in _UNSTITCHED_CATEGORIES or (
         brand == "khaadi" and category in {"fabric", "fabrics"}
