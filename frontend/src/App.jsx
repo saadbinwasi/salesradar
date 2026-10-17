@@ -624,6 +624,43 @@ export default function App() {
   });
   const products = summary.featured;
   const [brands, setBrands] = useState([]);
+  const [heroSearch, setHeroSearch] = useState("");
+  const [heroDeals, setHeroDeals] = useState([]);
+
+  // hero collage: sab se bade discount wale products (alag brands ko tarjeeh)
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch(`${API_BASE}/api/sale-products?limit=24&offset=0&sort=discount-desc`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+      .then((data) => {
+        if (cancelled) return;
+        const items = (Array.isArray(data.products) ? data.products : []).filter(
+          (item) => item.image_url
+        );
+        const seen = new Set();
+        const picks = [];
+        for (const item of items) {
+          const key = String(item.brand || "").toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          picks.push(item);
+          if (picks.length === 3) break;
+        }
+        for (const item of items) {
+          if (picks.length >= 3) break;
+          if (!picks.includes(item)) picks.push(item);
+        }
+        setHeroDeals(picks);
+      })
+      .catch((error) => console.error("Hero deals failed:", error));
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const maxDiscount = heroDeals.length ? getDiscount(heroDeals[0]) : 0;
 
   // product filters
   const [search, setSearch] = useState("");
@@ -1049,7 +1086,7 @@ export default function App() {
         .brand-marquee{overflow:hidden;background:var(--accent);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
         .marquee-track{display:flex;width:max-content;animation:marquee linear infinite}
         .brand-marquee:hover .marquee-track{animation-play-state:paused}
-        .marquee-group{display:flex;align-items:center;gap:28px;padding:9px 28px 9px 0}
+        .marquee-group{display:flex;align-items:center;gap:28px;padding:8px 28px 8px 0}
         .marquee-label{opacity:.8;text-transform:uppercase;letter-spacing:1px;font-size:11px}
         .marquee-item{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#fff;font:inherit;cursor:pointer;padding:0}
         .marquee-item::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
@@ -1090,6 +1127,29 @@ export default function App() {
         .sale-orb span{font-size:12px;letter-spacing:2px;font-weight:600;opacity:.85}
         .float-tag{position:absolute;background:#fff;padding:11px 15px;border-radius:12px;box-shadow:var(--shadow-md);font-size:13px;font-weight:600;color:var(--ink-2)}
         .tag-one{top:17px;right:0}.tag-two{bottom:17px;left:0}
+
+        .hero-search{display:flex;gap:8px;margin-top:22px;max-width:520px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow-sm);transition:border-color .15s,box-shadow .15s}
+        .hero-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+        .hero-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:10px 12px;font-size:15px;color:var(--ink)}
+        .hero-search button{border:0;background:var(--accent);color:#fff;border-radius:10px;padding:11px 18px;font-weight:600;cursor:pointer;transition:background .15s}
+        .hero-search button:hover{background:var(--accent-dark)}
+        .stat-grid{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:14px 28px;margin-top:30px}
+        .stat-item{border-left:2px solid var(--line);padding-left:14px}
+        .stat-item strong{display:block;font:800 26px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.6px;color:var(--ink)}
+        .stat-item span{font-size:12px;color:var(--muted)}
+
+        .hero-collage{position:relative;min-height:470px}
+        .collage-card{position:absolute;display:block;width:50%;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#fff;border:4px solid #fff;box-shadow:0 24px 50px -18px rgba(16,24,40,.35);transition:transform .25s}
+        .collage-card img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+        .collage-card.c0{left:0;top:0;transform:rotate(-4deg);z-index:1}
+        .collage-card.c1{right:0;top:11%;transform:rotate(4deg);z-index:2}
+        .collage-card.c2{left:27%;bottom:0;width:44%;transform:rotate(-1.5deg);z-index:3}
+        .collage-card:hover{transform:rotate(0) scale(1.03);z-index:5}
+        .collage-badge{position:absolute;top:10px;left:10px;background:var(--live);color:#fff;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700}
+        .collage-meta{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:1px;padding:28px 11px 10px;background:linear-gradient(transparent,rgba(16,24,40,.82));color:#fff;font-size:12px}
+        .collage-meta b{font-size:13px}
+        .collage-meta em{font-style:normal;opacity:.9}
+        .collage-card.c1 .collage-meta{align-items:flex-end;text-align:right}
 
         /* sections */
         .section{padding:52px 0}
@@ -1251,6 +1311,8 @@ export default function App() {
           .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
           .brand-grid,.skeleton-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
           .hero-inner{grid-template-columns:1fr .7fr;gap:20px}
+          .stat-grid{grid-template-columns:repeat(2,auto)}
+          .hero-collage{min-height:380px}
           .toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
           .recent-strip{flex-wrap:wrap}
           .recent-list{order:3;flex-basis:100%}
@@ -1263,6 +1325,10 @@ export default function App() {
           .hero{padding:44px 0}
           .hero-inner{grid-template-columns:1fr}
           .hero-art{min-height:230px}
+          .hero-collage{min-height:400px;max-width:400px;width:100%;margin:6px auto 0}
+          .stat-grid{grid-template-columns:1fr 1fr}
+          .stat-item strong{font-size:22px}
+          .hero-search button{padding:11px 14px}
           h1{letter-spacing:-1.4px}
           .hero-copy{font-size:15px}
           .section{padding:36px 0}
@@ -1318,9 +1384,6 @@ export default function App() {
         </div>
       )}
 
-      <div className="top-strip">
-        Discover clothing sales from Pakistani brands — all in one place.
-      </div>
 
       <header className="navbar">
         <a
@@ -1375,10 +1438,29 @@ export default function App() {
                   <em>Better prices.</em>
                 </h1>
                 <p className="hero-copy">
-                  Find discounted clothing from Pakistani fashion brands.
-                  Browse available deals or explore brands where sale links
-                  have been discovered.
+                  Live discounts from Pakistan's top fashion brands, tracked
+                  in one place and refreshed every day.
                 </p>
+
+                <form
+                  className="hero-search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    setSearch(heroSearch.trim());
+                    setSelectedBrand("All");
+                    setPage("deals");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <input
+                    type="text"
+                    value={heroSearch}
+                    onChange={(event) => setHeroSearch(event.target.value)}
+                    placeholder="Search shirts, kurta, brand..."
+                    aria-label="Search sale products"
+                  />
+                  <button type="submit">Search</button>
+                </form>
                 <div className="hero-actions">
                   <button className="primary-btn" onClick={() => goToProducts()}>
                     Browse sale products
@@ -1390,28 +1472,63 @@ export default function App() {
                     Explore brands
                   </button>
                 </div>
-                <div className="stat-row">
-                  <div className="stat-pill">
-                    <strong>{summary.total_products}</strong> products loaded
+                <div className="stat-grid">
+                  <div className="stat-item">
+                    <strong>{summary.total_products.toLocaleString("en-US")}</strong>
+                    <span>Deals tracked</span>
                   </div>
-                  <div className="stat-pill">
-                    <strong>{brands.length}</strong> brands discovered
+                  <div className="stat-item">
+                    <strong>{brands.length}</strong>
+                    <span>Brands</span>
                   </div>
-                  <div className="stat-pill">Prices in PKR</div>
+                  <div className="stat-item">
+                    <strong>{maxDiscount ? `${maxDiscount}%` : "—"}</strong>
+                    <span>Biggest discount</span>
+                  </div>
+                  <div className="stat-item">
+                    <strong>2×</strong>
+                    <span>Updates a day</span>
+                  </div>
                 </div>
               </div>
 
-              <div className="hero-art" aria-hidden="true">
-                <div className="sale-orb">
-                  <div>
-                    <span>THE SALE EDIT</span>
-                    <strong>SALE</strong>
-                    <span>FIND YOUR DEAL</span>
-                  </div>
+              {heroDeals.length > 0 ? (
+                <div className="hero-collage">
+                  {heroDeals.map((deal, i) => (
+                    <a
+                      key={deal.product_url || i}
+                      className={`collage-card c${i}`}
+                      href={deal.product_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${deal.title} - ${deal.brand}`}
+                    >
+                      <img
+                        src={deal.image_url}
+                        alt={deal.title}
+                        loading={i === 0 ? "eager" : "lazy"}
+                      />
+                      <span className="collage-badge">{getDiscount(deal)}% OFF</span>
+                      <span className="collage-meta">
+                        <b>{deal.brand}</b>
+                        <em>{formatPrice(deal.price)}</em>
+                      </span>
+                    </a>
+                  ))}
                 </div>
-                <div className="float-tag tag-one">✦ Fresh finds</div>
-                <div className="float-tag tag-two">↓ Better prices</div>
-              </div>
+              ) : (
+                <div className="hero-art" aria-hidden="true">
+                  <div className="sale-orb">
+                    <div>
+                      <span>THE SALE EDIT</span>
+                      <strong>SALE</strong>
+                      <span>FIND YOUR DEAL</span>
+                    </div>
+                  </div>
+                  <div className="float-tag tag-one">✦ Fresh finds</div>
+                  <div className="float-tag tag-two">↓ Better prices</div>
+                </div>
+              )}
             </div>
           </section>
 
