@@ -35,6 +35,18 @@ function getBrandLogo(brand) {
   return BRAND_LOGOS[key] || null;
 }
 
+// Hero collage ka pin kiya hua teesra card (haath se)
+const PINNED_HERO_DEAL = {
+  "brand": "Sapphire",
+  "title": "3 Piece - Embroidered Lawn Suit",
+  "price": 2495,
+  "original_price": 4990,
+  "gender": "Women",
+  "category": "Unstitched",
+  "product_url": "https://pk.sapphireonline.pk/collections/sale/products/PESGS26V164B.html",
+  "image_url": "https://pk.sapphireonline.pk/dw/image/v2/BKSB_PRD/on/demandware.static/-/Sites-sapphire-master-catalog/default/dw75f3c40c/images/feb26/11thFeb26/PESGS26V164B_3.JPG?sw=700&sh=933"
+};
+
 function logoSlug(brand) {
   return String(brand || "")
     .trim()
@@ -662,7 +674,7 @@ export default function App() {
         ) || women.find((item) => item !== firstWoman);
 
       if (cancelled) return;
-      setHeroDeals([firstWoman, men[0], secondWoman].filter(Boolean));
+      setHeroDeals([firstWoman, men[0], PINNED_HERO_DEAL].filter(Boolean));
       setMaxDiscount(topAll[0] ? getDiscount(topAll[0]) : 0);
     }
 
