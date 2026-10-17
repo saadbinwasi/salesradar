@@ -8,6 +8,8 @@ from urllib.parse import urlparse, unquote
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+import datastore
+
 # main.py is located inside ~/salesradar/backend/
 BASE_DIR = Path(__file__).resolve().parent
 PRODUCTS_FILE = BASE_DIR / "sale_products.json"
@@ -51,6 +53,10 @@ ADMIN_RETIRED_STEPS = {
 
 
 def _admin_json(path, default):
+    if datastore.use_db():
+        found, value = datastore.mapped_json(Path(path).name)
+        if found:
+            return value
     try:
         with open(path, "r", encoding="utf-8") as handle:
             return json.load(handle)
@@ -319,6 +325,10 @@ def admin_log(
 
 def read_json_file(file_path: Path, default):
     """Read a JSON file safely."""
+    if datastore.use_db():
+        found, value = datastore.mapped_json(file_path.name)
+        if found:
+            return value
     if not file_path.exists():
         return default
 
@@ -386,11 +396,15 @@ def get_all_products():
     seen_ids = set()
     seen_urls = set()
 
-    for file_path in files:
-        data = read_json_file(
-            file_path,
-            {"total_products": 0, "products": []},
+    if datastore.use_db():
+        sources = [[dict(p) for p in datastore.active_products()]]
+    else:
+        sources = (
+            read_json_file(file_path, {"total_products": 0, "products": []})
+            for file_path in files
         )
+
+    for data in sources:
 
         if isinstance(data, list):
             records = data
