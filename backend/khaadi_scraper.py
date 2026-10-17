@@ -61,6 +61,14 @@ def scrape_products():
             print(f"Could not load page: {error}")
             continue
 
+        # Khaadi kabhi kabhi doosre mulk ke IP ko apni US site par bhej deta hai
+        # (prices dollars mein). Aise data ko kabhi save nahi karna.
+        if "pk.khaadi.com" not in response.url:
+            raise SystemExit(
+                f"Khaadi ne region badal diya (redirect: {response.url}). "
+                "Galat data save nahi kiya."
+            )
+
         # Collect product cards from every page in this category.
         all_cards = []
         page_response = response
