@@ -28,15 +28,11 @@ def post(text):
         print("[slack] SLACK_WEBHOOK_URL nahi mila, skip.")
         return
 
-    request = urllib.request.Request(
-        url,
-        data=json.dumps({"text": text}).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-    )
-
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            print("[slack] bhej diya:", response.status)
+        import requests
+
+        response = requests.post(url, json={"text": text}, timeout=20)
+        print("[slack] bhej diya:", response.status_code)
     except Exception as exc:
         print("[slack] fail:", exc)
 
