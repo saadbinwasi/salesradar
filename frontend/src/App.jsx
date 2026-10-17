@@ -629,45 +629,41 @@ export default function App() {
 
   const [maxDiscount, setMaxDiscount] = useState(0);
 
-  // hero collage: 1 women + 1 men + 1 accessories (har ek ka sab se bada discount)
+  // hero collage: women + men + women (sab se bade discount, alag brands ko tarjeeh)
   useEffect(() => {
-    if (!summary.categories.length) return;
     let cancelled = false;
 
-    const grab = (extra, accept = () => true) =>
-      fetch(`${API_BASE}/api/sale-products?limit=24&offset=0&sort=discount-desc${extra}`)
+    const load = (extra) =>
+      fetch(`${API_BASE}/api/sale-products?limit=36&offset=0&sort=discount-desc${extra}`)
         .then((res) => (res.ok ? res.json() : { products: [] }))
-        .then(
-          (data) =>
-            (Array.isArray(data.products) ? data.products : []).find(
-              (item) => item.image_url && accept(item)
-            ) || null
+        .then((data) =>
+          (Array.isArray(data.products) ? data.products : []).filter(
+            (item) => item.image_url
+          )
         )
-        .catch(() => null);
-
-    const accessoryPattern =
-      /accessor|\bbags?\b|jewel|scarf|scarves|wallet|watch|belt|sunglass|hair/i;
+        .catch(() => []);
 
     async function loadHeroDeals() {
-      const accessoryCategories = summary.categories
-        .filter((name) => accessoryPattern.test(String(name)))
-        .slice(0, 5);
-
-      const [women, men, top] = await Promise.all([
-        grab("&gender=Women", (item) => normalizeGender(item.gender) === "women"),
-        grab("&gender=Men", (item) => normalizeGender(item.gender) === "men"),
-        grab(""),
+      const [womenAll, menAll, topAll] = await Promise.all([
+        load("&gender=Women"),
+        load("&gender=Men"),
+        load(""),
       ]);
 
-      let accessory = null;
-      for (const name of accessoryCategories) {
-        accessory = await grab(`&category=${encodeURIComponent(name)}`);
-        if (accessory) break;
-      }
+      const women = womenAll.filter((item) => normalizeGender(item.gender) === "women");
+      const men = menAll.filter((item) => normalizeGender(item.gender) === "men");
+
+      const firstWoman = women[0];
+      const secondWoman =
+        women.find(
+          (item) =>
+            item !== firstWoman &&
+            String(item.brand).toLowerCase() !== String(firstWoman?.brand).toLowerCase()
+        ) || women.find((item) => item !== firstWoman);
 
       if (cancelled) return;
-      setHeroDeals([women, men, accessory].filter(Boolean));
-      setMaxDiscount(top ? getDiscount(top) : 0);
+      setHeroDeals([firstWoman, men[0], secondWoman].filter(Boolean));
+      setMaxDiscount(topAll[0] ? getDiscount(topAll[0]) : 0);
     }
 
     loadHeroDeals();
@@ -675,7 +671,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [summary.categories]);
+  }, []);
 
   // product filters
   const [search, setSearch] = useState("");
@@ -1340,10 +1336,20 @@ export default function App() {
           .hero{padding:44px 0}
           .hero-inner{grid-template-columns:1fr}
           .hero-art{min-height:230px}
-          .hero-collage{min-height:400px;max-width:400px;width:100%;margin:6px auto 0}
-          .stat-grid{grid-template-columns:1fr 1fr}
-          .stat-item strong{font-size:22px}
+          .hero{padding:26px 0 34px}
+          h1{font-size:34px;margin-bottom:12px}
+          .hero-copy{line-height:1.6}
+          .hero-search{margin-top:16px}
+          .hero-search input{font-size:16px}
           .hero-search button{padding:11px 14px}
+          .hero-actions{flex-wrap:nowrap;gap:10px;margin-top:16px}
+          .hero-actions .primary-btn,.hero-actions .secondary-btn{flex:1;padding:12px 8px;font-size:14px;text-align:center}
+          .stat-grid{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px}
+          .stat-item{padding-left:10px}
+          .stat-item strong{font-size:19px}
+          .stat-item span{font-size:11px}
+          .stat-item:nth-child(4){display:none}
+          .hero-collage{min-height:300px;max-width:300px;width:100%;margin:6px auto 0}
           h1{letter-spacing:-1.4px}
           .hero-copy{font-size:15px}
           .section{padding:36px 0}
