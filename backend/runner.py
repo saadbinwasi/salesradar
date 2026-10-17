@@ -666,7 +666,13 @@ def main():
         )
 
     if args.once:
+        use_db = os.environ.get("DB_SYNC") == "1"
+        if use_db:
+            import db_sync
+            db_sync.restore_from_db()
         execute_run(selected, schedule_next=False)
+        if use_db:
+            db_sync.sync_to_db()
         return
 
     print(
@@ -695,6 +701,13 @@ def main():
                 wait_until(next_run)
 
             execute_run(selected, schedule_next=True)
+
+            if os.environ.get("DB_SYNC") == "1":
+                try:
+                    import db_sync
+                    db_sync.sync_to_db()
+                except Exception as exc:
+                    print(f"[runner] DB sync fail: {exc}", flush=True)
 
     except KeyboardInterrupt:
         update_state(running=False, current_step=None)
