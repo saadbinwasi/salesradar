@@ -627,40 +627,55 @@ export default function App() {
   const [heroSearch, setHeroSearch] = useState("");
   const [heroDeals, setHeroDeals] = useState([]);
 
-  // hero collage: sab se bade discount wale products (alag brands ko tarjeeh)
+  const [maxDiscount, setMaxDiscount] = useState(0);
+
+  // hero collage: 1 women + 1 men + 1 accessories (har ek ka sab se bada discount)
   useEffect(() => {
+    if (!summary.categories.length) return;
     let cancelled = false;
 
-    fetch(`${API_BASE}/api/sale-products?limit=24&offset=0&sort=discount-desc`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
-      .then((data) => {
-        if (cancelled) return;
-        const items = (Array.isArray(data.products) ? data.products : []).filter(
-          (item) => item.image_url
-        );
-        const seen = new Set();
-        const picks = [];
-        for (const item of items) {
-          const key = String(item.brand || "").toLowerCase();
-          if (seen.has(key)) continue;
-          seen.add(key);
-          picks.push(item);
-          if (picks.length === 3) break;
-        }
-        for (const item of items) {
-          if (picks.length >= 3) break;
-          if (!picks.includes(item)) picks.push(item);
-        }
-        setHeroDeals(picks);
-      })
-      .catch((error) => console.error("Hero deals failed:", error));
+    const grab = (extra, accept = () => true) =>
+      fetch(`${API_BASE}/api/sale-products?limit=24&offset=0&sort=discount-desc${extra}`)
+        .then((res) => (res.ok ? res.json() : { products: [] }))
+        .then(
+          (data) =>
+            (Array.isArray(data.products) ? data.products : []).find(
+              (item) => item.image_url && accept(item)
+            ) || null
+        )
+        .catch(() => null);
+
+    const accessoryPattern =
+      /accessor|\bbags?\b|jewel|scarf|scarves|wallet|watch|belt|sunglass|hair/i;
+
+    async function loadHeroDeals() {
+      const accessoryCategories = summary.categories
+        .filter((name) => accessoryPattern.test(String(name)))
+        .slice(0, 5);
+
+      const [women, men, top] = await Promise.all([
+        grab("&gender=Women", (item) => normalizeGender(item.gender) === "women"),
+        grab("&gender=Men", (item) => normalizeGender(item.gender) === "men"),
+        grab(""),
+      ]);
+
+      let accessory = null;
+      for (const name of accessoryCategories) {
+        accessory = await grab(`&category=${encodeURIComponent(name)}`);
+        if (accessory) break;
+      }
+
+      if (cancelled) return;
+      setHeroDeals([women, men, accessory].filter(Boolean));
+      setMaxDiscount(top ? getDiscount(top) : 0);
+    }
+
+    loadHeroDeals();
 
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  const maxDiscount = heroDeals.length ? getDiscount(heroDeals[0]) : 0;
+  }, [summary.categories]);
 
   // product filters
   const [search, setSearch] = useState("");
