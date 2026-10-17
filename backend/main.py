@@ -9,6 +9,11 @@ from urllib.parse import urlparse, unquote
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+try:
+    from .category_rules import RULE_GROUPS, apply_category_rules
+except ImportError:
+    from category_rules import RULE_GROUPS, apply_category_rules
+
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
     from . import datastore
 except ImportError:
@@ -588,6 +593,19 @@ def normalize_category(value):
     return CATEGORY_ALIASES.get(value, value)
 
 
+def product_matches_group(product, requested_category):
+    """Women's / Men's Unstitched ka filter bilkul exact chalta hai.
+
+    ("men's unstitched" lafz "women's unstitched" ke andar bhi aata hai.)
+    """
+    wanted = str(requested_category or "").strip().lower().replace("\u2019", "'")
+
+    if wanted in {name.lower() for name in RULE_GROUPS}:
+        return str(product.get("category", "")).strip().lower() == wanted
+
+    return product_matches_category(product, requested_category)
+
+
 def product_matches_category(product, requested_category):
     """
     Match the requested category against category, product type,
@@ -1125,7 +1143,7 @@ def get_sale_products(
     if category:
         products = [
             product for product in products
-            if product_matches_category(product, category)
+            if product_matches_group(product, category)
         ]
 
     if brand:
@@ -1220,35 +1238,21 @@ def get_product_detail(product_id: str):
 
 
 # --------------------------------------------------
-# KHAADI_FABRIC_RULE: Khaadi ki "Fabrics" category -> Unstitched
+# CATEGORY RULES: Women's / Men's Unstitched (category_rules.py)
 # --------------------------------------------------
 _get_live_products_raw = get_live_products
-_fabric_cache = {"source": None, "length": -1, "output": []}
+_rules_cache = {"source": None, "length": -1, "output": []}
 
 
 def get_live_products(*args, **kwargs):
-    """Wrapper: sirf Khaadi ke "Fabrics" products ki category Unstitched kar do."""
+    """Wrapper: category rules lagakar products wapas karta hai."""
     source = _get_live_products_raw(*args, **kwargs)
-    cache = _fabric_cache
+    cache = _rules_cache
 
     if cache["source"] is source and cache["length"] == len(source):
         return cache["output"]
 
-    output = []
-
-    for product in source:
-        if (
-            normalize_text(product.get("brand")) == "khaadi"
-            and normalize_text(product.get("category")) in {"fabric", "fabrics"}
-        ):
-            product = {
-                **product,
-                "original_category": product.get("category"),
-                "category": "Unstitched",
-            }
-
-        output.append(product)
-
+    output = apply_category_rules(source)
     cache.update(source=source, length=len(source), output=output)
     return output
 

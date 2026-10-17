@@ -1,0 +1,86 @@
+"""Category rules: kuch categories ko saaf naam dena.
+
+Asli data (database) kabhi nahi badalta; API jawab dene se pehle sirf dikhane wali
+category badalti hai. Naya rule lagana ho to neeche list mein naam jodein.
+"""
+
+import re
+
+WOMENS_UNSTITCHED = "Women's Unstitched"
+MENS_UNSTITCHED = "Men's Unstitched"
+RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED)
+
+
+def _clean(value):
+    text = str(value or "").replace("\u2019", "'").replace("\u2018", "'")
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+# Maryum & Maria ki unstitched collections (category ke asli naam)
+_MARYUM_MARIA_COLLECTIONS = [
+    "Luxury Unstitched",
+    "Luxury Unstitched 38",
+    "Luxury Unstitched Edit-1",
+    "Eid Edit Unstitched Lawn",
+    "EID LUXURY LAWN-24'FORMAL WEAR-Lawn",
+    "The Eid Affair",
+    "Floral Chapter 1",
+    "Bloom Poise Edit - 1",
+    "Golden Hour",
+    "Golden Hour Vol 2",
+    "IZARA'25",
+    "Shaahi Edit",
+    "Celestine",
+    "Amani",
+    "Nayara",
+    "Dali",
+    "Koel",
+    "SIA",
+    "Kaar",
+    "AKS Monochromatic",
+]
+
+_UNSTITCHED_CATEGORIES = {
+    _clean(name)
+    for name in ["Unstitched", "Men's Unstitched"] + _MARYUM_MARIA_COLLECTIONS
+}
+
+_MEN_GENDERS = {"men", "man", "male", "mens", "men's"}
+
+
+def display_category(product):
+    """Product ki dikhane wali category (rule na lage to asli hi wapas)."""
+    raw = product.get("category")
+    category = _clean(raw)
+    brand = _clean(product.get("brand"))
+
+    is_unstitched = category in _UNSTITCHED_CATEGORIES or (
+        brand == "khaadi" and category in {"fabric", "fabrics"}
+    )
+
+    if not is_unstitched:
+        return raw
+
+    if category == "men's unstitched" or _clean(product.get("gender")) in _MEN_GENDERS:
+        return MENS_UNSTITCHED
+
+    return WOMENS_UNSTITCHED
+
+
+def apply_category_rules(products):
+    """Products ki list; jin par rule lagta hai unki copy (asli naam original_category mein)."""
+    output = []
+
+    for product in products:
+        new_category = display_category(product)
+
+        if new_category != product.get("category"):
+            product = {
+                **product,
+                "original_category": product.get("category"),
+                "category": new_category,
+            }
+
+        output.append(product)
+
+    return output
