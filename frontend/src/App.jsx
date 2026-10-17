@@ -35,6 +35,14 @@ function getBrandLogo(brand) {
   return BRAND_LOGOS[key] || null;
 }
 
+function logoSlug(brand) {
+  return String(brand || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 function hostFromUrl(url) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -261,14 +269,15 @@ function HeartIcon() {
 }
 
 // Logo order: local logo (BRAND_LOGOS) -> Google favicon -> fallback
-function BrandLogo({ name, domain, size = "md", fallback = "initial" }) {
+function BrandLogo({ name, domain, size = "md", fallback = "initial", localOnly = false }) {
   const sources = useMemo(() => {
     const list = [];
     const local = getBrandLogo(name);
     if (local) list.push(local);
-    if (domain) list.push(faviconUrl(domain));
+    if (localOnly) list.push(`/images/logos/${logoSlug(name)}.png`);
+    if (domain && !localOnly) list.push(faviconUrl(domain));
     return list;
-  }, [name, domain]);
+  }, [name, domain, localOnly]);
 
   const sourceKey = sources.join("|");
   const [index, setIndex] = useState(0);
@@ -340,8 +349,9 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
           <BrandLogo
             name={String(product.brand || "Brand")}
             domain={domain}
-            size="sm"
+            size="lg"
             fallback="text"
+            localOnly
           />
         </div>
 
@@ -1119,8 +1129,8 @@ export default function App() {
         .heart-btn.saved{animation:heartPop .35s}
         @keyframes heartPop{50%{transform:scale(1.28)}}
         .product-info{padding:16px 16px 14px}
-        .product-brand{display:flex;align-items:center;min-height:52px;margin-bottom:10px}
-        .brand-text{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink)}
+        .product-brand{display:flex;align-items:center;min-height:48px;margin-bottom:10px}
+        .brand-text{font:800 17px 'Plus Jakarta Sans',sans-serif;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink);line-height:1.1}
         .product-info h3{font-size:15px;line-height:1.4;margin-bottom:10px;min-height:42px;font-weight:600}
         .product-tags{margin:0 0 14px}
         .tag-pill{display:inline-flex;align-items:center;gap:7px;background:var(--line-2);color:var(--ink-2);border-radius:999px;padding:4px 11px;font-size:12px;text-transform:capitalize}
@@ -1177,6 +1187,8 @@ export default function App() {
         .logo-tile.md{width:62px;height:62px}
         .logo-tile.sm{width:92px;height:52px;border-radius:12px;font-size:20px;background:#fff}
         .logo-tile.sm img{padding:4px}
+        .logo-tile.lg{display:flex;align-items:center;justify-content:flex-start;width:auto;height:48px;max-width:170px;background:transparent;border:0;border-radius:0;overflow:visible}
+        .logo-tile.lg img{width:auto;height:100%;max-width:170px;padding:0;object-fit:contain}
         .logo-tile img{width:100%;height:100%;object-fit:contain;padding:8px}
         .brand-card:hover .logo-tile{background:var(--accent-soft)}
         .brand-meta{flex:1;min-width:0}
@@ -1258,7 +1270,10 @@ export default function App() {
           .toolbar{grid-template-columns:1fr 1fr}
           .toolbar input[type="search"]{grid-column:1/-1}
           .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-          .product-image{height:180px}
+          .product-image{height:auto;aspect-ratio:2/3}
+          .product-brand{min-height:40px;margin-bottom:8px}
+          .logo-tile.lg{height:38px;max-width:130px}
+          .brand-text{font-size:14px;letter-spacing:1.4px}
           .product-info{padding:12px}
           .product-info h3{font-size:13px}
           .brand-grid,.skeleton-grid{grid-template-columns:1fr}
