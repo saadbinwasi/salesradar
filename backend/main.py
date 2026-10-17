@@ -1036,6 +1036,52 @@ def get_live_sale_brands(
     }
 
 
+@app.get("/api/catalog-summary")
+def get_catalog_summary():
+    """Chhota summary: frontend ko poora catalog download nahi karna parta."""
+    ordered = sorted(
+        get_live_products(),
+        key=lambda product: (
+            product["price"],
+            normalize_text(product.get("brand")),
+            normalize_text(product.get("title")),
+        ),
+    )
+
+    categories = {}
+    brands = {}
+
+    for product in ordered:
+        original = str(product.get("category") or "").strip()
+
+        if original:
+            key = original.lower()
+
+            if key == "ready to wear":
+                categories[key] = "Ready To Wear"
+            elif key not in categories:
+                categories[key] = original
+
+        brand = product.get("brand")
+
+        if brand:
+            row = brands.setdefault(
+                str(brand),
+                {"brand": str(brand), "count": 0, "sample_url": None},
+            )
+            row["count"] += 1
+
+            if not row["sample_url"]:
+                row["sample_url"] = product.get("product_url")
+
+    return {
+        "total_products": len(ordered),
+        "categories": list(categories.values()),
+        "brands": list(brands.values()),
+        "featured": ordered[:4],
+    }
+
+
 @app.get("/api/sale-products")
 def get_sale_products(
     gender: Optional[str] = Query(default=None),

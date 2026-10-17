@@ -604,7 +604,13 @@ export default function App() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
-  const [products, setProducts] = useState([]);
+  const [summary, setSummary] = useState({
+    total_products: 0,
+    categories: [],
+    brands: [],
+    featured: [],
+  });
+  const products = summary.featured;
   const [brands, setBrands] = useState([]);
 
   // product filters
@@ -643,37 +649,22 @@ export default function App() {
       setProductError("");
 
       try {
-        const limit = 500;
-        let offset = 0;
-        let allProducts = [];
-        let total = Infinity;
+        const response = await fetch(`${API_BASE}/api/catalog-summary`);
 
-        while (offset < total) {
-          const response = await fetch(
-            `${API_BASE}/api/sale-products?limit=${limit}&offset=${offset}`
-          );
-
-          if (!response.ok) {
-            throw new Error(`Products API returned ${response.status}`);
-          }
-
-          const data = await response.json();
-
-          if (Array.isArray(data)) {
-            allProducts = data;
-            break;
-          }
-
-          const items = Array.isArray(data.products) ? data.products : [];
-
-          total = Number(data.total_products ?? items.length);
-          allProducts = [...allProducts, ...items];
-
-          if (items.length === 0) break;
-          offset += items.length;
+        if (!response.ok) {
+          throw new Error(`Catalog summary API returned ${response.status}`);
         }
 
-        if (!cancelled) setProducts(allProducts);
+        const data = await response.json();
+
+        if (!cancelled) {
+          setSummary({
+            total_products: Number(data.total_products) || 0,
+            categories: Array.isArray(data.categories) ? data.categories : [],
+            brands: Array.isArray(data.brands) ? data.brands : [],
+            featured: Array.isArray(data.featured) ? data.featured : [],
+          });
+        }
       } catch (error) {
         console.error("Products loading failed:", error);
 
@@ -727,47 +718,25 @@ export default function App() {
     };
   }, []);
 
-  const categories = useMemo(() => {
-    const uniqueCategories = new Map();
-
-    products.forEach((product) => {
-      const original = String(product.category || "").trim();
-      if (!original) return;
-
-      const key = original.toLowerCase();
-
-      if (key === "ready to wear") {
-        uniqueCategories.set(key, "Ready To Wear");
-      } else if (!uniqueCategories.has(key)) {
-        uniqueCategories.set(key, original);
-      }
-    });
-
-    return ["All", ...uniqueCategories.values()];
-  }, [products]);
+  const categories = useMemo(
+    () => ["All", ...summary.categories],
+    [summary.categories]
+  );
 
   const productBrands = useMemo(
-    () => [
-      "All",
-      ...new Set(
-        products
-          .map((product) => product.brand)
-          .filter(Boolean)
-          .map(String)
-      ),
-    ],
-    [products]
+    () => ["All", ...summary.brands.map((item) => String(item.brand))],
+    [summary.brands]
   );
 
   // brand name -> kitne products catalog mein hain
   const productCountByBrand = useMemo(() => {
     const map = {};
-    products.forEach((product) => {
-      const key = String(product.brand || "").toLowerCase();
-      if (key) map[key] = (map[key] || 0) + 1;
+    summary.brands.forEach((item) => {
+      const key = String(item.brand || "").toLowerCase();
+      if (key) map[key] = (map[key] || 0) + (Number(item.count) || 0);
     });
     return map;
-  }, [products]);
+  }, [summary.brands]);
 
   useEffect(() => {
     try {
@@ -794,15 +763,15 @@ export default function App() {
       if (domain) map[getBrandName(brand).toLowerCase()] = domain;
     });
 
-    products.forEach((product) => {
+    summary.brands.forEach((product) => {
       const key = String(product.brand || "").toLowerCase();
       if (!key || map[key]) return;
-      const domain = hostFromUrl(product.product_url);
+      const domain = hostFromUrl(product.sample_url);
       if (domain) map[key] = domain;
     });
 
     return map;
-  }, [brands, products]);
+  }, [brands, summary.brands]);
 
   // ---- Server-side listing: backend se 24-24 products ----
   const [query, setQuery] = useState({ search: "", min: "", max: "" });
@@ -1363,7 +1332,7 @@ export default function App() {
                 </div>
                 <div className="stat-row">
                   <div className="stat-pill">
-                    <strong>{products.length}</strong> products loaded
+                    <strong>{summary.total_products}</strong> products loaded
                   </div>
                   <div className="stat-pill">
                     <strong>{brands.length}</strong> brands discovered
@@ -1402,7 +1371,7 @@ export default function App() {
                 <div className="loading-state">Loading sale products…</div>
               ) : productError ? (
                 <div className="error-state">{productError}</div>
-              ) : products.length === 0 ? (
+              ) : summary.total_products === 0 ? (
                 <div className="empty-state">
                   No products have been added to the catalog yet.
                 </div>
