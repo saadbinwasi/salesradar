@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Frontend
+node_modules/
+dist/
+
+# macOS
+.DS_Store
+
+# Local safety backups
+/backups/
+
+# Runtime data (ye database mein jayega, git mein nahi)
+backend/*.json
+backend/logs/
+
+# Safety copies
+*.bak
+*.backup
+*.backup.*

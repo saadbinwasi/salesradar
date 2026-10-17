@@ -1,0 +1,267 @@
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urljoin
+
+import requests
+from bs4 import BeautifulSoup
+
+BASE_DIR = Path(__file__).resolve().parent
+OUTPUT_FILE = BASE_DIR / "khaadi_products.json"
+
+SALE_URLS = [
+    "https://pk.khaadi.com/sale/",
+    "https://pk.khaadi.com/sale/ready-to-wear/",
+    "https://pk.khaadi.com/sale/fabrics/",
+    "https://pk.khaadi.com/sale/tailored/",
+    "https://pk.khaadi.com/sale/fragrances/",
+]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                  "AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/130.0.0.0 Safari/537.36"
+}
+
+
+def get_price(element):
+    if not element:
+        return None
+
+    value = element.get("content")
+
+    if value:
+        try:
+            return float(value)
+        except (ValueError, TypeError):
+            pass
+
+    text = element.get_text(" ", strip=True)
+    digits = "".join(char for char in text if char.isdigit() or char == ".")
+
+    try:
+        return float(digits) if digits else None
+    except ValueError:
+        return None
+
+
+def scrape_products():
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    products_by_url = {}
+
+    for sale_url in SALE_URLS:
+        print(f"\nOpening: {sale_url}")
+
+        try:
+            response = session.get(sale_url, timeout=30)
+            response.raise_for_status()
+        except requests.RequestException as error:
+            print(f"Could not load page: {error}")
+            continue
+
+        # Collect product cards from every page in this category.
+        all_cards = []
+        page_response = response
+        seen_page_urls = {response.url}
+        page_number = 1
+        max_pages = 110
+
+        while True:
+            soup = BeautifulSoup(
+                page_response.text,
+                "html.parser",
+            )
+            page_cards = soup.select(".product-tile")
+            all_cards.extend(page_cards)
+
+            print(
+                f"  Page {page_number}: "
+                f"{len(page_cards)} product cards"
+            )
+
+            placeholder = soup.select_one(
+                ".infinite-scroll-placeholder[data-grid-url]"
+            )
+
+            if not placeholder or not placeholder.get("data-grid-url"):
+                break
+
+            next_url = urljoin(
+                page_response.url,
+                placeholder["data-grid-url"],
+            )
+
+            if next_url in seen_page_urls:
+                print("  Repeated page URL detected; stopping.")
+                break
+
+            if page_number >= max_pages:
+                print(
+                    f"  Safety limit reached ({max_pages} pages) "
+                    "for this category."
+                )
+                break
+
+            seen_page_urls.add(next_url)
+
+            try:
+                next_response = session.get(
+                    next_url,
+                    timeout=30,
+                )
+                next_response.raise_for_status()
+            except requests.RequestException as error:
+                print(f"  Could not load next page: {error}")
+                break
+
+            next_soup = BeautifulSoup(
+                next_response.text,
+                "html.parser",
+            )
+
+            if not next_soup.select(".product-tile"):
+                print("  No product cards on next page; stopping.")
+                break
+
+            page_response = next_response
+            page_number += 1
+
+        cards = all_cards
+        print(f"Total product cards found: {len(cards)}")
+
+        for card in cards:
+            link = card.select_one("a[href]")
+            if not link:
+                continue
+
+            product_url = urljoin(response.url, link["href"])
+            product_url = product_url.split("?")[0]
+
+            price_container = card.select_one(".price")
+            if not price_container:
+                continue
+
+            original_element = price_container.select_one(
+                ".strike-through .value"
+            )
+            sale_element = price_container.select_one(
+                ".sales .value"
+            )
+
+            original_price = get_price(original_element)
+            price = get_price(sale_element)
+
+            # Only save products with a real discount.
+            if (
+                original_price is None
+                or price is None
+                or original_price <= price
+                or price <= 0
+            ):
+                continue
+
+            title_element = card.select_one(".pdp-link a, .pdp-link")
+            title = (
+                title_element.get_text(" ", strip=True)
+                if title_element
+                else ""
+            )
+
+            if not title:
+                title = link.get_text(" ", strip=True)
+
+            if not title:
+                continue
+
+            image = card.select_one("img")
+            image_url = None
+
+            if image:
+                image_url = (
+                    image.get("src")
+                    or image.get("data-src")
+                    or image.get("data-lazy")
+                )
+
+                if not image_url:
+                    srcset = image.get("srcset", "")
+                    if srcset:
+                        image_url = srcset.split(",")[0].strip().split(" ")[0]
+
+                if image_url:
+                    image_url = urljoin(response.url, image_url)
+
+            product_id = product_url.rstrip("/").split("/")[-1]
+
+            discount = round(
+                ((original_price - price) / original_price) * 100,
+                2,
+            )
+
+            title_upper = title.upper()
+
+            if any(word in title_upper for word in [
+                "FRAGRANCE", "PERFUME", "MIST", "EAU DE"
+            ]):
+                category = "Fragrances"
+            elif any(word in title_upper for word in [
+                "FABRIC", "UNSTITCHED", "LAWN SUIT", "3-PIECE"
+            ]):
+                category = "Fabrics"
+            elif any(word in title_upper for word in [
+                "KURTA", "SHIRT", "DRESS", "READY TO WEAR", "TROUSER"
+            ]):
+                category = "Ready To Wear"
+            else:
+                category = "Other"
+
+            product = {
+                "id": product_id,
+                "brand": "Khaadi",
+                "title": title,
+                "product_type": category,
+                "category": category,
+                "gender": "Women",
+                "product_url": product_url,
+                "image_url": image_url,
+                "currency": "PKR",
+                "price": price,
+                "original_price": original_price,
+                "discount_percentage": discount,
+                "available_discounted_variants": [],
+                "selected_variant": "Default",
+                "last_checked": datetime.now(timezone.utc).isoformat(),
+            }
+
+            products_by_url[product_url] = product
+
+    products = list(products_by_url.values())
+
+    OUTPUT_FILE.write_text(
+        json.dumps(
+            {
+                "total_products": len(products),
+                "products": products,
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    print("\nScraping complete!")
+    print("Discounted products saved:", len(products))
+    print("Output file:", OUTPUT_FILE)
+
+    for product in products[:10]:
+        print(
+            f"- {product['title']} | "
+            f"Rs {product['price']:,.0f} | "
+            f"{product['discount_percentage']}% off"
+        )
+
+
+if __name__ == "__main__":
+    scrape_products()
