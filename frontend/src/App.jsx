@@ -388,7 +388,9 @@ function BrandCard({
   onViewProducts,
   domain,
 }) {
-  const unverified = !catalogLoading && productCount === 0;
+  // Abhi sab brands "Live sale" dikhte hain; verification baad mein theek karenge.
+  // Purani logic: const unverified = !catalogLoading && productCount === 0;
+  const unverified = false;
   const [open, setOpen] = useState(false);
 
   const name = getBrandName(brand);
@@ -1033,6 +1035,17 @@ export default function App() {
         .app-shell{min-height:100vh}
         .container{width:min(1160px,90%);margin:auto}
 
+        /* brand marquee (announcement bar ke upar) */
+        .brand-marquee{overflow:hidden;background:var(--accent);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+        .marquee-track{display:flex;width:max-content;animation:marquee linear infinite}
+        .brand-marquee:hover .marquee-track{animation-play-state:paused}
+        .marquee-group{display:flex;align-items:center;gap:28px;padding:9px 28px 9px 0}
+        .marquee-label{opacity:.8;text-transform:uppercase;letter-spacing:1px;font-size:11px}
+        .marquee-item{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#fff;font:inherit;cursor:pointer;padding:0}
+        .marquee-item::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
+        .marquee-item:hover{text-decoration:underline}
+        @keyframes marquee{to{transform:translateX(-50%)}}
+
         /* top strip + navbar */
         .top-strip{padding:9px 16px;text-align:center;background:var(--ink);color:#d0d5dd;font-size:12px}
         .navbar{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px max(5%,calc((100% - 1160px)/2));background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
@@ -1106,7 +1119,7 @@ export default function App() {
         .heart-btn.saved{animation:heartPop .35s}
         @keyframes heartPop{50%{transform:scale(1.28)}}
         .product-info{padding:16px 16px 14px}
-        .product-brand{display:flex;align-items:center;min-height:38px;margin-bottom:8px}
+        .product-brand{display:flex;align-items:center;min-height:52px;margin-bottom:10px}
         .brand-text{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink)}
         .product-info h3{font-size:15px;line-height:1.4;margin-bottom:10px;min-height:42px;font-weight:600}
         .product-tags{margin:0 0 14px}
@@ -1162,8 +1175,8 @@ export default function App() {
         .brand-card-top{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
         .logo-tile{flex-shrink:0;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line-2);border-radius:14px;overflow:hidden;color:var(--accent);font:800 24px 'Plus Jakarta Sans',sans-serif}
         .logo-tile.md{width:62px;height:62px}
-        .logo-tile.sm{width:38px;height:38px;border-radius:10px;font-size:16px;background:#fff}
-        .logo-tile.sm img{padding:5px}
+        .logo-tile.sm{width:92px;height:52px;border-radius:12px;font-size:20px;background:#fff}
+        .logo-tile.sm img{padding:4px}
         .logo-tile img{width:100%;height:100%;object-fit:contain;padding:8px}
         .brand-card:hover .logo-tile{background:var(--accent-soft)}
         .brand-meta{flex:1;min-width:0}
@@ -1257,6 +1270,38 @@ export default function App() {
           *{animation:none!important;transition:none!important}
         }
       `}</style>
+
+      {brands.length > 0 && (
+        <div className="brand-marquee" aria-label="Brands with active sales">
+          <div
+            className="marquee-track"
+            style={{ animationDuration: `${Math.max(24, brands.length * 3)}s` }}
+          >
+            {[0, 1].map((copy) => (
+              <div className="marquee-group" key={copy} aria-hidden={copy === 1}>
+                <span className="marquee-label">Active sales</span>
+                {brands.map((brand, i) => {
+                  const name = getBrandName(brand);
+                  return (
+                    <button
+                      key={`${name}-${i}`}
+                      type="button"
+                      className="marquee-item"
+                      tabIndex={copy === 1 ? -1 : 0}
+                      onClick={() => {
+                        pickRecentBrand(name);
+                        setPage("brands");
+                      }}
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="top-strip">
         Discover clothing sales from Pakistani brands — all in one place.
