@@ -29,6 +29,12 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        # production: CORS_ORIGINS=https://site1.vercel.app,https://site2.com
+        *[
+            o.strip().rstrip("/")
+            for o in os.environ.get("CORS_ORIGINS", "").split(",")
+            if o.strip()
+        ],
     ],
     allow_credentials=True,
     allow_methods=["*"],
