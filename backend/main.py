@@ -1217,3 +1217,42 @@ def get_product_detail(product_id: str):
         status_code=404,
         detail="Product not found",
     )
+
+
+# --------------------------------------------------
+# KHAADI_FABRIC_RULE: Khaadi ki "Fabrics" category -> Unstitched
+# --------------------------------------------------
+_get_live_products_raw = get_live_products
+_fabric_cache = {"source": None, "length": -1, "output": []}
+
+
+def get_live_products(*args, **kwargs):
+    """Wrapper: sirf Khaadi ke "Fabrics" products ki category Unstitched kar do."""
+    source = _get_live_products_raw(*args, **kwargs)
+    cache = _fabric_cache
+
+    if cache["source"] is source and cache["length"] == len(source):
+        return cache["output"]
+
+    output = []
+
+    for product in source:
+        if (
+            normalize_text(product.get("brand")) == "khaadi"
+            and normalize_text(product.get("category")) in {"fabric", "fabrics"}
+        ):
+            product = {
+                **product,
+                "original_category": product.get("category"),
+                "category": "Unstitched",
+            }
+
+        output.append(product)
+
+    cache.update(source=source, length=len(source), output=output)
+    return output
+
+
+for _attr in ("cache_clear", "cache_info"):
+    if hasattr(_get_live_products_raw, _attr):
+        setattr(get_live_products, _attr, getattr(_get_live_products_raw, _attr))
