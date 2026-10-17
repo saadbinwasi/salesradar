@@ -8,7 +8,8 @@ import re
 
 WOMENS_UNSTITCHED = "Women's Unstitched"
 MENS_UNSTITCHED = "Men's Unstitched"
-RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED)
+LUXURY_WEAR = "Luxury Wear"
+RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR)
 
 
 def _clean(value):
@@ -45,6 +46,26 @@ _UNSTITCHED_CATEGORIES = {
     for name in ["Unstitched", "Men's Unstitched"] + _MARYUM_MARIA_COLLECTIONS
 }
 
+# Maryum & Maria ki formal / bridal collections -> "Luxury Wear"
+_LUXURY_CATEGORIES = {
+    _clean(name)
+    for name in [
+        "ADAAB'FORMAL WEAR-Fancy",
+        "MEHR O MAAH'BRIDAL WEAR-Fancy",
+        "Formal Edit 42",
+        "Husn",
+        "Serene",
+        "Bridal Collection'BRIDAL WEAR-Fancy",
+        "Khamaaj",
+        "Rani Celeste",
+        "RIWAYAT-FORMAL-WEAR",
+        "ZAMANI BEGUM'FORMAL WEAR-Fancy",
+        "Resplendent Collection'FORMAL WEAR-Fancy",
+        "PARIZAY-24'FORMAL WEAR-Fancy",
+        "gulshan-e-makhmal",
+    ]
+}
+
 _MEN_GENDERS = {"men", "man", "male", "mens", "men's"}
 
 
@@ -53,6 +74,9 @@ def display_category(product):
     raw = product.get("category")
     category = _clean(raw)
     brand = _clean(product.get("brand"))
+
+    if category in _LUXURY_CATEGORIES:
+        return LUXURY_WEAR
 
     is_unstitched = category in _UNSTITCHED_CATEGORIES or (
         brand == "khaadi" and category in {"fabric", "fabrics"}
