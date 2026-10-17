@@ -40,7 +40,10 @@ def _cached(key, ttl, loader):
 
 
 def _query(sql, params=()):
-    import db
+    try:
+        from . import db
+    except ImportError:
+        import db
     with db.connect() as conn:
         return conn.execute(sql, params).fetchall()
 

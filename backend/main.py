@@ -8,7 +8,10 @@ from urllib.parse import urlparse, unquote
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-import datastore
+try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
+    from . import datastore
+except ImportError:
+    import datastore
 
 # main.py is located inside ~/salesradar/backend/
 BASE_DIR = Path(__file__).resolve().parent
