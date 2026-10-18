@@ -9,8 +9,9 @@ import re
 WOMENS_UNSTITCHED = "Women's Unstitched"
 MENS_UNSTITCHED = "Men's Unstitched"
 LUXURY_WEAR = "Luxury Wear"
+FOOTWEAR = "Footwear"
 READY_TO_WEAR = "Ready To Wear"
-RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR)
+RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR, FOOTWEAR)
 
 
 def _clean(value):
@@ -99,6 +100,8 @@ _READY_TO_WEAR_CATEGORIES = {
     ]
 }
 
+_FOOTWEAR_CATEGORIES = {_clean(n) for n in ["Women's Shoes", "Moccasins", "Mules", "Block Heels", "Loafers"]}
+
 _MEN_GENDERS = {"men", "man", "male", "mens", "men's"}
 
 
@@ -111,6 +114,8 @@ def display_category(product):
     if category in _LUXURY_CATEGORIES:
         return LUXURY_WEAR
 
+    if category in _FOOTWEAR_CATEGORIES:
+        return FOOTWEAR
     if category in _READY_TO_WEAR_CATEGORIES:
         return READY_TO_WEAR
 
