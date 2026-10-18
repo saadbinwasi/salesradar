@@ -285,7 +285,8 @@ function BrandLogo({ name, domain, size = "md", fallback = "initial", localOnly 
   const sources = useMemo(() => {
     const list = [];
     const local = getBrandLogo(name);
-    if (local) list.push(local);
+    const textOnly = localOnly && String(name || "").trim().toLowerCase() === "sapphire";
+    if (local && !textOnly) list.push(local);
     if (localOnly) list.push(`/images/logos/${logoSlug(name)}.png`);
     if (domain && !localOnly) list.push(faviconUrl(domain));
     return list;
