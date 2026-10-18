@@ -1268,6 +1268,13 @@ for _attr in ("cache_clear", "cache_info"):
 _discovered_brand_records_base = get_discovered_brand_records
 
 
+# Catalog-only brands (discovery ne nahi dhoonda) ke liye wo sale page jahan se hamara
+# scraper products parhta hai.
+_CATALOG_SALE_PAGES = {
+    "furor": "https://furorjeans.com/collections/sale",
+}
+
+
 def get_discovered_brand_records():
     base = list(_discovered_brand_records_base())
     catalog = {}
@@ -1321,16 +1328,26 @@ def get_discovered_brand_records():
         if key in known:
             continue
 
+        sale_page = _CATALOG_SALE_PAGES.get(key)
+        links = [{
+            "title": "Sale",
+            "text": "Sale",
+            "label": "Sale",
+            "url": sale_page,
+            "category": "Sale",
+            "brand_name": row["name"],
+        }] if sale_page else []
+
         results.append({
             "name": row["name"],
             "homepage": row["homepage"],
             "logo_url": None,
             "status": "sale_detected",
             "is_live_sale": True,
-            "discount_percentage": row["discount"],
+            "discount_percentage": None,
             "last_checked": row["last_checked"],
-            "sale_links": [],
-            "sale_categories": [],
+            "sale_links": links,
+            "sale_categories": ["Sale"] if links else [],
             "error": None,
         })
 

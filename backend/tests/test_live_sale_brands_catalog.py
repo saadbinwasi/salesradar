@@ -20,8 +20,9 @@ def test_catalog_only_brand_is_added(monkeypatch):
     furor = records[1]
     assert furor["is_live_sale"] is True
     assert furor["homepage"] == "https://furorjeans.com"
-    assert furor["discount_percentage"] == 50.0
-    assert furor["sale_links"] == []
+    assert furor["discount_percentage"] is None
+    assert [l["url"] for l in furor["sale_links"]] == ["https://furorjeans.com/collections/sale"]
+    assert furor["sale_categories"] == ["Sale"]
 
 
 def test_brand_without_catalog_products_is_hidden(monkeypatch):
