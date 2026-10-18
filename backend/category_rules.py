@@ -105,10 +105,21 @@ _FOOTWEAR_CATEGORIES = {_clean(n) for n in ["Women's Shoes", "Moccasins", "Mules
 _MEN_GENDERS = {"men", "man", "male", "mens", "men's"}
 
 
+# Khaadi page crawl (Oct 2026): stitched products whose title/ID give no hint.
+_KHAADI_STITCHED_IDS = {
+    "5-26-103-F-D-VG_MULTI",  # Silk 3-Piece Suit
+    "2-26-108-F-A-VG_MULTI",  # Floral 3-Piece Set
+}
+
+
 def _is_khaadi_tailored(product):
     title = _clean(product.get("title"))
     last = str(product.get("product_url") or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1].upper()
-    return "tailored" in title or last.startswith("T-")
+    return (
+        "tailored" in title
+        or last.startswith("T-")
+        or last.rsplit(".", 1)[0] in _KHAADI_STITCHED_IDS
+    )
 
 
 def display_category(product):
