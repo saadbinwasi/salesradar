@@ -411,9 +411,8 @@ function BrandCard({
   onViewProducts,
   domain,
 }) {
-  // Abhi sab brands "Live sale" dikhte hain; verification baad mein theek karenge.
-  // Purani logic: const unverified = !catalogLoading && productCount === 0;
-  const unverified = false;
+  // Sale link milna kaafi nahi: catalog mein is brand ka discounted product ho tabhi "Live sale".
+  const unverified = !catalogLoading && productCount === 0;
   const [open, setOpen] = useState(false);
 
   const name = getBrandName(brand);

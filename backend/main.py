@@ -1260,3 +1260,78 @@ def get_live_products(*args, **kwargs):
 for _attr in ("cache_clear", "cache_info"):
     if hasattr(_get_live_products_raw, _attr):
         setattr(get_live_products, _attr, getattr(_get_live_products_raw, _attr))
+
+
+# "Live Sale Brands" mein sirf wo brands jin ke catalog mein discounted product hai.
+# Jo brand catalog mein nahi (verify nahi ho sakta) use list se hata do; jo brand
+# catalog mein hai magar discovery ne nahi dhoonda (jaise Furor) use jod do.
+_discovered_brand_records_base = get_discovered_brand_records
+
+
+def get_discovered_brand_records():
+    base = list(_discovered_brand_records_base())
+    catalog = {}
+
+    for product in get_live_products():
+        brand = str(product.get("brand") or "").strip()
+
+        if not brand:
+            continue
+
+        row = catalog.setdefault(
+            normalize_text(brand),
+            {"name": brand, "homepage": "", "discount": None, "last_checked": None},
+        )
+
+        url = product.get("product_url")
+
+        if not row["homepage"] and is_valid_http_url(url):
+            parsed = urlparse(url)
+            row["homepage"] = f"{parsed.scheme}://{parsed.netloc}"
+
+        try:
+            discount = float(product.get("discount_percentage"))
+        except (TypeError, ValueError):
+            discount = None
+
+        if discount is not None and 0 <= discount <= 100:
+            if row["discount"] is None or discount > row["discount"]:
+                row["discount"] = round(discount, 2)
+
+        checked = product.get("last_checked")
+
+        if checked and (not row["last_checked"] or str(checked) > str(row["last_checked"])):
+            row["last_checked"] = checked
+
+    if not catalog:
+        # Catalog load nahi hua: page khali na ho, purani list hi dikhao.
+        return base
+
+    results = []
+    known = set()
+
+    for record in base:
+        key = normalize_text(record.get("name"))
+
+        if key in catalog:
+            known.add(key)
+            results.append(record)
+
+    for key, row in sorted(catalog.items()):
+        if key in known:
+            continue
+
+        results.append({
+            "name": row["name"],
+            "homepage": row["homepage"],
+            "logo_url": None,
+            "status": "sale_detected",
+            "is_live_sale": True,
+            "discount_percentage": row["discount"],
+            "last_checked": row["last_checked"],
+            "sale_links": [],
+            "sale_categories": [],
+            "error": None,
+        })
+
+    return results
