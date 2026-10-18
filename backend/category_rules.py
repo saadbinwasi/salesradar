@@ -105,12 +105,20 @@ _FOOTWEAR_CATEGORIES = {_clean(n) for n in ["Women's Shoes", "Moccasins", "Mules
 _MEN_GENDERS = {"men", "man", "male", "mens", "men's"}
 
 
+def _is_khaadi_tailored(product):
+    title = _clean(product.get("title"))
+    last = str(product.get("product_url") or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1].upper()
+    return "tailored" in title or last.startswith("T-")
+
+
 def display_category(product):
     """Product ki dikhane wali category (rule na lage to asli hi wapas)."""
     raw = product.get("category")
     category = _clean(raw)
     brand = _clean(product.get("brand"))
 
+    if brand == "khaadi" and category in {"fabric", "fabrics", "other"} and _is_khaadi_tailored(product):
+        return READY_TO_WEAR
     if category in _LUXURY_CATEGORIES:
         return LUXURY_WEAR
 

@@ -214,6 +214,11 @@ def scrape_products():
                 "FRAGRANCE", "PERFUME", "MIST", "EAU DE"
             ]):
                 category = "Fragrances"
+            elif (
+                "TAILORED" in title_upper
+                or str(product_id).upper().startswith("T-")
+            ):
+                category = "Ready To Wear"
             elif any(word in title_upper for word in [
                 "FABRIC", "UNSTITCHED", "LAWN SUIT", "3-PIECE"
             ]):
