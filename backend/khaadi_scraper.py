@@ -1,4 +1,6 @@
 import json
+import random
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin
@@ -22,6 +24,72 @@ HEADERS = {
                   "AppleWebKit/537.36 (KHTML, like Gecko) "
                   "Chrome/130.0.0.0 Safari/537.36"
 }
+
+
+PAGE_CHECKS_FILE = BASE_DIR / "khaadi_page_checks.json"
+MAX_PAGE_CHECKS_PER_RUN = 40
+_page_checks_used = 0
+
+
+def load_page_checks():
+    try:
+        return json.loads(PAGE_CHECKS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+PAGE_CHECKS = load_page_checks()
+
+
+def save_page_checks():
+    PAGE_CHECKS_FILE.write_text(
+        json.dumps(PAGE_CHECKS, ensure_ascii=False, sort_keys=True, indent=0),
+        encoding="utf-8",
+    )
+
+
+def breadcrumb_verdict(text):
+    text = str(text or "")
+    if "Home Ready To Wear" in text or "Home Sale Ready To Wear" in text:
+        return "R"
+    if "Fabrics" in text:
+        return "F"
+    return "?"
+
+
+def fetch_breadcrumb_verdict(product_url):
+    global _page_checks_used
+    if _page_checks_used >= MAX_PAGE_CHECKS_PER_RUN:
+        return None
+    _page_checks_used += 1
+    time.sleep(random.uniform(5, 9))
+    try:
+        response = requests.get(
+            str(product_url).split("?")[0], headers=HEADERS, timeout=30
+        )
+    except requests.RequestException:
+        return None
+    if response.status_code != 200 or "pk.khaadi.com" not in response.url:
+        return None
+    soup = BeautifulSoup(response.text, "html.parser")
+    parts = [
+        el.get_text(" ", strip=True)
+        for el in soup.select('[class*="breadcrumb"]')[:3]
+    ]
+    text = " ".join(parts)
+    return breadcrumb_verdict(text) if text else None
+
+
+def confirm_fabric_category(product_url, product_id):
+    key = str(product_id)
+    verdict = PAGE_CHECKS.get(key)
+    if verdict is None:
+        verdict = fetch_breadcrumb_verdict(product_url)
+        if verdict is None:
+            return "Fabrics"
+        PAGE_CHECKS[key] = verdict
+        save_page_checks()
+    return "Ready To Wear" if verdict == "R" else "Fabrics"
 
 
 def get_price(element):
@@ -229,6 +297,9 @@ def scrape_products():
                 category = "Ready To Wear"
             else:
                 category = "Other"
+
+            if category == "Fabrics":
+                category = confirm_fabric_category(product_url, product_id)
 
             product = {
                 "id": product_id,
