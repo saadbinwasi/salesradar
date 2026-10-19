@@ -390,6 +390,20 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
           )}
         </div>
 
+        {Array.isArray(product.sizes) && product.sizes.length > 0 && (
+          <ul className="size-row" aria-label="Sizes">
+            {product.sizes.map((item) => (
+              <li
+                key={item.size}
+                className={`size-box ${item.available ? "" : "sold-out"}`}
+                title={item.available ? `${item.size} available` : `${item.size} sold out`}
+              >
+                {item.size}
+              </li>
+            ))}
+          </ul>
+        )}
+
         <a
           className="product-link"
           href={product.product_url}
@@ -1230,6 +1244,9 @@ export default function App() {
         .price-row del{color:#98a2b3;font-size:13px}
         .product-link{display:flex;justify-content:space-between;align-items:center;color:var(--accent);border-top:1px solid var(--line-2);padding-top:12px;font-size:14px;font-weight:600}
         .product-link:hover{color:var(--accent-dark)}
+        .size-row{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0}
+        .size-box{min-width:34px;padding:5px 8px;border:1px solid #d0d5dd;border-radius:8px;font-size:12px;font-weight:600;text-align:center;color:var(--ink);background:#fff}
+        .size-box.sold-out{color:#98a2b3;background:#f2f4f7;border-color:var(--line-2);text-decoration:line-through;opacity:.7}
 
         /* results bar (count + sort + wishlist) */
         .results-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 18px}
