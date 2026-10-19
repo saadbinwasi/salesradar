@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CategoryTree from "./CategoryTree.jsx";
 
 /* SaleRadar admin dashboard.
    Backend ke /api/admin/* endpoints use karta hai (X-Admin-Key header). */
@@ -418,6 +419,8 @@ export default function AdminPage({ apiBase }) {
           </div>
         )}
       </section>
+
+      <CategoryTree apiBase={apiBase} headers={headers} />
 
       {/* ---- scrapers table ---- */}
       <section className="adm-panel">

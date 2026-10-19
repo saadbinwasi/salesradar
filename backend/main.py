@@ -11,8 +11,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 try:
     from .category_rules import RULE_GROUPS, apply_category_rules
+    from .category_tree import build_category_tree
 except ImportError:
     from category_rules import RULE_GROUPS, apply_category_rules
+    from category_tree import build_category_tree
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
     from . import datastore
@@ -1263,6 +1265,12 @@ def get_live_products(*args, **kwargs):
 for _attr in ("cache_clear", "cache_info"):
     if hasattr(_get_live_products_raw, _attr):
         setattr(get_live_products, _attr, getattr(_get_live_products_raw, _attr))
+
+
+@app.get("/api/admin/category-tree")
+def admin_category_tree(_: None = Depends(require_admin)):
+    """Admin: brand -> scraper category -> website category (live ginti)."""
+    return build_category_tree(get_live_products())
 
 
 # "Live Sale Brands" mein sirf wo brands jin ke catalog mein discounted product hai.
