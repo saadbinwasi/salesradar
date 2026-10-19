@@ -11,7 +11,7 @@ MENS_UNSTITCHED = "Men's Unstitched"
 LUXURY_WEAR = "Luxury Wear"
 FOOTWEAR = "Footwear"
 READY_TO_WEAR = "Ready To Wear"
-RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR, FOOTWEAR,
+RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR, FOOTWEAR, READY_TO_WEAR,
                "Dupatta", "Culottes", "Pants", "Shalwar", "Pajama", "Palazzo",
                "Capri", "Tights", "Leggings", "Gharara", "Sharara")
 
