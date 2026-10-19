@@ -168,6 +168,45 @@ def fetch_brand_products(brand_name, config):
 # ==========================================
 
 
+def build_sizes(product):
+    """Per-size stock as an ordered list: [{"size": "S", "available": True}, ...].
+
+    A size counts as available when any colour of that size is in stock
+    and on a real discount. Returns None when the product has no size option.
+    """
+    index = None
+    for position, option in enumerate(product.get("options") or []):
+        name = str((option or {}).get("name") or "").strip().lower()
+        if name in ("size", "sizes"):
+            index = position
+            break
+    if index is None:
+        return None
+
+    order = []
+    found = {}
+    for variant in product.get("variants") or []:
+        size = str(variant.get("option%d" % (index + 1)) or "").strip()
+        if not size:
+            continue
+        price = money_to_number(variant.get("price"))
+        original = money_to_number(variant.get("compare_at_price"))
+        in_stock = (
+            variant.get("available") is True
+            and price is not None
+            and original is not None
+            and 0 < price < original
+        )
+        if size not in found:
+            order.append(size)
+            found[size] = False
+        found[size] = found[size] or in_stock
+
+    if not order:
+        return None
+    return [{"size": size, "available": found[size]} for size in order]
+
+
 def normalize_product(product, brand_name, config):
     title = (product.get("title") or "").strip()
     product_type = (product.get("product_type") or "").strip()
@@ -259,6 +298,7 @@ def normalize_product(product, brand_name, config):
         "discount_percentage": cheapest["discount_percentage"],
         "available_discounted_variants": len(discounted_variants),
         "selected_variant": selected_variant,
+        "sizes": build_sizes(product),
         "last_checked": current_timestamp(),
     }
 

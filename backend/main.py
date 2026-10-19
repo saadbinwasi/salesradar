@@ -475,6 +475,14 @@ def get_all_products():
 
 
 
+def sizes_in_stock(product):
+    """False only when a product lists sizes and every one is sold out."""
+    sizes = product.get("sizes")
+    if not isinstance(sizes, list) or not sizes:
+        return True
+    return any(isinstance(item, dict) and item.get("available") for item in sizes)
+
+
 def get_live_products():
     """
     Return discounted products with valid prices and URLs.
@@ -511,6 +519,7 @@ def get_live_products():
             and original_price > price
             and has_variant_info
             and is_valid_http_url(product_url)
+            and sizes_in_stock(product)
         ):
             product_copy = dict(product)
 
