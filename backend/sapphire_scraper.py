@@ -9,6 +9,8 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
+from sapphire_sizes import attach_sizes  # noqa: E402
+
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_FILE = BASE_DIR / "sapphire_products.json"
@@ -322,6 +324,10 @@ def scrape_sapphire():
                 timezone.utc
             ).isoformat(),
         })
+
+    # Sizes live only on product pages: one polite request per stitched product.
+    size_stats = attach_sizes(products, session)
+    print(f"Sizes: {size_stats}")
 
     data = {
         "brand": "Sapphire",
