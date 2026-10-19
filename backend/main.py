@@ -10,10 +10,10 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 try:
-    from .category_rules import RULE_GROUPS, apply_category_rules
+    from .category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from .category_tree import build_category_tree
 except ImportError:
-    from category_rules import RULE_GROUPS, apply_category_rules
+    from category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from category_tree import build_category_tree
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
@@ -1116,6 +1116,7 @@ def get_catalog_summary():
 def get_sale_products(
     gender: Optional[str] = Query(default=None),
     category: Optional[str] = Query(default=None),
+    rtw_type: Optional[str] = Query(default=None),
     brand: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
     min_price: Optional[float] = Query(default=None, ge=0),
@@ -1149,6 +1150,13 @@ def get_sale_products(
         products = [
             product for product in products
             if product_matches_group(product, category)
+        ]
+
+    if rtw_type:
+        wanted_type = rtw_type.strip().lower()
+        products = [
+            product for product in products
+            if str(rtw_type_of(product) or "").lower() == wanted_type
         ]
 
     if brand:

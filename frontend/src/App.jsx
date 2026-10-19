@@ -689,6 +689,11 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [gender, setGender] = useState("All");
   const [category, setCategory] = useState("All");
+  const [rtwType, setRtwType] = useState("All");
+  const rtwActive =
+    String(gender).toLowerCase() === "women" &&
+    String(category).toLowerCase() === "ready to wear";
+  const rtwTypeParam = rtwActive ? rtwType : "All";
   const [selectedBrand, setSelectedBrand] = useState("All");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -877,6 +882,7 @@ export default function App() {
     if (query.search.trim()) params.set("search", query.search.trim());
     if (gender !== "All") params.set("gender", gender);
     if (category !== "All") params.set("category", category);
+    if (rtwTypeParam !== "All") params.set("rtw_type", rtwTypeParam);
     if (selectedBrand !== "All") params.set("brand", selectedBrand);
     if (query.min !== "") params.set("min_price", query.min);
     if (query.max !== "") params.set("max_price", query.max);
@@ -946,7 +952,7 @@ export default function App() {
 
     loadFirst();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, gender, category, selectedBrand, query, wishlistOnly]);
+  }, [sort, gender, category, rtwTypeParam, selectedBrand, query, wishlistOnly]);
 
   const displayedProducts = useMemo(
     () =>
@@ -1669,7 +1675,7 @@ export default function App() {
 
               <select
                 value={gender}
-                onChange={(event) => setGender(event.target.value)}
+                onChange={(event) => { setGender(event.target.value); setRtwType("All"); }}
                 aria-label="Filter by gender"
               >
                 <option value="All">All genders</option>
@@ -1681,7 +1687,7 @@ export default function App() {
 
               <select
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
+                onChange={(event) => { setCategory(event.target.value); setRtwType("All"); }}
                 aria-label="Filter by category"
               >
                 {categories.map((item) => (
@@ -1690,6 +1696,21 @@ export default function App() {
                   </option>
                 ))}
               </select>
+
+              {rtwActive && (
+                <select
+                  value={rtwType}
+                  onChange={(event) => setRtwType(event.target.value)}
+                  aria-label="Filter by type"
+                >
+                  <option value="All">All types</option>
+                  {["2 Piece Suits", "3 Piece Suits", "Suits", "Shirts & Tops", "Kurtas", "Co-ords & Sets", "Dresses & Frocks", "Sarees", "Other"].map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <select
                 value={selectedBrand}

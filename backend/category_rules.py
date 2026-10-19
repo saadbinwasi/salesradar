@@ -226,3 +226,60 @@ def display_category(product):
     if result == READY_TO_WEAR:
         return _split_ready_to_wear(product)
     return result
+
+
+
+# --------------------------------------------------
+# Ready To Wear (women) ke andar "type" filter: Suits, Shirts, Kurtas, ...
+# --------------------------------------------------
+import re as _re
+
+RTW_TYPES = [
+    "2 Piece Suits", "3 Piece Suits", "Suits", "Shirts & Tops", "Kurtas",
+    "Co-ords & Sets", "Dresses & Frocks", "Sarees", "Other",
+]
+
+_RTW_JUMPSUIT = _re.compile(r"jump\s*suit|jumpsuit")
+_RTW_COORD = _re.compile(r"\bco[- ]?ords?\b|\bcoord|\bco[- ]?oed\b")
+_RTW_THREE = _re.compile(r"\b(3|three)\s*[- ]?\s*(piece|pieces|pcs|pc)\b")
+_RTW_TWO = _re.compile(r"\b(2|two)\s*[- ]?\s*(piece|pieces|pcs|pc)\b")
+_RTW_SUIT = _re.compile(r"\b(suit|suits|ensemble)\b")
+_RTW_SET = _re.compile(r"\bsets?\b")
+_RTW_KURTA = _re.compile(r"\b(kurta|kurtas|kurti|kurtis)\b")
+_RTW_SHIRT = _re.compile(r"\b(shirt|shirts|top|tops|blouse|tee|tunic|kameez)\b")
+_RTW_DRESS = _re.compile(r"\b(dress|dresses|frock|frocks|gown|maxi|kaftan|anarkali|pishwas|angrakha|jumpsuit)\b")
+_RTW_SAREE = _re.compile(r"\b(saree|sari)\b")
+
+
+def rtw_type_of(product):
+    """Ready To Wear product ka type (title se). Dusri category ho to None."""
+    if str(product.get("category", "")).strip().lower() != READY_TO_WEAR.lower():
+        return None
+
+    title = str(product.get("title") or "").lower()
+    brand = str(product.get("brand") or "").strip().lower()
+
+    # ETHNC ke titles mein piece nahi likha hota: unka har "suit" 2 Piece mana gaya hai.
+    if brand == "ethnc" and _re.search(r"\bsuits?\b", title) and not _RTW_JUMPSUIT.search(title):
+        return "2 Piece Suits"
+    if _RTW_JUMPSUIT.search(title):
+        return "Dresses & Frocks"
+    if _RTW_COORD.search(title):
+        return "Co-ords & Sets"
+    if _RTW_THREE.search(title):
+        return "3 Piece Suits"
+    if _RTW_TWO.search(title):
+        return "2 Piece Suits"
+    if _RTW_SUIT.search(title):
+        return "Suits"
+    if _RTW_SET.search(title):
+        return "Co-ords & Sets"
+    if _RTW_KURTA.search(title):
+        return "Kurtas"
+    if _RTW_SHIRT.search(title):
+        return "Shirts & Tops"
+    if _RTW_DRESS.search(title):
+        return "Dresses & Frocks"
+    if _RTW_SAREE.search(title):
+        return "Sarees"
+    return "Other"
