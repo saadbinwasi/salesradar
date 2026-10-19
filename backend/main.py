@@ -404,6 +404,9 @@ def get_all_products():
         BASE_DIR / "ethnc_products.json",
         BASE_DIR / "lama_products.json",
         BASE_DIR / "maryum_maria_products.json",
+        BASE_DIR / "gulahmed_products.json",
+        BASE_DIR / "generation_products.json",
+        BASE_DIR / "limelight_products.json",
         PRODUCTS_FILE,
     ]
 

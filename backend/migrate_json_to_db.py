@@ -14,6 +14,7 @@ SOURCES = [
     "furor_products.json", "sapphire_products.json", "khaadi_products.json",
     "outfitters_products.json", "lama_products.json", "ethnc_products.json",
     "lulusar_products.json", "maryum_maria_products.json",
+    "gulahmed_products.json", "generation_products.json", "limelight_products.json",
 ]
 TRACK_FIELDS = {"status", "first_seen", "last_seen", "missing_runs", "removed_at", "source_file"}
 

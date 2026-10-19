@@ -76,6 +76,15 @@ PRODUCT_SCRAPERS = [
         "script": "maryum_maria_scraper.py",
         "outputs": ["maryum_maria_products.json"],
     },
+    {
+        "label": "Gul Ahmed + Generation + Limelight",
+        "script": "shopify_sale_scraper.py",
+        "outputs": [
+            "gulahmed_products.json",
+            "generation_products.json",
+            "limelight_products.json",
+        ],
+    },
     # NOTE: Lulusar ke feed mein abhi compare_at_price nahi, isliye 0 products
     # normal hain. Sale lagte hi (compare_at_price ke saath) khud aa jayenge.
 ]

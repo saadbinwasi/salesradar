@@ -1,0 +1,443 @@
+"""Sale-collection scraper: Gul Ahmed, Generation, Limelight.
+
+Sirf brand ke SALE collections padhta hai (poora store nahi). Ek product tabhi
+save hota hai jab uska koi available variant asli discount par ho
+(compare_at_price > price > 0). Doosre scrapers ko ye chhoota nahi.
+"""
+
+import json
+import re
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urljoin
+
+import requests
+
+BASE_DIR = Path(__file__).resolve().parent
+
+PRODUCTS_PER_PAGE = 250
+MAX_PAGES_PER_COLLECTION = 20
+REQUEST_DELAY = 1
+REQUEST_TIMEOUT = 30
+
+BRANDS = {
+    "Gul Ahmed": {
+        "base_url": "https://www.gulahmedshop.com",
+        "collections": [
+            "sale", "sale-unstitched", "sale-women", "sale-men", "sale-kids",
+            "sale-ideas-pret-ready-to-wear",
+            "sale-salt-western-wear-women", "sale-salt-western-wear-men",
+        ],
+        "output_file": "gulahmed_products.json",
+    },
+    "Generation": {
+        "base_url": "https://generation.com.pk",
+        "collections": ["annual-summer-sale"],
+        "output_file": "generation_products.json",
+    },
+    "Limelight": {
+        "base_url": "https://www.limelight.pk",
+        "collections": [
+            "sale", "summer-sale", "winter-sale-1",
+            "women-sale", "men-sale-1", "girls-sale",
+        ],
+        "output_file": "limelight_products.json",
+    },
+}
+
+session = requests.Session()
+session.headers.update({
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/130.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json",
+})
+
+
+# ==========================================
+# HELPERS
+# ==========================================
+
+def current_timestamp():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def money_to_number(value):
+    if value is None or value == "":
+        return None
+    try:
+        return round(float(value), 2)
+    except (TypeError, ValueError):
+        return None
+
+
+def get_image_url(product):
+    images = product.get("images") or []
+    if images and isinstance(images[0], dict):
+        return images[0].get("src") or images[0].get("url")
+    if images and isinstance(images[0], str):
+        return images[0]
+    return None
+
+
+def tokens(text):
+    return set(re.findall(r"[a-z]+", str(text or "").casefold()))
+
+
+def tag_text(product):
+    tags = product.get("tags") or ""
+    if isinstance(tags, list):
+        tags = " ".join(str(t) for t in tags)
+    return str(tags)
+
+
+# ==========================================
+# CATEGORY + GENDER
+# ==========================================
+
+_SKIP_TOKENS = {
+    "perfume", "fragrance", "fragrances", "attar", "mist", "sunglasses",
+    "sunglass", "watch", "watches", "jewellery", "jewelry", "necklace",
+    "bracelet", "earring", "earrings", "ring", "rings", "pendant", "bangle",
+    "bangles", "bag", "bags", "handbag", "clutch", "wallet", "pouch", "tote",
+    "belt", "socks", "sock", "bedsheet", "comforter", "duvet", "quilt",
+    "cushion", "towel", "towels", "curtain", "curtains", "pillow", "mug",
+    "scrunchie", "scrunchies", "hairband", "hairbands", "claw", "clip",
+    "clips", "headband", "brooch", "keychain", "umbrella", "candle",
+    "placemat", "placemats", "napkin", "napkins", "coaster", "coasters",
+    "runner", "mat", "mats", "rug", "rugs", "apron", "aprons", "cover",
+    "covers", "throw", "throws", "tablecloth", "sheet", "sheets",
+    "pillowcase", "pillowcases", "blanket", "blankets", "basket",
+}
+_MULTI_TOKENS = {"suit", "suits", "set", "sets", "coord", "coords",
+                 "ensemble", "ensembles", "duo"}
+_BOTTOM_TOKENS = {
+    "trouser", "trousers", "pant", "pants", "bottom", "bottoms", "palazzo",
+    "culottes", "cigarette", "jogger", "joggers", "leggings", "tights",
+    "capri", "capris", "pajama", "pyjama",
+}
+_TOP_TOKENS = {"kurta", "kurtas", "kurti", "kurtis", "shirt", "shirts",
+               "top", "tops", "kameez"}
+_SKIP_PHRASES = ("bed sheet", "bed cover", "hair accessor", "table cloth",
+                 "table runner", "home textile")
+_FOOTWEAR_TOKENS = {
+    "sandal", "sandals", "heel", "heels", "slide", "slides", "pump", "pumps",
+    "loafer", "loafers", "mule", "mules", "slipper", "slippers", "shoe",
+    "shoes", "sneaker", "sneakers", "khussa", "khussas", "kolhapuri",
+    "flats", "moccasin", "moccasins", "peshawari", "chappal", "chappals",
+    "footwear", "wedges", "wedge", "stilettos",
+}
+_RTW_TOKENS = {
+    "suit", "suits", "kurta", "kurtas", "kurti", "kurtis", "coord", "coords",
+    "ensemble", "ensembles", "set", "sets", "pret", "rtw", "anarkali",
+    "kameez", "shalwar", "koti", "kotis", "lehenga", "sharara", "gharara",
+    "farshi", "abaya", "kaftan", "saree", "sari", "duo", "peplum", "frock",
+    "angrakha", "tunic", "shrug", "cape", "waistcoat",
+}
+_RTW_PRODUCT_TYPES = ("rtw", "pret", "girls", "eastern", "co-ord", "coord")
+_KIDS = {"kids", "kid", "boys", "boy", "girls", "girl", "toddler",
+         "toddlers", "junior", "infant", "baby", "teen", "teens"}
+_WOMEN = {"women", "womens", "woman", "ladies", "lady", "female"}
+_MEN = {"men", "mens", "man", "male", "gents", "gentlemen"}
+
+
+def classify(title, product_type="", tags="", brand=""):
+    """Raw category (category_rules.py ke naamon mein) ya None (skip)."""
+    ptoks = tokens(product_type)
+    text = f"{title} {product_type}".casefold().replace("co-ord", "coord")
+    text = text.replace("co ord", "coord")
+    toks = tokens(text)
+
+    if "home" in ptoks:
+        return None
+    if toks & _SKIP_TOKENS or any(p in text for p in _SKIP_PHRASES):
+        return None
+    if toks & _FOOTWEAR_TOKENS:
+        return "Footwear"
+
+    ptype = str(product_type or "").casefold()
+    if "unstitched" in toks or "fabric" in ptoks or "fabrics" in ptoks:
+        return "Unstitched"
+
+    if ("dress" in toks and not toks & {"shirt", "shirts"}) or toks & {"dresses", "gown", "maxi"}:
+        return "Dresses"
+
+    # Gul Ahmed "Men" suits / Limelight men "Wash & Wear" = suit length (kapra)
+    if ptype == "men" and ("wash" in toks or "dobby" in toks or "wear" in toks):
+        return "Unstitched"
+    if ptype == "men" and "suit" in toks and str(brand).casefold() == "limelight":
+        return "Unstitched"
+
+    if toks & _MULTI_TOKENS or "piece" in toks:
+        return "Ready To Wear"
+    if toks & _BOTTOM_TOKENS and not toks & _TOP_TOKENS:
+        return "Trousers"
+    if toks & _RTW_TOKENS:
+        return "Ready To Wear"
+
+    if "t-shirt" in text or "tshirt" in toks or "tee" in toks or "tees" in toks:
+        return "T-Shirts"
+    if toks & {"jeans", "jean", "jeggings"}:
+        return "Jeans"
+    if toks & {"trouser", "trousers", "pant", "pants", "bottom", "bottoms",
+               "palazzo", "culottes", "cigarette", "jogger", "joggers",
+               "leggings", "tights", "capri", "capris", "pajama", "pyjama"}:
+        return "Trousers"
+    if toks & {"short", "shorts"}:
+        return "Shorts"
+    if toks & {"skirt", "skirts"}:
+        return "Skirts"
+    if toks & {"hoodie", "hoodies", "sweatshirt", "sweatshirts"}:
+        return "Hoodies"
+    if toks & {"jacket", "jackets", "coat", "blazer", "blazers"}:
+        return "Jackets"
+    if toks & {"sweater", "cardigan", "pullover", "knitwear", "poncho"}:
+        return "Sweaters"
+    if toks & {"shirt", "shirts", "top", "tops", "blouse", "polo", "kurtis"}:
+        return "Shirts"
+
+    if "denim" in toks:
+        return "Jeans"
+    if any(h in ptype for h in _RTW_PRODUCT_TYPES):
+        return "Ready To Wear"
+    return None
+
+
+def detect_gender(title, product_type="", tags="", collection="", default="Women"):
+    for source in (product_type, tags, title, collection):
+        toks = tokens(source)
+        if toks & _KIDS:
+            return "Kids"
+        if toks & _WOMEN:
+            return "Women"
+        if toks & _MEN:
+            return "Men"
+        if "unisex" in toks:
+            return "Unisex"
+    return default
+
+
+# ==========================================
+# FETCH
+# ==========================================
+
+def fetch_collection(brand, base_url, handle):
+    """Collection ke saare products. 404 -> None (collection maujood nahi)."""
+    url = f"{base_url.rstrip('/')}/collections/{handle}/products.json"
+    found = []
+
+    for page in range(1, MAX_PAGES_PER_COLLECTION + 1):
+        response = None
+        try:
+            for attempt in range(4):
+                response = session.get(
+                    url,
+                    params={"limit": PRODUCTS_PER_PAGE, "page": page},
+                    timeout=REQUEST_TIMEOUT,
+                )
+                if response.status_code != 429:
+                    break
+                wait = 15 * (attempt + 1)
+                print(f"{brand}: 429 mila, {wait}s ruk raha hoon...")
+                time.sleep(wait)
+
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            data = response.json()
+        except (requests.RequestException, ValueError) as error:
+            raise RuntimeError(f"{brand}/{handle}: fetch failed: {error}") from error
+
+        batch = data.get("products") if isinstance(data, dict) else None
+        if not isinstance(batch, list):
+            raise RuntimeError(f"{brand}/{handle}: unexpected response format")
+        if not batch:
+            break
+
+        found.extend(batch)
+        print(f"{brand}/{handle}: page {page}, {len(batch)} products")
+
+        if len(batch) < PRODUCTS_PER_PAGE:
+            break
+        time.sleep(REQUEST_DELAY)
+
+    return found
+
+
+def fetch_brand_products(brand, config):
+    """Brand ke saare sale collections, id se dedupe. (product, collection) list."""
+    merged = {}
+    reachable = 0
+
+    for handle in config["collections"]:
+        products = fetch_collection(brand, config["base_url"], handle)
+        if products is None:
+            print(f"{brand}: collection '{handle}' nahi mili, chhod di.")
+            continue
+        reachable += 1
+        for product in products:
+            pid = product.get("id")
+            if pid is None or str(pid) in merged:
+                continue
+            merged[str(pid)] = (product, handle)
+        time.sleep(REQUEST_DELAY)
+
+    if not reachable:
+        raise RuntimeError(f"{brand}: koi sale collection nahi mili")
+    return list(merged.values())
+
+
+# ==========================================
+# NORMALIZE
+# ==========================================
+
+def normalize_product(product, brand, config, collection=""):
+    title = (product.get("title") or "").strip()
+    product_type = (product.get("product_type") or "").strip()
+    if not title:
+        return None
+
+    tags = tag_text(product)
+    category = classify(title, product_type, tags, brand)
+    if not category:
+        return None
+
+    discounted = []
+    for variant in product.get("variants") or []:
+        if variant.get("available") is not True:
+            continue
+        price = money_to_number(variant.get("price"))
+        original = money_to_number(variant.get("compare_at_price"))
+        if price is None or original is None:
+            continue
+        if price <= 0 or original <= price:
+            continue
+        discounted.append({
+            "price": price,
+            "original_price": original,
+            "discount_percentage": round((original - price) / original * 100, 2),
+            "selected_variant": (
+                variant.get("public_title") or variant.get("title") or "Default"
+            ),
+        })
+
+    if not discounted:
+        return None
+
+    cheapest = min(discounted, key=lambda v: v["price"])
+    handle = product.get("handle") or ""
+    product_url = urljoin(f"{config['base_url'].rstrip('/')}/", f"products/{handle}")
+
+    return {
+        "id": str(product.get("id") or handle),
+        "brand": brand,
+        "title": title,
+        "product_type": product_type,
+        "category": category,
+        "gender": detect_gender(title, product_type, tags, collection),
+        "product_url": product_url,
+        "image_url": get_image_url(product),
+        "currency": "PKR",
+        "price": cheapest["price"],
+        "original_price": cheapest["original_price"],
+        "discount_percentage": cheapest["discount_percentage"],
+        "available_discounted_variants": len(discounted),
+        "selected_variant": cheapest["selected_variant"],
+        "last_checked": current_timestamp(),
+    }
+
+
+# ==========================================
+# SAVE
+# ==========================================
+
+def scrape_brand(brand, config):
+    output_file = BASE_DIR / config["output_file"]
+
+    print("\n" + "=" * 50)
+    print(f"SALE SCAN: {brand}")
+    print("=" * 50)
+
+    try:
+        raw = fetch_brand_products(brand, config)
+    except RuntimeError as error:
+        print(f"ERROR: {error}")
+        print("Existing JSON file has not been changed.")
+        return False
+
+    if not raw:
+        print("No products returned. Keeping existing JSON file.")
+        return False
+
+    saved = []
+    skipped = 0
+    for product, handle in raw:
+        try:
+            item = normalize_product(product, brand, config, handle)
+        except (TypeError, ValueError, KeyError) as error:
+            item = None
+            print(f"Skipped invalid product: {error}")
+        if item:
+            saved.append(item)
+        else:
+            skipped += 1
+
+    saved.sort(key=lambda item: item["price"])
+
+    counts = {}
+    for item in saved:
+        key = (item["category"], item["gender"])
+        counts[key] = counts.get(key, 0) + 1
+    for (cat, gender), n in sorted(counts.items()):
+        print(f"  {n:4d}  {cat} / {gender}")
+
+    output = {
+        "brand": brand,
+        "collection_url": f"{config['base_url'].rstrip('/')}/collections/{config['collections'][0]}",
+        "generated_at": current_timestamp(),
+        "products_inspected": len(raw),
+        "products_saved": len(saved),
+        "products_skipped": skipped,
+        "products": saved,
+    }
+
+    tmp = output_file.with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(output_file)
+    except OSError as error:
+        print(f"Could not save {output_file.name}: {error}")
+        if tmp.exists():
+            tmp.unlink()
+        return False
+
+    print(f"Products inspected: {len(raw)}")
+    print(f"Discounted products saved: {len(saved)}")
+    print(f"Products skipped: {skipped}")
+    print(f"Output: {output_file}")
+    return True
+
+
+def main():
+    print("=" * 50)
+    print("SALES RADAR - SALE COLLECTION SCANNER")
+    print("=" * 50)
+
+    ok = failed = 0
+    for brand, config in BRANDS.items():
+        if scrape_brand(brand, config):
+            ok += 1
+        else:
+            failed += 1
+        time.sleep(REQUEST_DELAY)
+
+    print(f"\nSuccessful brands: {ok}")
+    print(f"Failed brands: {failed}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
