@@ -334,3 +334,22 @@ def _ensure_trousers_group():
 
 
 _ensure_trousers_group()
+
+
+
+# "Other" bhi exact-match category hai: warna filter product_type "Other" wale sab (jo ab Pants wagaira hain) bhi dikha deta
+def _ensure_other_group():
+    global RULE_GROUPS
+    if any(str(n).lower() == "other" for n in RULE_GROUPS):
+        return
+    if isinstance(RULE_GROUPS, list):
+        RULE_GROUPS.append("Other")
+    elif isinstance(RULE_GROUPS, (set, frozenset)):
+        RULE_GROUPS = set(RULE_GROUPS) | {"Other"}
+    elif isinstance(RULE_GROUPS, tuple):
+        RULE_GROUPS = RULE_GROUPS + ("Other",)
+    elif isinstance(RULE_GROUPS, dict):
+        RULE_GROUPS["Other"] = {"other"}
+
+
+_ensure_other_group()
