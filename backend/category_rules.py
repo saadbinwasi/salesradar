@@ -11,7 +11,9 @@ MENS_UNSTITCHED = "Men's Unstitched"
 LUXURY_WEAR = "Luxury Wear"
 FOOTWEAR = "Footwear"
 READY_TO_WEAR = "Ready To Wear"
-RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR, FOOTWEAR)
+RULE_GROUPS = (WOMENS_UNSTITCHED, MENS_UNSTITCHED, LUXURY_WEAR, FOOTWEAR,
+               "Dupatta", "Culottes", "Pants", "Shalwar", "Pajama", "Palazzo",
+               "Capri", "Tights", "Leggings", "Gharara", "Sharara")
 
 
 def _clean(value):
@@ -122,7 +124,53 @@ def _is_khaadi_tailored(product):
     )
 
 
-def display_category(product):
+# Ready To Wear ke andar sirf ek cheez wale products ko alag category dena.
+DUPATTA = "Dupatta"
+CULOTTES = "Culottes"
+
+# (category ka naam, title ke lafz) - jo pehle likha hai wo pehle jeetta hai.
+_SINGLE_ITEMS = [
+    (CULOTTES, {"culottes", "culotte", "cullotes", "cullote"}),
+    ("Gharara", {"gharara", "ghararas"}),
+    ("Sharara", {"sharara", "shararas"}),
+    ("Palazzo", {"palazzo", "palazzos"}),
+    ("Capri", {"capri", "capris"}),
+    ("Tights", {"tight", "tights"}),
+    ("Leggings", {"legging", "leggings"}),
+    ("Pajama", {"pajama", "pajamas", "pyjama", "pyjamas"}),
+    ("Shalwar", {"shalwar", "shalwars", "salwar"}),
+    ("Pants", {"pant", "pants"}),
+    ("Trousers", {"trouser", "trousers"}),
+    (DUPATTA, {"dupatta", "dupattas", "chadar", "chaddar", "stole", "stoles"}),
+]
+# In lafzon ka matlab: poora suit/set ya upar ka libaas hai, alag nahi karna.
+_MULTI_WORDS = {
+    "piece", "pieces", "pcs", "pc", "suit", "suits", "set", "sets", "co", "ord",
+    "coord", "coords", "shirt", "shirts", "kurta", "kurtas", "kurti", "kurtis",
+    "tunic", "top", "tops", "frock", "dress", "kameez", "qameez", "angrakha",
+    "gown", "jacket", "coat", "shrug", "cape", "waistcoat", "jumpsuit", "kaftan",
+    "abaya", "maxi", "peplum", "blouse",
+}
+
+
+def _split_ready_to_wear(product):
+    words = set(re.findall(r"[a-z]+", _clean(product.get("title"))))
+
+    if words & _MULTI_WORDS:
+        return READY_TO_WEAR
+
+    found = [name for name, vocab in _SINGLE_ITEMS if words & vocab]
+
+    if not found:
+        return READY_TO_WEAR
+    if DUPATTA in found and len(found) > 1:
+        return READY_TO_WEAR  # dupatta + kuch aur = set
+
+    return found[0]
+
+
+
+def _base_display_category(product):
     """Product ki dikhane wali category (rule na lage to asli hi wapas)."""
     raw = product.get("category")
     category = _clean(raw)
@@ -168,3 +216,13 @@ def apply_category_rules(products):
         output.append(product)
 
     return output
+
+_base_display_category_fn = _base_display_category
+
+
+def display_category(product):
+    """Final category: base rules, phir Ready To Wear ke andar Dupatta/Pants/Shalwar/..."""
+    result = _base_display_category_fn(product)
+    if result == READY_TO_WEAR:
+        return _split_ready_to_wear(product)
+    return result

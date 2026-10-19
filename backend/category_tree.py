@@ -5,7 +5,7 @@ Koi data badalta nahi, sirf dikhata hai.
 """
 
 # Website par jo categories "theek" maani jati hain (baqi amber "NEW" dikhengi).
-KNOWN_DISPLAY = {
+KNOWN_DISPLAY = {"dupatta", "culottes", "palazzo", "capri", "pajama", "shalwar", "pants", "tights", "leggings", "gharara", "sharara", 
     "women's unstitched", "men's unstitched", "ready to wear", "luxury wear",
     "footwear", "shirts", "trousers", "dresses", "jeans", "jackets",
     "t-shirts", "sweaters", "hoodies", "shorts", "skirts", "kurtas",
