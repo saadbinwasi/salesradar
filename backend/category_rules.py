@@ -283,3 +283,54 @@ def rtw_type_of(product):
     if _RTW_SAREE.search(title):
         return "Sarees"
     return "Other"
+
+
+
+# --------------------------------------------------
+# "Other" ki safai: scraper category khali ho (jaise Khaadi) to title se sahi category.
+# Pants/Trousers/Shalwar/... -> apni category; Tunic/Blouse -> Ready To Wear;
+# baqi (jo match na kare) Other mein hi rehta hai.
+# --------------------------------------------------
+_display_category_before_other_fix = display_category
+
+_OTHER_TO_RTW = _re.compile(
+    r"\b(tunic|tunics|blouse|blouses|shirt|shirts|top|tops|kurta|kurtas|kurti|kurtis|"
+    r"kameez|dress|dresses|frock|frocks|kaftan|jumpsuit)\b"
+)
+
+
+def display_category(product):
+    result = _display_category_before_other_fix(product)
+
+    if str(result).strip().lower() != "other":
+        return result
+
+    probe = {**product, "category": READY_TO_WEAR}
+    single = _split_ready_to_wear(probe)
+
+    if single != READY_TO_WEAR:
+        return single
+
+    if _OTHER_TO_RTW.search(str(product.get("title") or "").lower()):
+        return READY_TO_WEAR
+
+    return result
+
+
+
+# Trousers bhi exact-match category hai (warna filter mein title mein "trouser" wale sab aa jate)
+def _ensure_trousers_group():
+    global RULE_GROUPS
+    if any(str(n).lower() == "trousers" for n in RULE_GROUPS):
+        return
+    if isinstance(RULE_GROUPS, list):
+        RULE_GROUPS.append("Trousers")
+    elif isinstance(RULE_GROUPS, (set, frozenset)):
+        RULE_GROUPS = set(RULE_GROUPS) | {"Trousers"}
+    elif isinstance(RULE_GROUPS, tuple):
+        RULE_GROUPS = RULE_GROUPS + ("Trousers",)
+    elif isinstance(RULE_GROUPS, dict):
+        RULE_GROUPS["Trousers"] = {"trouser", "trousers"}
+
+
+_ensure_trousers_group()
