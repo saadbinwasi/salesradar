@@ -177,7 +177,7 @@ def build_sizes(product):
     index = None
     for position, option in enumerate(product.get("options") or []):
         name = str((option or {}).get("name") or "").strip().lower()
-        if name in ("size", "sizes"):
+        if "size" in name:
             index = position
             break
     if index is None:

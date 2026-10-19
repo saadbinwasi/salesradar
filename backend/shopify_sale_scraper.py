@@ -294,6 +294,9 @@ def fetch_brand_products(brand, config):
 # NORMALIZE
 # ==========================================
 
+from shopify_scraper import build_sizes  # noqa: E402
+
+
 def normalize_product(product, brand, config, collection=""):
     title = (product.get("title") or "").strip()
     product_type = (product.get("product_type") or "").strip()
@@ -346,6 +349,7 @@ def normalize_product(product, brand, config, collection=""):
         "discount_percentage": cheapest["discount_percentage"],
         "available_discounted_variants": len(discounted),
         "selected_variant": cheapest["selected_variant"],
+        "sizes": build_sizes(product),
         "last_checked": current_timestamp(),
     }
 
