@@ -353,3 +353,16 @@ def _ensure_other_group():
 
 
 _ensure_other_group()
+
+
+
+# "Bottoms" wale titles (jo Other mein reh gaye) -> Trousers
+_display_category_before_bottoms_fix = display_category
+_BOTTOMS_RE = _re.compile(r"\bbottoms?\b")
+
+
+def display_category(product):
+    result = _display_category_before_bottoms_fix(product)
+    if str(result).strip().lower() == "other" and _BOTTOMS_RE.search(str(product.get("title") or "").lower()):
+        return "Trousers"
+    return result

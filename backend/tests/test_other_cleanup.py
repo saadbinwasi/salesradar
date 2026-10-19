@@ -34,3 +34,7 @@ def test_unknown_item_stays_other():
 
 def test_trousers_filter_is_exact():
     assert "trousers" in {name.lower() for name in RULE_GROUPS}
+
+
+def test_bottoms_go_to_trousers():
+    assert shown("Floral Lace Bottoms") == "Trousers"
