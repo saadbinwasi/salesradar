@@ -37,6 +37,8 @@ HISTORY_FILE = BASE_DIR / "run_history.json"
 INTERVAL_HOURS = SCAN_INTERVAL_HOURS
 MAX_HISTORY_RUNS = 100
 SCRIPT_TIMEOUT_SECONDS = 40 * 60
+# Scrapers that open every product page need longer than the default.
+SCRIPT_TIMEOUTS = {"sapphire_scraper.py": 60 * 60, "khaadi_scraper.py": 150 * 60}
 PAUSE_BETWEEN_SCRAPERS_SECONDS = 20
 VALID_STEPS = {"brands", "products", "catalog"}
 
@@ -215,7 +217,8 @@ def run_script(script):
         except Exception:
             pass
 
-    timer = threading.Timer(SCRIPT_TIMEOUT_SECONDS, kill_it)
+    script_timeout = SCRIPT_TIMEOUTS.get(script, SCRIPT_TIMEOUT_SECONDS)
+    timer = threading.Timer(script_timeout, kill_it)
     timer.start()
 
     lines = []
@@ -243,7 +246,7 @@ def run_script(script):
 
     if timed_out["value"]:
         return False, (
-            f"Timed out after {SCRIPT_TIMEOUT_SECONDS // 60} minutes"
+            f"Timed out after {script_timeout // 60} minutes"
         ), output
 
     if proc.returncode == 0:

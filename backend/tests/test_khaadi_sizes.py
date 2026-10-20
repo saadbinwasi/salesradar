@@ -86,18 +86,34 @@ def test_page_without_size_block_gives_none():
     assert parse_sizes("", "P1") is None
 
 
-def test_attach_skips_fabrics_keeps_failed_pages_and_stops_after_repeated_failures():
+def test_fabrics_are_checked_but_only_sold_out_ones_keep_their_sizes():
+    urls = ["https://pk.khaadi.com/f/F%d.html" % n for n in (1, 2, 3)]
+    products = [{"category": "Fabrics", "product_url": u} for u in urls]
+    session = _Session({
+        urls[0]: (200, _page(_block(_item("F1", "3PC")))),
+        urls[1]: (200, _page(_block(out_of_stock=True))),
+        urls[2]: (200, _page(_block(_item("F3", "2PC", sold_out=True)))),
+    })
+    attach_sizes(products, session, delay=0)
+
+    assert session.calls == urls
+    assert products[0]["sizes"] is None
+    assert products[1]["sizes"] == [{"size": "Sold out", "available": False}]
+    assert products[2]["sizes"] == [{"size": "2PC", "available": False}]
+
+
+def test_attach_keeps_failed_pages_and_stops_after_repeated_failures():
     ok = "https://pk.khaadi.com/a/P1.html"
     products = [
-        {"category": "Fabrics", "product_url": "https://pk.khaadi.com/f/F1.html"},
         {"category": "Ready To Wear", "product_url": ok},
         {"category": "Other", "product_url": "https://pk.khaadi.com/b/P2.html"},
+        {"category": "Other", "product_url": "https://pk.khaadi.com/b/P3.html"},
+        {"category": "Other", "product_url": "https://pk.khaadi.com/b/P4.html"},
     ]
     session = _Session({ok: (200, _page(_block(_item("P1", "M"))))})
     stats = attach_sizes(products, session, delay=0, max_failures_in_row=2)
 
-    assert "https://pk.khaadi.com/f/F1.html" not in session.calls
-    assert products[1]["sizes"] == [{"size": "M", "available": True}]
-    assert "sizes" not in products[2] and "sizes" not in products[0]
-    assert (stats["with_sizes"], stats["failed"], stats["skipped"]) == (1, 1, 1)
-    assert stats["stopped_early"] is False
+    assert products[0]["sizes"] == [{"size": "M", "available": True}]
+    assert all("sizes" not in product for product in products[1:])
+    assert (stats["with_sizes"], stats["failed"], stats["skipped"]) == (1, 2, 1)
+    assert stats["stopped_early"] is True

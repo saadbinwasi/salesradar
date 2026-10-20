@@ -74,6 +74,8 @@ def attach_sizes(products, session, delay=1.0, max_seconds=2400):
 
         page_ok, sizes = fetch_sizes(session, product["product_url"])
         stats["checked"] += 1
+        if stats["checked"] % 50 == 0:
+            print(f"Sizes: {stats['checked']} pages checked...", flush=True)
         if not page_ok:
             stats["failed"] += 1
         else:

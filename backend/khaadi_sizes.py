@@ -6,7 +6,8 @@ The later blocks with numeric pids are other products shown on the same page
 ("complete the look"), so they are ignored. A size is sold out when its input
 carries the class "out-of-stock" or the disabled attribute. If the product's
 own block is empty and says "Out of Stock", the whole product is sold out.
-Fabrics only ever have one "3PC" size, so they are skipped.
+Fabrics only ever have one "3PC"/"2PC" size, so they get no size boxes, but they
+are still checked: a fabric with nothing in stock is hidden.
 """
 
 import random
@@ -15,9 +16,16 @@ import time
 import requests
 from bs4 import BeautifulSoup
 
-SKIP_CATEGORIES = {"fabrics"}
+NO_BOX_CATEGORIES = {"fabrics"}
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 SOLD_OUT_MARK = [{"size": "Sold out", "available": False}]
+
+
+def _sizes_for_category(category, sizes):
+    """Fabrics show no size boxes. Keep their sizes only when nothing is in stock."""
+    if category in NO_BOX_CATEGORIES and sizes and any(item["available"] for item in sizes):
+        return None
+    return sizes
 
 
 def product_id_from_url(url):
@@ -85,7 +93,7 @@ def _pause(delay):
         time.sleep(delay)
 
 
-def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=5400, max_failures_in_row=8):
+def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=7200, max_failures_in_row=8):
     """Add a "sizes" key to every non-fabric product. Never removes a product."""
     stats = {"checked": 0, "with_sizes": 0, "no_sizes": 0, "failed": 0, "skipped": 0, "stopped_early": False}
     started = time.time()
@@ -93,7 +101,7 @@ def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=5400, max_fail
 
     for product in products:
         category = str(product.get("category") or "").strip().lower()
-        if category in SKIP_CATEGORIES or not product.get("product_url") or stats["stopped_early"]:
+        if not product.get("product_url") or stats["stopped_early"]:
             stats["skipped"] += 1
             continue
         if time.time() - started > max_seconds:
@@ -103,6 +111,8 @@ def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=5400, max_fail
 
         page_ok, sizes = fetch_sizes(session, product["product_url"])
         stats["checked"] += 1
+        if stats["checked"] % 50 == 0:
+            print(f"Sizes: {stats['checked']} pages checked...", flush=True)
         if not page_ok:
             stats["failed"] += 1
             failures_in_row += 1
@@ -110,6 +120,7 @@ def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=5400, max_fail
                 stats["stopped_early"] = True
         else:
             failures_in_row = 0
+            sizes = _sizes_for_category(category, sizes)
             product["sizes"] = sizes
             stats["with_sizes" if sizes else "no_sizes"] += 1
         _pause(delay)
