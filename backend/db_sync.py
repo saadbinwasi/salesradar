@@ -167,13 +167,40 @@ def _collect():
     return product_rows, runs, kv
 
 
-def sync_to_db(dry_run=False):
+def sync_to_db(dry_run=False, brands=None):
+    """Write local data to Neon. With brands (or env SYNC_ONLY_BRANDS=Khaadi,...)
+    only those brands' rows are written/deleted and kv_state is left alone."""
     product_rows, runs, kv = _collect()
+    if brands is None:
+        import os as _os
+        brands = [b for b in _os.environ.get("SYNC_ONLY_BRANDS", "").split(",") if b.strip()] or None
+    scoped = brands is not None
+    skip = []
+    if not scoped:
+        import os as _os2
+        skip = sorted({b.strip().lower() for b in _os2.environ.get("SYNC_SKIP_BRANDS", "").split(",") if b.strip()})
+        if skip:
+            product_rows = [r for r in product_rows if str(r[0]).lower() not in skip]
+            print(f"[db_sync] in brands ko nahi chhuenge: {skip}", flush=True)
+    if scoped:
+        brands = sorted({str(b).strip().lower() for b in brands if str(b).strip()})
+        product_rows = [r for r in product_rows if str(r[0]).lower() in brands]
+        print(f"[db_sync] scoped sync, sirf ye brands: {brands}", flush=True)
     if not product_rows:
         raise RuntimeError("sync roka: local data mein koi product nahi mila")
 
     with db.connect() as conn:
-        old_keys = set(conn.execute("SELECT brand, product_url FROM products").fetchall())
+        if scoped:
+            old_keys = set(conn.execute(
+                "SELECT brand, product_url FROM products WHERE lower(brand) = ANY(%s)", (brands,)
+            ).fetchall())
+        else:
+            if skip:
+                old_keys = set(conn.execute(
+                    "SELECT brand, product_url FROM products WHERE NOT (lower(brand) = ANY(%s))", (skip,)
+                ).fetchall())
+            else:
+                old_keys = set(conn.execute("SELECT brand, product_url FROM products").fetchall())
         new_keys = {(r[0], r[1]) for r in product_rows}
 
         if old_keys and len(new_keys) < len(old_keys) * MIN_KEEP_RATIO:
@@ -205,7 +232,19 @@ def sync_to_db(dry_run=False):
                      updated_at=EXCLUDED.updated_at""",
                 [r + (stamp,) for r in product_rows],
             )
-            cur.execute("DELETE FROM products WHERE updated_at < %s", (stamp,))
+            if scoped:
+                cur.execute(
+                    "DELETE FROM products WHERE lower(brand) = ANY(%s) AND updated_at < %s",
+                    (brands, stamp),
+                )
+            else:
+                if skip:
+                    cur.execute(
+                        "DELETE FROM products WHERE NOT (lower(brand) = ANY(%s)) AND updated_at < %s",
+                        (skip, stamp),
+                    )
+                else:
+                    cur.execute("DELETE FROM products WHERE updated_at < %s", (stamp,))
             cur.executemany(
                 """INSERT INTO runs (run_id, started_at, finished_at, status, data)
                    VALUES (%s,%s,%s,%s,%s)
@@ -218,7 +257,7 @@ def sync_to_db(dry_run=False):
             cur.executemany(
                 """INSERT INTO kv_state (key, value) VALUES (%s,%s)
                    ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()""",
-                [(k, Jsonb(v)) for k, v in kv.items() if v is not None],
+                [(k, Jsonb(v)) for k, v in kv.items() if v is not None and not scoped],
             )
         conn.commit()
     print("[db_sync] sync OK", flush=True)

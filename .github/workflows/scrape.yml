@@ -30,6 +30,7 @@ jobs:
         working-directory: backend
         env:
           DB_SYNC: "1"
+          SYNC_SKIP_BRANDS: "Khaadi"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python runner.py --once
