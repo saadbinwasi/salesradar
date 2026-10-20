@@ -204,6 +204,16 @@ def fetch_collection_products():
 # NORMALIZE DISCOUNTED PRODUCTS
 # ==========================================
 
+def _furor_sizes(product):
+    """Size boxes from the raw feed item (None when it has no Size option)."""
+    try:
+        from shopify_scraper import build_sizes
+        return build_sizes(product)
+    except Exception as error:  # sizes are optional; never break the scrape
+        print(f"  sizes skip: {error}", flush=True)
+        return None
+
+
 def normalize_product(product):
     title = (product.get("title") or "").strip()
     product_type = (product.get("product_type") or "").strip()
@@ -274,6 +284,7 @@ def normalize_product(product):
         "discount_percentage": cheapest["discount_percentage"],
         "available_discounted_variants": len(discounted_variants),
         "selected_variant": cheapest["selected_variant"],
+        "sizes": _furor_sizes(product),
         "last_checked": current_timestamp(),
     }
 
