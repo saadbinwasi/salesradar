@@ -8,6 +8,8 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
+from khaadi_sizes import attach_sizes  # noqa: E402
+
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_FILE = BASE_DIR / "khaadi_products.json"
 
@@ -322,6 +324,10 @@ def scrape_products():
             products_by_url[product_url] = product
 
     products = list(products_by_url.values())
+
+    # Sizes live only on product pages: one polite request per non-fabric product.
+    size_stats = attach_sizes(products, session)
+    print(f"Sizes: {size_stats}")
 
     OUTPUT_FILE.write_text(
         json.dumps(

@@ -1,0 +1,103 @@
+try:
+    from backend.shopify_scraper import build_sizes
+except ImportError:  # pragma: no cover
+    from shopify_scraper import build_sizes
+
+
+def variant(size, colour, available, price="450.00", compare="1290.00"):
+    return {
+        "option1": size,
+        "option2": colour,
+        "available": available,
+        "price": price,
+        "compare_at_price": compare,
+    }
+
+
+OPTIONS = [{"name": "SIZE"}, {"name": "Color"}]
+
+
+from khaadi_sizes import attach_sizes, parse_sizes, product_id_from_url
+
+
+def _item(pid, label, sold_out=False):
+    cls = "options-select out-of-stock" if sold_out else "options-select"
+    extra = ' disabled=""' if sold_out else ' instock=""'
+    return ('<div class="size-item"><input class="%s" data-pid="%s"%s/>'
+            '<span class="edit-size-checked"> %s </span></div>' % (cls, pid, extra, label))
+
+
+def _block(*items, out_of_stock=False):
+    note = '<div class="availability-msg">Item is currently Out of Stock</div>' if out_of_stock else ""
+    return ('<div class="attribute color-size-attr"><label class="size">Size</label>'
+            '<div class="size-item-wrapper">' + "".join(items) + "</div>" + note + "</div>")
+
+
+COLOR = '<div class="attribute color-size-attr"><label>Color</label></div>'
+
+
+def _page(*blocks):
+    return "<html>" + COLOR + "".join(blocks) + "</html>"
+
+
+class _Response:
+    def __init__(self, status_code, text):
+        self.status_code = status_code
+        self.text = text
+
+
+class _Session:
+    def __init__(self, pages):
+        self.pages = pages
+        self.calls = []
+
+    def get(self, url, timeout=30):
+        self.calls.append(url)
+        status, text = self.pages.get(url, (403, ""))
+        return _Response(status, text)
+
+
+def test_product_id_comes_from_the_url():
+    assert product_id_from_url("https://pk.khaadi.com/kurta/1-26-216-A-C2-VG_MULTI.html?x=1") == "1-26-216-A-C2-VG_MULTI"
+
+
+def test_only_the_first_block_counts_and_sold_out_is_marked():
+    html = _page(
+        _block(_item("P1", "XS"), _item("P1", "S", sold_out=True)),
+        _block(_item("1001939309", "XL")),
+    )
+    assert parse_sizes(html, "P1") == [
+        {"size": "XS", "available": True},
+        {"size": "S", "available": False},
+    ]
+
+
+def test_foreign_first_block_is_not_guessed():
+    assert parse_sizes(_page(_block(_item("999", "XL"))), "P1") is None
+
+
+def test_empty_own_block_with_out_of_stock_hides_the_product():
+    html = _page(_block(out_of_stock=True), _block(_item("1001", "XL")))
+    assert parse_sizes(html, "P1") == [{"size": "Sold out", "available": False}]
+
+
+def test_page_without_size_block_gives_none():
+    assert parse_sizes("<html>pants</html>", "P1") is None
+    assert parse_sizes("", "P1") is None
+
+
+def test_attach_skips_fabrics_keeps_failed_pages_and_stops_after_repeated_failures():
+    ok = "https://pk.khaadi.com/a/P1.html"
+    products = [
+        {"category": "Fabrics", "product_url": "https://pk.khaadi.com/f/F1.html"},
+        {"category": "Ready To Wear", "product_url": ok},
+        {"category": "Other", "product_url": "https://pk.khaadi.com/b/P2.html"},
+    ]
+    session = _Session({ok: (200, _page(_block(_item("P1", "M"))))})
+    stats = attach_sizes(products, session, delay=0, max_failures_in_row=2)
+
+    assert "https://pk.khaadi.com/f/F1.html" not in session.calls
+    assert products[1]["sizes"] == [{"size": "M", "available": True}]
+    assert "sizes" not in products[2] and "sizes" not in products[0]
+    assert (stats["with_sizes"], stats["failed"], stats["skipped"]) == (1, 1, 1)
+    assert stats["stopped_early"] is False
