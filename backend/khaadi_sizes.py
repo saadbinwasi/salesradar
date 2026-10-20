@@ -1,13 +1,17 @@
 """Per-size stock for Khaadi product pages.
 
-Each page lists several "color-size-attr" blocks. The first block that has a
-size list belongs to the product itself (its data-pid equals the page id).
-The later blocks with numeric pids are other products shown on the same page
-("complete the look"), so they are ignored. A size is sold out when its input
-carries the class "out-of-stock" or the disabled attribute. If the product's
-own block is empty and says "Out of Stock", the whole product is sold out.
-Fabrics only ever have one "3PC"/"2PC" size, so they get no size boxes, but they
-are still checked: a fabric with nothing in stock is hidden.
+A page can show several size lists: the product's own one plus lists of other
+products ("complete the look" / bundle partners). Only the list whose input
+data-pid equals the page id belongs to this product.
+
+* Own list found  -> use its sizes (a size is sold out when its input has the
+  class "out-of-stock" or the disabled attribute). Any "Out of Stock" message
+  on the page is then about a bundle partner and is ignored.
+* No own list, page says "Item is currently Out of Stock" -> the product itself
+  is sold out, even if a partner product shows sizes in stock.
+* No own list and no message -> None (unknown, do not guess).
+
+Fabrics ("3PC"/"2PC") are treated like every other product now.
 """
 
 import random
@@ -16,15 +20,14 @@ import time
 import requests
 from bs4 import BeautifulSoup
 
-NO_BOX_CATEGORIES = {"fabrics"}
+NO_BOX_CATEGORIES = set()  # kept for old imports; fabrics now show their 2PC/3PC boxes
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 SOLD_OUT_MARK = [{"size": "Sold out", "available": False}]
+OUT_OF_STOCK_TEXT = "currently out of stock"
 
 
 def _sizes_for_category(category, sizes):
-    """Fabrics show no size boxes. Keep their sizes only when nothing is in stock."""
-    if category in NO_BOX_CATEGORIES and sizes and any(item["available"] for item in sizes):
-        return None
+    """Sizes are kept for every category (fabrics included)."""
     return sizes
 
 
@@ -32,40 +35,63 @@ def product_id_from_url(url):
     return str(url or "").split("?")[0].rstrip("/").split("/")[-1].replace(".html", "")
 
 
-def parse_sizes(html, product_id=""):
-    """Return [{"size": "S", "available": True}, ...], the sold-out mark, or None."""
-    soup = BeautifulSoup(html or "", "html.parser")
+def _is_sold_out_field(field):
+    return field is not None and (
+        "out-of-stock" in (field.get("class") or []) or field.has_attr("disabled")
+    )
+
+
+def _sizes_from_items(items):
+    sizes = []
+    seen = set()
+    for item in items:
+        name = item.get_text(" ", strip=True)
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        sizes.append({"size": name, "available": not _is_sold_out_field(item.find("input"))})
+    return sizes
+
+
+def _sold_out_mark():
+    return [dict(entry) for entry in SOLD_OUT_MARK]
+
+
+def _parse_first_block(soup):
+    """Old behaviour, used only when the page id is unknown."""
     blocks = [
         block for block in soup.select("div.color-size-attr")
         if block.select_one(".size-item-wrapper") is not None
     ]
     if not blocks:
         return None
-
     block = blocks[0]
     items = block.select(".size-item")
     if not items:
         if "out of stock" in block.get_text(" ", strip=True).lower():
-            return [dict(entry) for entry in SOLD_OUT_MARK]
+            return _sold_out_mark()
         return None
+    return _sizes_from_items(items) or None
 
-    sizes = []
-    seen = set()
-    for item in items:
-        field = item.find("input")
-        pid = (field.get("data-pid") if field is not None else None) or ""
-        if pid and product_id and pid != product_id:
-            return None  # first block is not this product: do not guess
-        name = item.get_text(" ", strip=True)
-        if not name or name in seen:
-            continue
-        seen.add(name)
-        sold_out = field is not None and (
-            "out-of-stock" in (field.get("class") or []) or field.has_attr("disabled")
-        )
-        sizes.append({"size": name, "available": not sold_out})
 
-    return sizes or None
+def parse_sizes(html, product_id=""):
+    """Return [{"size": "S", "available": True}, ...], the sold-out mark, or None."""
+    soup = BeautifulSoup(html or "", "html.parser")
+    if not product_id:
+        return _parse_first_block(soup)
+
+    for wrapper in soup.select(".size-item-wrapper"):
+        own = []
+        for item in wrapper.select(".size-item"):
+            field = item.find("input")
+            if field is not None and (field.get("data-pid") or "") == product_id:
+                own.append(item)
+        if own:
+            return _sizes_from_items(own) or None
+
+    if OUT_OF_STOCK_TEXT in (html or "").lower():
+        return _sold_out_mark()
+    return None
 
 
 def fetch_sizes(session, url, retries=3, timeout=30):
@@ -94,7 +120,7 @@ def _pause(delay):
 
 
 def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=7200, max_failures_in_row=8):
-    """Add a "sizes" key to every non-fabric product. Never removes a product."""
+    """Add a "sizes" key to every product. Never removes a product."""
     stats = {"checked": 0, "with_sizes": 0, "no_sizes": 0, "failed": 0, "skipped": 0, "stopped_early": False}
     started = time.time()
     failures_in_row = 0

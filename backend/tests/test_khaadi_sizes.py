@@ -97,7 +97,7 @@ def test_fabrics_are_checked_but_only_sold_out_ones_keep_their_sizes():
     attach_sizes(products, session, delay=0)
 
     assert session.calls == urls
-    assert products[0]["sizes"] is None
+    assert products[0]["sizes"] == [{"size": "3PC", "available": True}]
     assert products[1]["sizes"] == [{"size": "Sold out", "available": False}]
     assert products[2]["sizes"] == [{"size": "2PC", "available": False}]
 
