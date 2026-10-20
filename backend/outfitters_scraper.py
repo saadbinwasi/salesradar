@@ -435,6 +435,16 @@ def _minor_units(value):
         return None
 
 
+def _feed_sizes(item):
+    """Size boxes from the raw products.json item (None when it has no Size option)."""
+    try:
+        from shopify_scraper import build_sizes
+        return build_sizes(item)
+    except Exception as error:  # sizes are optional; never break the scrape
+        print(f"  sizes skip: {error}", flush=True)
+        return None
+
+
 def feed_product_to_js_format(product):
     """Convert a products.json item into the shape fetch_product expects."""
     variants = []
@@ -460,6 +470,7 @@ def feed_product_to_js_format(product):
         "title": product.get("title"),
         "type": product.get("product_type") or "",
         "variants": variants,
+        "sizes": _feed_sizes(product),
         "images": images,
         "featured_image": images[0] if images else None,
         "compare_at_price": None,
@@ -761,6 +772,7 @@ def fetch_product(session, product_path):
         "discount_percentage": cheapest_variant["discount_percentage"],
         "available_discounted_variants": len(discounted_variants),
         "selected_variant": cheapest_variant["selected_variant"],
+        "sizes": product.get("sizes"),
         "last_checked": current_timestamp(),
     }, "saved"
 
