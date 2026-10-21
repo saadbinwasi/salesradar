@@ -846,6 +846,21 @@ def _first_collection():
     return COLLECTION_URLS[0] if COLLECTION_URLS else BASE_URL
 
 
+# Menu ka section in lafzon mein se koi bhi rakhe to sale section maana jayega.
+MENU_SECTION_WORDS = ("special prices", "flat", "% off", "sale", "clearance")
+
+# Section ke bahar ke links ko sale tab maanenge jab unke naam/URL ke tokens mein ye hon.
+SALE_TOKENS = {
+    "sale", "special", "specials", "flat", "off", "beyond", "clearance",
+    "reduction", "markdown", "discount", "discounts",
+}
+NON_CLOTHING_TOKENS = {
+    "shoe", "shoes", "footwear", "fragrance", "fragrances", "accessory",
+    "accessories", "underwear", "underwears", "brief", "briefs", "bag",
+    "bags", "backpack", "backpacks", "wallet", "wallets",
+}
+
+
 def parse_menu_sale_collections(html):
     """Menu ke 'Special Prices Flat 50% | 30% Off' hisse se Men aur Women ke links.
 
@@ -855,11 +870,12 @@ def parse_menu_sale_collections(html):
     soup = BeautifulSoup(html or "", "html.parser")
     found = {"Men": [], "Women": []}
     seen = set()
+    section_urls = set()
 
     for details in soup.find_all("details"):
         summary = details.find("summary", recursive=False)
         title = " ".join(summary.get_text(" ", strip=True).split()).lower() if summary else ""
-        if "special prices" not in title:
+        if not any(word in title for word in MENU_SECTION_WORDS):
             continue
 
         links = []
@@ -872,6 +888,7 @@ def parse_menu_sale_collections(html):
             links.append((label, f"{BASE_URL}{path}", path.rsplit("/", 1)[-1]))
         if not links:
             continue
+        section_urls.update(item[1] for item in links)
 
         first_handle = links[0][2]
         if first_handle.startswith("women-"):
@@ -895,6 +912,40 @@ def parse_menu_sale_collections(html):
             else:
                 kind = "category"
             found[gender].append({"label": label, "url": url, "kind": kind})
+
+    # Poore homepage par (section ke andar/bahar) koi aur sale wala Men/Women link?
+    import re as _re
+
+    for anchor in soup.select("a[href*='/collections/']"):
+        full = urljoin(BASE_URL + "/", anchor.get("href", "").strip())
+        path = urlparse(full).path.rstrip("/")
+        if not path:
+            continue
+        url = f"{BASE_URL}{path}"
+        handle = path.rsplit("/", 1)[-1]
+        if url in section_urls or url in seen:
+            continue
+
+        label = " ".join(anchor.get_text(" ", strip=True).split())
+        tokens = set(_re.split(r"[^a-z0-9]+", f"{handle} {label}".lower()))
+        if not (tokens & SALE_TOKENS) and "last-chance" not in handle:
+            continue
+        if tokens & NON_CLOTHING_TOKENS:
+            continue
+
+        if handle.startswith("women-"):
+            gender = "Women"
+        elif handle.startswith("men-"):
+            gender = "Men"
+        else:
+            continue
+
+        seen.add(url)
+        found[gender].append({
+            "label": label or handle.replace("-", " ").title(),
+            "url": url,
+            "kind": "extra",
+        })
 
     return found
 
@@ -974,13 +1025,18 @@ def discover_menu_sale_collections(session):
     seen = set()
     for gender in ("Men", "Women"):
         items = found[gender]
-        primary = [i for i in items if i["kind"] in ("view_all", "last_chance")]
+        primary = [i for i in items if i["kind"] in ("view_all", "last_chance", "extra")]
         categories = [i for i in items if i["kind"] == "category"]
         kept = _resolve_and_keep(session, gender, primary, seen)
         if not any(i["kind"] == "view_all" for i in kept):
             print(f"  {gender}: View All mein products nahi mile, category links use hongi")
             kept += _resolve_and_keep(session, gender, categories, seen)
-        found[gender] = kept
+        unique, seen_urls = [], set()
+        for item in kept:
+            if item["url"] not in seen_urls:
+                seen_urls.add(item["url"])
+                unique.append(item)
+        found[gender] = unique
 
     urls = [item["url"] for gender in ("Men", "Women") for item in found[gender]]
     if not urls:

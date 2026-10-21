@@ -28,19 +28,20 @@ HTML = """
 BASE = "https://outfitters.com.pk/collections/"
 
 
-def test_menu_gives_clothing_links_for_men_and_women_only():
+def test_menu_gives_clothing_links_for_men_and_women_including_extras():
     found = o.parse_menu_sale_collections(HTML)
     assert [i["url"] for i in found["Men"]] == [
         BASE + "men-further-reduction-flat50-off",
         BASE + "men-t-shirt-sale",
         BASE + "men-last-chance-60-off-beyond",
+        BASE + "men-polo-sale",
     ]
     assert [i["url"] for i in found["Women"]] == [
         BASE + "women-further-reduction-flat50-off",
         BASE + "dresses-jump-suits-sale",
         BASE + "women-t-shirts-sale",
     ]
-    assert [i["kind"] for i in found["Men"]] == ["view_all", "category", "last_chance"]
+    assert [i["kind"] for i in found["Men"]] == ["view_all", "category", "last_chance", "extra"]
 
 
 def test_no_menu_section_gives_empty():
