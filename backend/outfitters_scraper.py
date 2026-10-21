@@ -240,6 +240,10 @@ def get_gender(title, product_type="", collection_url=""):
     )):
         return "Kids"
 
+    # Product khud ko unisex likhe to Men/Women ke bajaye Unisex.
+    if "unisex" in text:
+        return "Unisex"
+
     if any(word in text for word in (
         "women",
         "woman",
