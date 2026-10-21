@@ -838,8 +838,8 @@ def _first_collection():
 def parse_menu_sale_collections(html):
     """Menu ke 'Special Prices Flat 50% | 30% Off' hisse se Men aur Women ke links.
 
-    View All, categories aur 60% off & Beyond. Footwear, fragrances, accessories,
-    underwear aur bags nahi. Juniors/Kids (toddler, boys, girls) nahi.
+    Har item: {"label", "url", "kind"}; kind = view_all / last_chance / category.
+    Footwear, fragrances, accessories, underwear aur bags nahi. Juniors/Kids nahi.
     """
     soup = BeautifulSoup(html or "", "html.parser")
     found = {"Men": [], "Women": []}
@@ -871,12 +871,19 @@ def parse_menu_sale_collections(html):
             continue
 
         for label, url, _handle in links:
-            if any(word in label.lower() for word in NON_CLOTHING_MENU_LABELS):
+            low = label.lower()
+            if any(word in low for word in NON_CLOTHING_MENU_LABELS):
                 continue
             if url in seen:
                 continue
             seen.add(url)
-            found[gender].append({"label": label, "url": url})
+            if low == "view all":
+                kind = "view_all"
+            elif "60%" in low and "beyond" in low:
+                kind = "last_chance"
+            else:
+                kind = "category"
+            found[gender].append({"label": label, "url": url, "kind": kind})
 
     return found
 
@@ -899,23 +906,69 @@ def _collection_has_products(session, url):
         return True
 
 
+def _resolve_collection_url(session, url, max_hops=5):
+    """Menu ka link redirect ho to asli collection ka URL (page download kiye bina)."""
+    current = url
+    for _ in range(max_hops):
+        try:
+            response = session.get(
+                current,
+                allow_redirects=False,
+                stream=True,
+                timeout=REQUEST_TIMEOUT_SECONDS,
+            )
+        except requests.RequestException:
+            return current
+        try:
+            location = response.headers.get("Location")
+            if response.status_code in (301, 302, 303, 307, 308) and location:
+                path = urlparse(urljoin(current, location)).path.rstrip("/")
+                if not path.startswith("/collections/"):
+                    return current
+                current = f"{BASE_URL}{path}"
+                continue
+            return current
+        finally:
+            response.close()
+    return current
+
+
+def _resolve_and_keep(session, gender, items, seen):
+    """Redirect follow karo, duplicate aur khali collections chhodo."""
+    kept = []
+    for item in items:
+        resolved = _resolve_collection_url(session, item["url"])
+        time.sleep(0.5)
+        if resolved in seen:
+            print(f"  {gender:5} | {item['label']:22} | pehle se shamil: {resolved}")
+            continue
+        if not _collection_has_products(session, resolved):
+            print(f"  {gender:5} | {item['label']:22} | khali collection, chhor diya")
+            continue
+        seen.add(resolved)
+        kept.append({**item, "url": resolved, "menu_url": item["url"]})
+    return kept
+
+
 def discover_menu_sale_collections(session):
     """Homepage ka menu padh kar sale collections ke URL (Men pehle, phir Women).
 
-    Khali collections (0 products) chhod di jati hain.
+    View All aur 60% off & Beyond (redirect follow karke). Category links sirf tab
+    jab View All mein products na hon.
     """
     response = session.get(BASE_URL, timeout=REQUEST_TIMEOUT_SECONDS)
     response.raise_for_status()
     found = parse_menu_sale_collections(response.text)
 
+    seen = set()
     for gender in ("Men", "Women"):
-        kept = []
-        for item in found[gender]:
-            if _collection_has_products(session, item["url"]):
-                kept.append(item)
-            else:
-                print(f"  {gender:5} | {item['label']:22} | khali collection, chhor diya")
-            time.sleep(0.5)
+        items = found[gender]
+        primary = [i for i in items if i["kind"] in ("view_all", "last_chance")]
+        categories = [i for i in items if i["kind"] == "category"]
+        kept = _resolve_and_keep(session, gender, primary, seen)
+        if not any(i["kind"] == "view_all" for i in kept):
+            print(f"  {gender}: View All mein products nahi mile, category links use hongi")
+            kept += _resolve_and_keep(session, gender, categories, seen)
         found[gender] = kept
 
     urls = [item["url"] for gender in ("Men", "Women") for item in found[gender]]
@@ -928,7 +981,8 @@ def discover_menu_sale_collections(session):
     print(f"Menu se sale collections: Men {len(found['Men'])}, Women {len(found['Women'])}")
     for gender in ("Men", "Women"):
         for item in found[gender]:
-            print(f"  {gender:5} | {item['label']:22} | {item['url']}")
+            note = "" if item["url"] == item["menu_url"] else "  (menu link redirect hua)"
+            print(f"  {gender:5} | {item['label']:22} | {item['url']}{note}")
     return urls, found
 
 
