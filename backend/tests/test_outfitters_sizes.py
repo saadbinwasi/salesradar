@@ -41,7 +41,7 @@ def test_saved_product_carries_sizes():
     path = "/products/straight-fit-jeans"
     osc.PREFETCHED_PRODUCTS.clear()
     osc.PREFETCHED_PRODUCTS[path] = osc.feed_product_to_js_format(item)
-    osc.PRODUCT_COLLECTION_BY_PATH[path] = osc.COLLECTION_URLS[0]
+    osc.PRODUCT_COLLECTION_BY_PATH[path] = osc.BASE_URL + "/collections/men-t-shirt-sale"
     product, status = osc.fetch_product(None, path)
     assert status == "saved"
     assert product["sizes"] == [{"size": "30", "available": False}, {"size": "32", "available": True}]

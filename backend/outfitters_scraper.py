@@ -15,10 +15,9 @@ from bs4 import BeautifulSoup
 BASE_URL = "https://outfitters.com.pk"
 
 
-COLLECTION_URLS = [
-    BASE_URL + "/collections/men-special-prices-flat50-off",
-    BASE_URL + "/collections/women-special-prices-flat50-off",
-]
+# Menu ke "Special Prices" hisse se run ke shuru mein bharti hai
+# (discover_menu_sale_collections). Hardcoded URL nahi.
+COLLECTION_URLS = []
 
 
 OUTPUT_FILE = Path(__file__).resolve().parent / "outfitters_products.json"
@@ -750,7 +749,7 @@ def fetch_product(session, product_path):
 
     collection_url = PRODUCT_COLLECTION_BY_PATH.get(
         product_path,
-        COLLECTION_URLS[0],
+        _first_collection(),
     )
 
     return {
@@ -799,7 +798,7 @@ def save_products(
 
     output = {
         "brand": "Outfitters",
-        "collection_url": COLLECTION_URLS[0],
+        "collection_url": _first_collection(),
         "collection_urls": COLLECTION_URLS,
         "generated_at": current_timestamp(),
         "products_inspected": len(product_paths),
@@ -827,12 +826,119 @@ def save_products(
 # MAIN
 # ==================================================
 
+NON_CLOTHING_MENU_LABELS = (
+    "footwear", "fragrance", "accessor", "underwear", "briefs", "bag", "backpack",
+)
+
+
+def _first_collection():
+    return COLLECTION_URLS[0] if COLLECTION_URLS else BASE_URL
+
+
+def parse_menu_sale_collections(html):
+    """Menu ke 'Special Prices Flat 50% | 30% Off' hisse se Men aur Women ke links.
+
+    View All, categories aur 60% off & Beyond. Footwear, fragrances, accessories,
+    underwear aur bags nahi. Juniors/Kids (toddler, boys, girls) nahi.
+    """
+    soup = BeautifulSoup(html or "", "html.parser")
+    found = {"Men": [], "Women": []}
+    seen = set()
+
+    for details in soup.find_all("details"):
+        summary = details.find("summary", recursive=False)
+        title = " ".join(summary.get_text(" ", strip=True).split()).lower() if summary else ""
+        if "special prices" not in title:
+            continue
+
+        links = []
+        for anchor in details.select("a[href*='/collections/']"):
+            full = urljoin(BASE_URL + "/", anchor.get("href", "").strip())
+            path = urlparse(full).path.rstrip("/")
+            if not path:
+                continue
+            label = " ".join(anchor.get_text(" ", strip=True).split())
+            links.append((label, f"{BASE_URL}{path}", path.rsplit("/", 1)[-1]))
+        if not links:
+            continue
+
+        first_handle = links[0][2]
+        if first_handle.startswith("women-"):
+            gender = "Women"
+        elif first_handle.startswith("men-"):
+            gender = "Men"
+        else:
+            continue
+
+        for label, url, _handle in links:
+            if any(word in label.lower() for word in NON_CLOTHING_MENU_LABELS):
+                continue
+            if url in seen:
+                continue
+            seen.add(url)
+            found[gender].append({"label": label, "url": url})
+
+    return found
+
+
+def _collection_has_products(session, url):
+    """True agar collection mein kam az kam ek product hai (ya check na ho sake)."""
+    try:
+        response = session.get(
+            url + "/products.json",
+            params={"limit": 1},
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
+    except requests.RequestException:
+        return True
+    if response.status_code != 200:
+        return response.status_code != 404
+    try:
+        return bool(response.json().get("products"))
+    except ValueError:
+        return True
+
+
+def discover_menu_sale_collections(session):
+    """Homepage ka menu padh kar sale collections ke URL (Men pehle, phir Women).
+
+    Khali collections (0 products) chhod di jati hain.
+    """
+    response = session.get(BASE_URL, timeout=REQUEST_TIMEOUT_SECONDS)
+    response.raise_for_status()
+    found = parse_menu_sale_collections(response.text)
+
+    for gender in ("Men", "Women"):
+        kept = []
+        for item in found[gender]:
+            if _collection_has_products(session, item["url"]):
+                kept.append(item)
+            else:
+                print(f"  {gender:5} | {item['label']:22} | khali collection, chhor diya")
+            time.sleep(0.5)
+        found[gender] = kept
+
+    urls = [item["url"] for gender in ("Men", "Women") for item in found[gender]]
+    if not urls:
+        raise RuntimeError(
+            "Menu mein products wali 'Special Prices' sale collections nahi mili. "
+            "Purana data bacha rahega."
+        )
+
+    print(f"Menu se sale collections: Men {len(found['Men'])}, Women {len(found['Women'])}")
+    for gender in ("Men", "Women"):
+        for item in found[gender]:
+            print(f"  {gender:5} | {item['label']:22} | {item['url']}")
+    return urls, found
+
+
 def main():
     print("=" * 55)
     print("OUTFITTERS MULTI-COLLECTION SALE SCRAPER")
     print("=" * 55)
 
     session = create_session()
+    COLLECTION_URLS[:], _menu = discover_menu_sale_collections(session)
     try:
         product_paths = prefetch_collections(session)
     except Exception as error:
