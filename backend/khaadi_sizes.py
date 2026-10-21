@@ -152,3 +152,62 @@ def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=7200, max_fail
         _pause(delay)
 
     return stats
+
+
+def is_sold_out(sizes):
+    """True for a non-empty size list in which nothing is available."""
+    return isinstance(sizes, list) and bool(sizes) and not any(
+        isinstance(item, dict) and item.get("available") for item in sizes
+    )
+
+
+def carry_sold_out_missing(previous, current_urls, session, delay=(2.0, 3.5),
+                           max_seconds=1800, max_failures_in_row=8):
+    """Products that vanished from the sale listing: look at their own page.
+
+    Only a page that says sold out is acted on: the product is carried into this
+    run's file with sold-out sizes, so the site hides it right away. A product
+    whose page is still in stock (or unreadable) is left alone and follows the
+    normal missing-runs grace. A product carried once is not carried again, so it
+    drops out on the following run. Returns (carried_products, stats).
+    """
+    from datetime import datetime, timezone
+
+    stats = {"stale": 0, "checked": 0, "carried": 0, "still_in_stock": 0,
+             "failed": 0, "stopped_early": False}
+    carried = []
+    started = time.time()
+    failures_in_row = 0
+    current = set(current_urls)
+
+    for old in previous or []:
+        url = old.get("product_url") if isinstance(old, dict) else None
+        if not url or url in current or old.get("carried_sold_out") or is_sold_out(old.get("sizes")):
+            continue
+        stats["stale"] += 1
+        if stats["stopped_early"]:
+            continue
+        if time.time() - started > max_seconds:
+            stats["stopped_early"] = True
+            continue
+
+        page_ok, sizes = fetch_sizes(session, url)
+        stats["checked"] += 1
+        if not page_ok:
+            stats["failed"] += 1
+            failures_in_row += 1
+            if failures_in_row >= max_failures_in_row:
+                stats["stopped_early"] = True
+        else:
+            failures_in_row = 0
+            category = str(old.get("category") or "").strip().lower()
+            sizes = _sizes_for_category(category, sizes)
+            if is_sold_out(sizes):
+                carried.append({**old, "sizes": sizes, "carried_sold_out": True,
+                                "last_checked": datetime.now(timezone.utc).isoformat()})
+                stats["carried"] += 1
+            else:
+                stats["still_in_stock"] += 1
+        _pause(delay)
+
+    return carried, stats

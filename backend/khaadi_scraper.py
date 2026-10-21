@@ -8,7 +8,7 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from khaadi_sizes import attach_sizes  # noqa: E402
+from khaadi_sizes import attach_sizes, carry_sold_out_missing  # noqa: E402
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_FILE = BASE_DIR / "khaadi_products.json"
@@ -328,6 +328,21 @@ def scrape_products():
     # Sizes live only on product pages: one polite request per non-fabric product.
     size_stats = attach_sizes(products, session)
     print(f"Sizes: {size_stats}")
+
+    # Products that dropped off the sale listing since the last run: look at their
+    # own page. Sold out ones are kept (hidden by sizes) instead of lingering on
+    # the site with stale data until the missing-runs grace ends.
+    try:
+        previous = json.loads(OUTPUT_FILE.read_text(encoding="utf-8")) if OUTPUT_FILE.exists() else {}
+        previous_products = previous.get("products", []) if isinstance(previous, dict) else previous
+    except Exception as error:
+        print(f"Pichli file nahi padh saka, missing-check skip: {error}")
+        previous_products = []
+    carried, missing_stats = carry_sold_out_missing(
+        previous_products, {p["product_url"] for p in products}, session
+    )
+    print(f"Missing products check: {missing_stats}")
+    products.extend(carried)
 
     OUTPUT_FILE.write_text(
         json.dumps(
