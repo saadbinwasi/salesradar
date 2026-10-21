@@ -44,6 +44,11 @@ BRANDS = {
         ],
         "output_file": "limelight_products.json",
     },
+    "J.": {
+        "base_url": "https://www.junaidjamshed.com",
+        "collections": ["sale", "sale-men", "sale-women", "sale-boys-girls"],
+        "output_file": "junaidjamshed_products.json",
+    },
 }
 
 session = requests.Session()

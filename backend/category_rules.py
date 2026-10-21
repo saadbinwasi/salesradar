@@ -235,13 +235,14 @@ def display_category(product):
 import re as _re
 
 RTW_TYPES = [
-    "2 Piece Suits", "3 Piece Suits", "Suits", "Shirts & Tops", "Kurtas",
+    "2 Piece Suits", "3 Piece Suits", "4 Piece Suits", "Suits", "Shirts & Tops", "Kurtas",
     "Co-ords & Sets", "Dresses & Frocks", "Sarees", "Other",
 ]
 
 _RTW_JUMPSUIT = _re.compile(r"jump\s*suit|jumpsuit")
 _RTW_COORD = _re.compile(r"\bco[- ]?ords?\b|\bcoord|\bco[- ]?oed\b")
 _RTW_THREE = _re.compile(r"\b(3|three)\s*[- ]?\s*(piece|pieces|pcs|pc)\b")
+_RTW_FOUR = _re.compile(r"\b(4|four)\s*[- ]?\s*(piece|pieces|pcs|pc)\b")
 _RTW_TWO = _re.compile(r"\b(2|two)\s*[- ]?\s*(piece|pieces|pcs|pc)\b")
 _RTW_SUIT = _re.compile(r"\b(suit|suits|ensemble)\b")
 _RTW_SET = _re.compile(r"\bsets?\b")
@@ -266,6 +267,8 @@ def rtw_type_of(product):
         return "Dresses & Frocks"
     if _RTW_COORD.search(title):
         return "Co-ords & Sets"
+    if _RTW_FOUR.search(title + " " + str(product.get("product_type") or "").lower().replace("-", " ")):
+        return "4 Piece Suits"
     if _RTW_THREE.search(title):
         return "3 Piece Suits"
     if _RTW_TWO.search(title):
@@ -366,3 +369,21 @@ def display_category(product):
     if str(result).strip().lower() == "other" and _BOTTOMS_RE.search(str(product.get("title") or "").lower()):
         return "Trousers"
     return result
+
+
+# "Modest Wear" (scarf, hijab) bhi exact-match category hai.
+def _ensure_modest_group():
+    global RULE_GROUPS
+    if any(str(n).lower() == "modest wear" for n in RULE_GROUPS):
+        return
+    if isinstance(RULE_GROUPS, list):
+        RULE_GROUPS.append("Modest Wear")
+    elif isinstance(RULE_GROUPS, (set, frozenset)):
+        RULE_GROUPS = set(RULE_GROUPS) | {"Modest Wear"}
+    elif isinstance(RULE_GROUPS, tuple):
+        RULE_GROUPS = RULE_GROUPS + ("Modest Wear",)
+    elif isinstance(RULE_GROUPS, dict):
+        RULE_GROUPS["Modest Wear"] = {"modest wear"}
+
+
+_ensure_modest_group()

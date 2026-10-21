@@ -30,49 +30,15 @@ BRANDS = {
         "collection": None,
         "output_file": "lulusar_products.json",
     },
-}
-
-session = requests.Session()
-session.headers.update({
-    "User-Agent": (
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/130.0.0.0 Safari/537.36"
-    ),
-    "Accept": "application/json",
-})
-
-
-import json
-import time
-from datetime import datetime, timezone
-from pathlib import Path
-from urllib.parse import urljoin
-
-import requests
-
-
-# ==========================================
-# CONFIGURATION
-# ==========================================
-
-BASE_DIR = Path(__file__).resolve().parent
-
-MAX_PRODUCTS_PER_BRAND = 6000
-PRODUCTS_PER_PAGE = 250
-REQUEST_DELAY = 1
-REQUEST_TIMEOUT = 30
-
-BRANDS = {
-    "ETHNC": {
-        "base_url": "https://pk.ethnc.com",
+    "Image": {
+        "base_url": "https://pk.image1993.com",
         "collection": None,
-        "output_file": "ethnc_products.json",
+        "output_file": "image_products.json",
     },
-    "Lulusar": {
-        "base_url": "https://www.lulusar.com",
+    "Wear Cocoon": {
+        "base_url": "https://www.cocoon.pk",
         "collection": None,
-        "output_file": "lulusar_products.json",
+        "output_file": "cocoon_products.json",
     },
 }
 
@@ -468,6 +434,44 @@ def get_category(title, product_type=""):
 
     if any(word in text for word in ("dress", "frock", "gown")):
         return "Dresses"
+
+    # Extra rules: sirf un products ke liye jin ka upar kuch match nahi hua
+    # (Image/Cocoon). Naam wohi hain jo site par dikhte hain; jin products ki
+    # category pehle se ban rahi hai un par asar nahi parta.
+    import re
+
+    plain = text.replace("-", " ")
+    title_l = (title or "").casefold().replace("-", " ")
+
+    if re.search(r"\bgift\b", plain):
+        return "Other"
+
+    if re.search(r"\b(scarf|scarves|hijab)\b", plain):
+        return "Modest Wear"
+
+    if re.search(r"\bdupp?attas?\b", plain):
+        return "Dupatta"
+
+    if re.search(r"\bco ?ords?\b", plain):
+        return "Suits"
+
+    if re.search(r"\b\d\s*piece", plain):
+        return "Suits"
+
+    if re.search(r"\b(izaar|shants?|bottoms?)\b", title_l):
+        return "Trousers"
+
+    if re.search(r"\bculottes?\b", plain):
+        return "Culottes"
+
+    if re.search(r"\bpalazzos?\b", plain):
+        return "Palazzo"
+
+    if re.search(r"\bpants?\b", title_l):
+        return "Pants"
+
+    if re.search(r"\bbottoms?\b", plain):
+        return "Trousers"
 
     return None
 

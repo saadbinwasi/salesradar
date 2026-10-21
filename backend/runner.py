@@ -71,7 +71,9 @@ PRODUCT_SCRAPERS = [
     {
         "label": "ETHNC + Lulusar",
         "script": "shopify_scraper.py",
-        "outputs": ["ethnc_products.json", "lulusar_products.json"],
+        "outputs": ["ethnc_products.json", "lulusar_products.json",
+            "image_products.json",
+            "cocoon_products.json"],
     },
     {
         "label": "Maryum & Maria",
@@ -85,6 +87,7 @@ PRODUCT_SCRAPERS = [
             "gulahmed_products.json",
             "generation_products.json",
             "limelight_products.json",
+            "junaidjamshed_products.json",
         ],
     },
     # NOTE: Lulusar ke feed mein abhi compare_at_price nahi, isliye 0 products

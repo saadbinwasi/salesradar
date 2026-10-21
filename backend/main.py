@@ -409,6 +409,9 @@ def get_all_products():
         BASE_DIR / "gulahmed_products.json",
         BASE_DIR / "generation_products.json",
         BASE_DIR / "limelight_products.json",
+        BASE_DIR / "junaidjamshed_products.json",
+        BASE_DIR / "image_products.json",
+        BASE_DIR / "cocoon_products.json",
         PRODUCTS_FILE,
     ]
 

@@ -1721,7 +1721,7 @@ export default function App() {
                   aria-label="Filter by type"
                 >
                   <option value="All">All types</option>
-                  {["2 Piece Suits", "3 Piece Suits", "Suits", "Shirts & Tops", "Kurtas", "Co-ords & Sets", "Dresses & Frocks", "Sarees", "Other"].map((item) => (
+                  {["2 Piece Suits", "3 Piece Suits", "4 Piece Suits", "Suits", "Shirts & Tops", "Kurtas", "Co-ords & Sets", "Dresses & Frocks", "Sarees", "Other"].map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>
