@@ -206,6 +206,16 @@ def fetch_collection(gender, collection_url):
 # NORMALIZE PRODUCTS
 # --------------------------------------------------
 
+def _lama_sizes(product):
+    """Size boxes from the raw feed item (None when it has no Size option)."""
+    try:
+        from shopify_scraper import build_sizes
+        return build_sizes(product)
+    except Exception as error:  # sizes are optional; never break the scrape
+        print(f"  sizes skip: {error}", flush=True)
+        return None
+
+
 def normalize_product(product, gender):
     """Keep available discounted variants and standardize fields."""
     discounted_variants = []
@@ -277,6 +287,7 @@ def normalize_product(product, gender):
         "image_url": image_url,
         "handle": handle,
         "available_discounted_variants": discounted_variants,
+        "sizes": _lama_sizes(product),
         "scraped_at": datetime.now(timezone.utc).isoformat(),
     }
 
