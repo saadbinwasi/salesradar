@@ -153,8 +153,14 @@ def get_category(title: str, product_type: str = ""):
         "boxer",
     )
 
+    # Poore lafz ke taur par match karo: "bag" bags ko pakde, "Baggy Fit Jeans" ko nahi.
+    import re as _re
+
+    def _has_word(keyword, text):
+        return _re.search(r"\b" + _re.escape(keyword) + r"(?:s|es)?\b", text) is not None
+
     if any(
-        keyword in title_lower or keyword.upper() in type_upper
+        _has_word(keyword, title_lower) or _has_word(keyword, product_type.lower())
         for keyword in excluded_keywords
     ):
         return None
@@ -187,6 +193,7 @@ def get_category(title: str, product_type: str = ""):
         or "jacket" in title_lower
         or "coat" in title_lower
         or "puffer" in title_lower
+        or "blazer" in title_lower
     ):
         return "Jackets"
 
