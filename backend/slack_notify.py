@@ -48,9 +48,69 @@ def run_link():
     return ""
 
 
+_FILE_NAMES = {
+    "gulahmed": "Gul Ahmed",
+    "generation": "Generation",
+    "limelight": "Limelight",
+    "junaidjamshed": "J.",
+    "jj": "J.",
+    "ethnc": "Ethnc",
+    "lulusar": "Lulusar",
+    "image": "Image",
+    "cocoon": "Wear Cocoon",
+    "maryum": "Maryum & Maria",
+}
+
+
+def _brand_from_file(name):
+    import re
+
+    stem = re.sub(r"\.json$", "", str(name).lower())
+    flat = re.sub(r"[^a-z]", "", stem)
+
+    for key, pretty in _FILE_NAMES.items():
+        if key in flat:
+            return pretty
+
+    guess = re.sub(r"[_\-]+", " ", re.sub(r"_?products$", "", stem)).strip().title()
+    return guess or str(name)
+
+
+def _multi_brand_lines(step, products, olds):
+    """Ek step mein kai brands hon to har brand ki apni line."""
+    status = step.get("status") or "?"
+    icon = ICONS.get(status, "•")
+    lines = []
+
+    for name, new in products.items():
+        old = olds.get(name)
+        if isinstance(new, int) and isinstance(old, int) and old != new:
+            counts = f"{old}→{new}"
+        else:
+            counts = f"{new}"
+
+        row_icon = ICONS["partial"] if (status == "ok" and new == 0) else icon
+        lines.append(f"{row_icon} {_brand_from_file(name)}: {status} ({counts})")
+
+    tracking = step.get("tracking") or {}
+    extra = []
+    if tracking.get("new"):
+        extra.append(f"+{tracking['new']} naye")
+    if tracking.get("removed"):
+        extra.append(f"-{tracking['removed']} hate")
+    if extra:
+        lines.append("      ↳ " + ", ".join(extra) + " (in sab ko milakar)")
+
+    return "\n".join(lines)
+
+
 def step_line(step):
     label = step.get("label") or step.get("step") or "?"
     status = step.get("status") or "?"
+    multi = step.get("products") or {}
+    if len(multi) > 1:
+        return _multi_brand_lines(step, multi, step.get("old_counts") or {})
+
     line = f"{ICONS.get(status, '•')} {label}: {status}"
 
     products = step.get("products") or {}

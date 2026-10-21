@@ -366,6 +366,33 @@ def track_products(outputs):
     return summary
 
 
+def keep_in_stock_only(raw):
+    """Purane backup mein se sirf in-stock products rakho (sab sizes sold-out wale hata do)."""
+    import json as _json
+
+    try:
+        data = _json.loads(raw.decode("utf-8"))
+    except Exception:
+        return raw
+
+    def in_stock(product):
+        sizes = product.get("sizes") if isinstance(product, dict) else None
+        if not isinstance(sizes, list) or not sizes:
+            return True  # sizes ka data nahi to chhedo mat
+        return any(isinstance(x, dict) and x.get("available") for x in sizes)
+
+    if isinstance(data, list):
+        data = [item for item in data if in_stock(item)]
+    elif isinstance(data, dict) and isinstance(data.get("products"), list):
+        data["products"] = [item for item in data["products"] if in_stock(item)]
+        if "total_products" in data:
+            data["total_products"] = len(data["products"])
+    else:
+        return raw
+
+    return _json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+
+
 def step_script(step_id, label, script, outputs):
     started = time.time()
 
@@ -406,7 +433,7 @@ def step_script(step_id, label, script, outputs):
                 and (new_count is None or new_count < old_count * MIN_KEEP_RATIO)
             ):
                 if backups[name] is not None:
-                    (BASE_DIR / name).write_bytes(backups[name])
+                    (BASE_DIR / name).write_bytes(keep_in_stock_only(backups[name]))
                 rejected.append(f"{name}: {old_count} -> {new_count}")
 
     if rejected:
