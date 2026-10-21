@@ -103,13 +103,27 @@ function getSaleLinks(brand) {
 
       if (item && typeof item === "object") {
         const url = item.url || item.href || item.link;
-        return url ? { url, title: item.title || item.name || url } : null;
+        return url
+          ? { url, title: item.title || item.name || url, gender: item.gender }
+          : null;
       }
 
       return null;
     })
     .filter(Boolean)
     .filter((item) => /^https?:\/\//i.test(item.url));
+}
+
+// Outfitters jaise brands ke links Men / Women ki heading ke neeche dikhane ke liye
+function groupLinksByGender(links) {
+  const groups = ["Men", "Women"]
+    .map((gender) => ({
+      gender,
+      items: links.filter((link) => link.gender === gender),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  return groups.length ? groups : null;
 }
 
 // Link title agar URL hai to usse readable label banata hai
@@ -435,6 +449,7 @@ function BrandCard({
   const discountText = getDiscountText(brand);
   const previewLinks = links.slice(0, 3);
   const hiddenCount = Math.max(links.length - 3, 0);
+  const grouped = /outfitters/i.test(name) ? groupLinksByGender(links) : null;
 
   return (
     <article
@@ -486,7 +501,43 @@ function BrandCard({
         </div>
       </div>
 
-      {previewLinks.length > 0 && (
+      {grouped && (
+        <div className="link-groups">
+          {grouped.map((group) => (
+            <div key={group.gender} className="link-group">
+              <h4
+                className="link-group-title"
+                style={{
+                  margin: "10px 0 6px",
+                  fontSize: "0.72rem",
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  opacity: 0.7,
+                }}
+              >
+                {group.gender}
+              </h4>
+              <div className="chip-row">
+                {group.items.map((link, i) => (
+                  <a
+                    key={`${link.url}-${i}`}
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="chip"
+                    title={link.title}
+                  >
+                    {getLinkLabel(link)}
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!grouped && previewLinks.length > 0 && (
         <div className="chip-row">
           {previewLinks.map((link, i) => (
             <a
@@ -514,7 +565,7 @@ function BrandCard({
         </div>
       )}
 
-      {open && links.length > 3 && (
+      {!grouped && open && links.length > 3 && (
         <div className="expanded-links">
           {links.slice(3).map((link, i) => (
             <a

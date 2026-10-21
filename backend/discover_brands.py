@@ -533,6 +533,33 @@ def extract_prices(text):
 # BRAND SCANNER
 # --------------------------------------------------
 
+def outfitters_menu_sale_links():
+    """Outfitters: sirf site menu ke Men/Women sale links (View All pehle)."""
+    try:
+        import outfitters_scraper as osc
+
+        session = osc.create_session()
+        _urls, found = osc.discover_menu_sale_collections(session)
+    except Exception as exc:
+        print(f"  Outfitters menu links nahi mile, purane scan wale links rakhe: {exc}")
+        return []
+
+    links = []
+    for gender in ("Men", "Women"):
+        for item in found.get(gender, []):
+            label = item.get("label") or "Sale"
+            links.append({
+                "url": item["url"],
+                "gender": gender,
+                "category": label,
+                "link_text": label,
+                "sale_price": None,
+                "original_price": None,
+                "likely_non_clothing": False,
+            })
+    return links
+
+
 def scan_brand(brand):
     """Scan a brand homepage for sale-related internal links."""
     brand_name = brand["brand_name"]
@@ -663,6 +690,11 @@ def scan_brand(brand):
                 item["url"],
             ),
         )
+
+        if brand.get("brand_name") == "Outfitters":
+            menu_links = outfitters_menu_sale_links()
+            if menu_links:
+                result["sale_links"] = menu_links
 
         result["status"] = (
             "sale_detected"
