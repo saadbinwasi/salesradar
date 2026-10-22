@@ -1300,7 +1300,35 @@ _get_live_products_raw = get_live_products
 _rules_cache = {"source": None, "length": -1, "output": []}
 
 
+_live_cache = {"at": 0.0, "output": None}
+
+
+def _live_ttl():
+    import os
+
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return 0.0
+    try:
+        return float(os.environ.get("LIVE_CACHE_SECONDS", "60"))
+    except ValueError:
+        return 0.0
+
+
 def get_live_products(*args, **kwargs):
+    """TTL cache: har request par 12k products dobara na chhane."""
+    import time
+
+    ttl = _live_ttl()
+    if ttl and not args and not kwargs:
+        if _live_cache["output"] is not None and time.monotonic() - _live_cache["at"] < ttl:
+            return list(_live_cache["output"])
+        output = _get_live_products_with_rules()
+        _live_cache.update(at=time.monotonic(), output=output)
+        return list(output)
+    return _get_live_products_with_rules(*args, **kwargs)
+
+
+def _get_live_products_with_rules(*args, **kwargs):
     """Wrapper: category rules lagakar products wapas karta hai."""
     source = _get_live_products_raw(*args, **kwargs)
     cache = _rules_cache
