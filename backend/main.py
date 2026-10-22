@@ -1179,11 +1179,12 @@ def get_sale_products(
         ]
 
     if brand:
-        wanted_brand = normalize_text(brand)
-        products = [
-            product for product in products
-            if normalize_text(product.get("brand")) == wanted_brand
-        ]
+        wanted_brands = {normalize_text(part.strip()) for part in brand.split(",") if part.strip()}
+        if wanted_brands:
+            products = [
+                product for product in products
+                if normalize_text(product.get("brand")) in wanted_brands
+            ]
 
     if search:
         term = normalize_text(search)
