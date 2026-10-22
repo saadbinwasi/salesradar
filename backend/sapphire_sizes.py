@@ -90,9 +90,21 @@ def attach_sizes(products, session, delay=1.0, max_seconds=2400):
 
 
 def page_in_stock(html):
-    # No sizes (unstitched, dupatta, hijab): sold out when the page offers "Notify me when available".
+    """Stock for products without a size box (unstitched, dupatta, scarf).
+
+    Sold-out pages still carry a hidden, disabled Add to Bag button, so the
+    button counts only when it is enabled and not inside a d-none parent.
+    """
     soup = BeautifulSoup(html or "", "html.parser")
-    return soup.select_one("button.add-to-cart") is not None
+    if soup.select_one(".sold-out-badge, .span-sold-out"):
+        return False
+    button = soup.select_one("button.add-to-cart")
+    if button is None or button.has_attr("disabled"):
+        return False
+    for parent in button.parents:
+        if "d-none" in (parent.get("class") or []):
+            return False
+    return True
 
 
 def fetch_html(session, url, retries=3, timeout=30):

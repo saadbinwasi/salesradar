@@ -29,3 +29,19 @@ def test_drop_unavailable_keeps_only_confirmed_in_stock():
     items = [{"id": 1, "in_stock": True}, {"id": 2, "in_stock": False}, {"id": 3}]
     kept, dropped = z.drop_unavailable(items)
     assert [p["id"] for p in kept] == [1] and dropped == 2
+
+
+def test_page_in_stock_hidden_disabled_button_is_sold_out():
+    from sapphire_sizes import page_in_stock
+
+    sold_out = (
+        '<p class="badge-wrapper sold-out-badge sold-out"><span class="span-sold-out">SOLD OUT</span></p>'
+        '<div class="add-to-cart-btn d-none"><button class="add-to-cart btn" disabled>Add to Bag</button></div>'
+    )
+    hidden_only = '<div class="add-to-cart-btn d-none"><button class="add-to-cart btn">Add to Bag</button></div>'
+    disabled_only = '<div class="add-to-cart-btn"><button class="add-to-cart btn" disabled>Add to Bag</button></div>'
+    in_stock = '<div class="add-to-cart-btn"><button class="add-to-cart btn">Add to Bag</button></div>'
+    assert page_in_stock(sold_out) is False
+    assert page_in_stock(hidden_only) is False
+    assert page_in_stock(disabled_only) is False
+    assert page_in_stock(in_stock) is True
