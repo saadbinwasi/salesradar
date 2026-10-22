@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AdminPage from "./AdminPage.jsx";
 
+import MenuTree from "./MenuTree.jsx";
+import MobileNav from "./MobileNav.jsx";
+
 const PAGE_SIZE = 24;
 
 const API_BASE = (
@@ -755,15 +758,30 @@ export default function App() {
   const [gender, setGender] = useState("All");
   const [category, setCategory] = useState("All");
   const [rtwType, setRtwType] = useState("All");
-  const rtwActive =
-    String(gender).toLowerCase() === "women" &&
-    String(category).toLowerCase() === "ready to wear";
+  const rtwActive = String(category).toLowerCase() === "ready to wear";
   const rtwTypeParam = rtwActive ? rtwType : "All";
   const [selectedBrand, setSelectedBrand] = useState("All");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("discount-desc");
   const [wishlistOnly, setWishlistOnly] = useState(false);
+  const [menuTree, setMenuTree] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_BASE}/api/menu-tree`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        setMenuTree(data && Array.isArray(data.genders) ? data : false);
+      })
+      .catch(() => {
+        if (!cancelled) setMenuTree(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [wishlist, setWishlist] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("saleradar-wishlist"));
@@ -919,6 +937,7 @@ export default function App() {
   const [query, setQuery] = useState({ search: "", min: "", max: "" });
   const [listItems, setListItems] = useState([]);
   const [listTotal, setListTotal] = useState(0);
+  const [navOpen, setNavOpen] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [listLoadingMore, setListLoadingMore] = useState(false);
   const [listError, setListError] = useState("");
@@ -1364,6 +1383,69 @@ export default function App() {
         .unverified-text{color:#b54708;font-weight:700;font-size:12px}
         .status-sep{opacity:.6}
 
+        .deals-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+        .deals-main{min-width:0}
+        .deals-main .toolbar{grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr);margin-top:0}
+        .menu-side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 10px}
+        .menu-title{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 12px 8px}
+        .menu-note{margin:0;padding:8px 12px;font-size:13px;color:var(--muted)}
+        .menu-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;border:0;background:transparent;text-align:left;color:var(--ink);border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+        .menu-row:hover{background:#f2f4f7}
+        .menu-row.m1{padding:10px 12px;font-size:15px;font-weight:700;min-height:44px}
+        .menu-row.m2{padding:7px 12px 7px 24px;font-weight:600;min-height:36px;color:var(--ink-2)}
+        .menu-row.m3{padding:6px 12px 6px 40px;font-weight:500;min-height:34px;color:var(--muted)}
+        .menu-row.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+        .menu-cnt{font-size:12px;font-weight:600;color:var(--muted)}
+        .menu-end{display:flex;align-items:center;gap:10px}
+        .menu-chev{display:inline-block;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin-right:4px}
+        .menu-chev.open{transform:rotate(45deg);margin-top:-4px}
+        .menu-sep{height:1px;background:var(--line);margin:8px 12px}
+        .menu-toggle{display:none;align-items:center;justify-content:space-between;width:100%;border:0;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--ink);padding:10px 12px;min-height:44px;cursor:pointer}
+        .menu-drawer-head,.menu-drawer-foot,.nav-burger,.nav-drawer,.mnav{display:none}
+        @media(max-width:900px){
+          .deals-layout{grid-template-columns:1fr;gap:14px}
+          .menu-side{display:none}
+          .menu-toggle{display:flex;justify-content:flex-start;gap:10px;border:1px solid var(--line);background:#fff;border-radius:12px}
+          .menu-toggle-text{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+          .menu-panel{display:none}
+          .menu-panel.open{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:#fff}
+          .menu-drawer-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:800;font-size:17px}
+          .menu-close{display:flex;border:0;background:transparent;color:var(--ink);padding:8px;cursor:pointer}
+          .menu-scroll{flex:1;overflow-y:auto;padding:8px 10px}
+          .menu-title{display:none}
+          .menu-drawer-foot{display:block;padding:12px 14px;border-top:1px solid var(--line)}
+          .menu-show{width:100%;border:0;border-radius:12px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:15px;padding:14px;cursor:pointer}
+          .navbar{flex-wrap:wrap}
+          .nav-links{display:none}
+          .navbar>.nav-cta{display:none}
+          .nav-burger{display:flex;margin-left:auto;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;color:var(--ink);cursor:pointer}
+          .nav-drawer{display:flex;flex-direction:column;gap:6px;flex-basis:100%;order:5;padding-top:6px}
+          .nav-drawer .nav-btn{text-align:left;width:100%}
+          .mnav{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;left:0;z-index:3000;background:#fff;overflow-y:auto}
+          .mnav-top{display:flex;align-items:center;gap:16px;padding:14px 5%}
+          .mnav-x{display:flex;border:0;background:transparent;color:var(--ink);padding:8px;margin-left:-8px;cursor:pointer}
+          .mnav-logo{font:800 24px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+          .mnav-logo span{color:var(--accent)}
+          .mnav-tabs{display:flex;padding:6px 5% 0;border-bottom:1px solid var(--line)}
+          .mnav-tab{flex:1;border:0;background:transparent;font:inherit;font-size:18px;text-transform:uppercase;color:var(--ink-2);padding:14px 0;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+          .mnav-tab.on{font-weight:800;color:var(--ink);border-bottom-color:var(--ink)}
+          .mnav-list{padding:10px 5%}
+          .mnav-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;font:inherit;font-size:18px;font-weight:800;text-transform:uppercase;color:var(--ink);padding:16px 0;text-align:left;cursor:pointer}
+          .mnav-row.sub{font-size:15px;font-weight:700;padding:12px 0 12px 16px;color:var(--ink-2)}
+          .mnav-cnt{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+          .mnav-links{margin-top:auto;padding:16px 5% 24px;border-top:1px solid var(--line);display:grid;gap:6px}
+          .mnav-link{border:0;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink-2);text-align:left;padding:12px 0;cursor:pointer}
+          .mnav-cta{border:0;border-radius:12px;background:var(--ink);color:#fff;font:inherit;font-weight:700;padding:14px;cursor:pointer}
+          .mnav-note{padding:20px 5%;color:var(--muted)}
+          .nav-drawer-label{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:8px 4px 0}
+          .menu-nav.inline .menu-toggle,.menu-nav.inline .menu-drawer-head,.menu-nav.inline .menu-drawer-foot{display:none}
+          .menu-nav.inline .menu-panel{display:block;position:static}
+          .menu-nav.inline .menu-scroll{overflow:visible;padding:0}
+          .navbar .nav-drawer .nav-cta{display:block;margin-left:0;width:100%;text-align:center}
+        }
+        @media(max-width:650px){
+          .deals-main .toolbar{grid-template-columns:1fr}
+        }
         .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
         .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:9px;color:var(--ink-2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
         .chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
@@ -1531,6 +1613,37 @@ export default function App() {
         <button className="nav-cta" onClick={() => setPage("brands")}>
           Explore sales ↗
         </button>
+
+        <button
+          type="button"
+          className="nav-burger"
+          aria-label={navOpen ? "Close menu" : "Open menu"}
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((open) => !open)}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            {navOpen ? <path d="M5 5l14 14M19 5L5 19" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
+
+        {navOpen && (
+          <MobileNav
+            tree={menuTree}
+            onClose={() => setNavOpen(false)}
+            onGo={(target) => {
+              setPage(target);
+              setNavOpen(false);
+            }}
+            onSelect={(nextGender, nextCategory, nextType) => {
+              setGender(nextGender);
+              setCategory(nextCategory);
+              setRtwType(nextType);
+              setSelectedBrand("All");
+              setPage("deals");
+              setNavOpen(false);
+            }}
+          />
+        )}
       </header>
 
       {/* ============================ HOME ============================ */}
@@ -1732,6 +1845,22 @@ export default function App() {
               </div>
             </div>
 
+            <div className="deals-layout">
+              <aside className="menu-side">
+                <MenuTree
+                  tree={menuTree}
+                  resultCount={displayedTotal}
+                  gender={gender}
+                  category={category}
+                  rtwType={rtwType}
+                  onSelect={(nextGender, nextCategory, nextType) => {
+                    setGender(nextGender);
+                    setCategory(nextCategory);
+                    setRtwType(nextType);
+                  }}
+                />
+              </aside>
+              <div className="deals-main">
             <div className="toolbar">
               <input
                 type="search"
@@ -1740,45 +1869,6 @@ export default function App() {
                 onChange={(event) => setSearch(event.target.value)}
                 aria-label="Search products"
               />
-
-              <select
-                value={gender}
-                onChange={(event) => { setGender(event.target.value); setRtwType("All"); }}
-                aria-label="Filter by gender"
-              >
-                <option value="All">All genders</option>
-                <option value="men">Men</option>
-                <option value="women">Women</option>
-                <option value="unisex">Unisex</option>
-                <option value="kids">Kids</option>
-              </select>
-
-              <select
-                value={category}
-                onChange={(event) => { setCategory(event.target.value); setRtwType("All"); }}
-                aria-label="Filter by category"
-              >
-                {categories.map((item) => (
-                  <option key={item} value={item}>
-                    {item === "All" ? "All categories" : item}
-                  </option>
-                ))}
-              </select>
-
-              {rtwActive && (
-                <select
-                  value={rtwType}
-                  onChange={(event) => setRtwType(event.target.value)}
-                  aria-label="Filter by type"
-                >
-                  <option value="All">All types</option>
-                  {["2 Piece Suits", "3 Piece Suits", "4 Piece Suits", "Suits", "Shirts & Tops", "Kurtas", "Co-ords & Sets", "Dresses & Frocks", "Sarees", "Other"].map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              )}
 
               <select
                 value={selectedBrand}
@@ -1908,6 +1998,8 @@ export default function App() {
                 )}
               </>
             )}
+            </div>
+            </div>
           </div>
         </main>
       )}
