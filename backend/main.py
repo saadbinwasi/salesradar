@@ -12,12 +12,12 @@ from fastapi.middleware.cors import CORSMiddleware
 try:
     from .category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from .category_tree import build_category_tree
-    from .size_utils import derive_sizes
+    from .size_utils import derive_sizes, filter_sizes, canonical_sizes
     from .menu_tree import build_menu_tree
 except ImportError:
     from category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from category_tree import build_category_tree
-    from size_utils import derive_sizes
+    from size_utils import derive_sizes, filter_sizes, canonical_sizes
     from menu_tree import build_menu_tree
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
@@ -1137,6 +1137,7 @@ def get_sale_products(
     category: Optional[str] = Query(default=None),
     rtw_type: Optional[str] = Query(default=None),
     brand: Optional[str] = Query(default=None),
+    size: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
     min_price: Optional[float] = Query(default=None, ge=0),
     max_price: Optional[float] = Query(default=None, ge=0),
@@ -1184,6 +1185,16 @@ def get_sale_products(
             products = [
                 product for product in products
                 if normalize_text(product.get("brand")) in wanted_brands
+            ]
+
+    if size:
+        wanted_sizes = set()
+        for part in size.split(","):
+            wanted_sizes.update(canonical_sizes(part))
+        if wanted_sizes:
+            products = [
+                product for product in products
+                if filter_sizes(product) & wanted_sizes
             ]
 
     if search:
