@@ -12,9 +12,13 @@ from fastapi.middleware.cors import CORSMiddleware
 try:
     from .category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from .category_tree import build_category_tree
+    from .size_utils import derive_sizes, filter_sizes, canonical_sizes
+    from .menu_tree import build_menu_tree
 except ImportError:
     from category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from category_tree import build_category_tree
+    from size_utils import derive_sizes, filter_sizes, canonical_sizes
+    from menu_tree import build_menu_tree
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
     from . import datastore
@@ -525,6 +529,9 @@ def get_live_products():
             and sizes_in_stock(product)
         ):
             product_copy = dict(product)
+            derived_sizes = derive_sizes(product)
+            if derived_sizes:
+                product_copy["sizes"] = derived_sizes
 
             discount = round(
                 ((original_price - price) / original_price) * 100,
@@ -1130,6 +1137,7 @@ def get_sale_products(
     category: Optional[str] = Query(default=None),
     rtw_type: Optional[str] = Query(default=None),
     brand: Optional[str] = Query(default=None),
+    size: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
     min_price: Optional[float] = Query(default=None, ge=0),
     max_price: Optional[float] = Query(default=None, ge=0),
@@ -1172,11 +1180,22 @@ def get_sale_products(
         ]
 
     if brand:
-        wanted_brand = normalize_text(brand)
-        products = [
-            product for product in products
-            if normalize_text(product.get("brand")) == wanted_brand
-        ]
+        wanted_brands = {normalize_text(part.strip()) for part in brand.split(",") if part.strip()}
+        if wanted_brands:
+            products = [
+                product for product in products
+                if normalize_text(product.get("brand")) in wanted_brands
+            ]
+
+    if size:
+        wanted_sizes = set()
+        for part in size.split(","):
+            wanted_sizes.update(canonical_sizes(part))
+        if wanted_sizes:
+            products = [
+                product for product in products
+                if filter_sizes(product) & wanted_sizes
+            ]
 
     if search:
         term = normalize_text(search)
@@ -1249,6 +1268,18 @@ def get_sale_products(
     }
 
 
+@app.get("/api/menu-tree")
+def get_menu_tree():
+    """Menu: Men/Women/Kids -> categories -> types (live products se ginti)."""
+    return build_menu_tree(
+        get_live_products(),
+        normalize_gender,
+        normalize_category,
+        RULE_GROUPS,
+        rtw_type_of,
+    )
+
+
 @app.get("/api/sale-products/{product_id}")
 def get_product_detail(product_id: str):
     """Return one product by its ID."""
@@ -1269,7 +1300,35 @@ _get_live_products_raw = get_live_products
 _rules_cache = {"source": None, "length": -1, "output": []}
 
 
+_live_cache = {"at": 0.0, "output": None}
+
+
+def _live_ttl():
+    import os
+
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return 0.0
+    try:
+        return float(os.environ.get("LIVE_CACHE_SECONDS", "60"))
+    except ValueError:
+        return 0.0
+
+
 def get_live_products(*args, **kwargs):
+    """TTL cache: har request par 12k products dobara na chhane."""
+    import time
+
+    ttl = _live_ttl()
+    if ttl and not args and not kwargs:
+        if _live_cache["output"] is not None and time.monotonic() - _live_cache["at"] < ttl:
+            return list(_live_cache["output"])
+        output = _get_live_products_with_rules()
+        _live_cache.update(at=time.monotonic(), output=output)
+        return list(output)
+    return _get_live_products_with_rules(*args, **kwargs)
+
+
+def _get_live_products_with_rules(*args, **kwargs):
     """Wrapper: category rules lagakar products wapas karta hai."""
     source = _get_live_products_raw(*args, **kwargs)
     cache = _rules_cache
