@@ -13,10 +13,12 @@ try:
     from .category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from .category_tree import build_category_tree
     from .size_utils import derive_sizes
+    from .menu_tree import build_menu_tree
 except ImportError:
     from category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from category_tree import build_category_tree
     from size_utils import derive_sizes
+    from menu_tree import build_menu_tree
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
     from . import datastore
@@ -1252,6 +1254,18 @@ def get_sale_products(
         "offset": offset,
         "products": paginated_products,
     }
+
+
+@app.get("/api/menu-tree")
+def get_menu_tree():
+    """Menu: Men/Women/Kids -> categories -> types (live products se ginti)."""
+    return build_menu_tree(
+        get_live_products(),
+        normalize_gender,
+        normalize_category,
+        RULE_GROUPS,
+        rtw_type_of,
+    )
 
 
 @app.get("/api/sale-products/{product_id}")
