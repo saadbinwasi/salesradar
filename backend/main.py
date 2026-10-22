@@ -12,9 +12,11 @@ from fastapi.middleware.cors import CORSMiddleware
 try:
     from .category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from .category_tree import build_category_tree
+    from .size_utils import derive_sizes
 except ImportError:
     from category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from category_tree import build_category_tree
+    from size_utils import derive_sizes
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
     from . import datastore
@@ -525,6 +527,9 @@ def get_live_products():
             and sizes_in_stock(product)
         ):
             product_copy = dict(product)
+            derived_sizes = derive_sizes(product)
+            if derived_sizes:
+                product_copy["sizes"] = derived_sizes
 
             discount = round(
                 ((original_price - price) / original_price) * 100,
