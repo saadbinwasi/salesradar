@@ -9,7 +9,7 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from sapphire_sizes import attach_sizes  # noqa: E402
+from sapphire_sizes import attach_stock, drop_unavailable  # noqa: E402
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -325,9 +325,15 @@ def scrape_sapphire():
             ).isoformat(),
         })
 
-    # Sizes live only on product pages: one polite request per stitched product.
-    size_stats = attach_sizes(products, session)
-    print(f"Sizes: {size_stats}")
+    # Sizes and stock live only on product pages: every page is checked once.
+    size_stats = attach_stock(products, session)
+    print(f"Stock check: {size_stats}")
+    products, dropped = drop_unavailable(products)
+    print(f"Dropped (sold out or unverified): {dropped}; kept in stock: {len(products)}")
+    for product in products:
+        product.pop("in_stock", None)
+    if not products:
+        raise RuntimeError("No in-stock products confirmed. Existing JSON file was not changed.")
 
     data = {
         "brand": "Sapphire",
