@@ -1703,11 +1703,11 @@ export default function App() {
                 </div>
                 <div className="stat-grid">
                   <div className="stat-item">
-                    <strong>{summary.total_products.toLocaleString("en-US")}</strong>
+                    <strong>{loadingProducts ? "—" : summary.total_products.toLocaleString("en-US")}</strong>
                     <span>Deals tracked</span>
                   </div>
                   <div className="stat-item">
-                    <strong>{brands.length}</strong>
+                    <strong>{loadingBrands ? "—" : brands.length}</strong>
                     <span>Brands</span>
                   </div>
                   <div className="stat-item">
@@ -1745,6 +1745,8 @@ export default function App() {
                     </a>
                   ))}
                 </div>
+              ) : loadingProducts ? (
+                <div className="hero-art" aria-hidden="true" />
               ) : (
                 <div className="hero-art" aria-hidden="true">
                   <div className="sale-orb">
