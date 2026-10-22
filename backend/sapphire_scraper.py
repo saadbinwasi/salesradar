@@ -337,6 +337,7 @@ def scrape_sapphire():
 
     data = {
         "brand": "Sapphire",
+        "stock_verified": True,
         "collection_url": SALE_URL,
         "generated_at": datetime.now(
             timezone.utc

@@ -134,6 +134,18 @@ def count_products(name):
     return None
 
 
+def stock_verified_raw(raw):
+    """True agar JSON file mein scraper ne "stock_verified": true likha ho."""
+    import json as _json
+
+    try:
+        data = _json.loads(raw.decode("utf-8"))
+    except Exception:
+        return False
+
+    return isinstance(data, dict) and data.get("stock_verified") is True
+
+
 def update_state(**fields):
     state = read_json(STATE_FILE, {})
 
@@ -152,6 +164,7 @@ def update_state(**fields):
 
 MIN_KEEP_RATIO = 0.6
 MIN_OLD_FOR_CHECK = 30
+MIGRATION_MIN_NEW = 200  # stock_verified wali pehli file ke liye kam az kam itne products
 SCRAPER_FILTER = []
 
 LIMIT_MARKERS = (
@@ -406,6 +419,10 @@ def step_script(step_id, label, script, outputs):
             backups[name] = None
 
     old_counts = {name: count_products(name) for name in outputs}
+    old_verified = {
+        name: backups[name] is not None and stock_verified_raw(backups[name])
+        for name in outputs
+    }
     before = {name: file_mtime(name) for name in outputs}
 
     ok, error, output = run_script(script)
@@ -427,8 +444,17 @@ def step_script(step_id, label, script, outputs):
             new_count = count_products(name)
             old_count = old_counts[name]
 
+            # Pehli baar stock-check wali file aayi: count kam hona jaiz hai.
+            migrating = (
+                new_count is not None
+                and new_count >= MIGRATION_MIN_NEW
+                and stock_verified_raw((BASE_DIR / name).read_bytes())
+                and not old_verified[name]
+            )
+
             if (
                 old_count
+                and not migrating
                 and old_count >= MIN_OLD_FOR_CHECK
                 and (new_count is None or new_count < old_count * MIN_KEEP_RATIO)
             ):
