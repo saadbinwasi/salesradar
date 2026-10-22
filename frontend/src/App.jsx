@@ -762,6 +762,7 @@ export default function App() {
   const rtwActive = String(category).toLowerCase() === "ready to wear";
   const rtwTypeParam = rtwActive ? rtwType : "All";
   const [selectedBrand, setSelectedBrand] = useState("All");
+  const [selectedSizes, setSelectedSizes] = useState("All");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("discount-desc");
@@ -969,6 +970,7 @@ export default function App() {
     if (category !== "All") params.set("category", category);
     if (rtwTypeParam !== "All") params.set("rtw_type", rtwTypeParam);
     if (selectedBrand !== "All") params.set("brand", selectedBrand);
+    if (selectedSizes !== "All") params.set("size", selectedSizes);
     if (query.min !== "") params.set("min_price", query.min);
     if (query.max !== "") params.set("max_price", query.max);
     return params;
@@ -1037,7 +1039,7 @@ export default function App() {
 
     loadFirst();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, gender, category, rtwTypeParam, selectedBrand, query, wishlistOnly]);
+  }, [sort, gender, category, rtwTypeParam, selectedBrand, selectedSizes, query, wishlistOnly]);
 
   const displayedProducts = useMemo(
     () =>
@@ -1138,6 +1140,7 @@ export default function App() {
     setGender("All");
     setCategory("All");
     setSelectedBrand("All");
+    setSelectedSizes("All");
     setMinPrice("");
     setMaxPrice("");
     setSort("discount-desc");
@@ -1882,6 +1885,15 @@ export default function App() {
               brands={productBrands.filter((item) => item !== "All")}
               value={selectedBrand}
               onChange={setSelectedBrand}
+            />
+
+            <BrandChips
+              brands={["XS", "S", "M", "L", "XL", "XXL", "Other"]}
+              value={selectedSizes}
+              onChange={setSelectedSizes}
+              allLabel="All sizes"
+              label="Filter by size"
+              limit={7}
             />
 
             <div className="price-filters">

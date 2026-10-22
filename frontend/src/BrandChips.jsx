@@ -5,10 +5,10 @@ import { useState } from "react";
 
 const LIMIT = 6;
 
-export default function BrandChips({ brands, value, onChange }) {
+export default function BrandChips({ brands, value, onChange, allLabel = "All brands", label = "Filter by brand", limit = LIMIT }) {
   const [showAll, setShowAll] = useState(false);
   const selected = value === "All" ? [] : String(value).split(",").filter(Boolean);
-  const visible = showAll ? brands : brands.filter((b, i) => i < LIMIT || selected.includes(b));
+  const visible = showAll ? brands : brands.filter((b, i) => i < limit || selected.includes(b));
   const hidden = brands.length - visible.length;
 
   function toggle(name) {
@@ -17,13 +17,13 @@ export default function BrandChips({ brands, value, onChange }) {
   }
 
   return (
-    <div className="bchips" role="group" aria-label="Filter by brand">
+    <div className="bchips" role="group" aria-label={label}>
       <button
         type="button"
         className={`bchip ${selected.length === 0 ? "on" : ""}`}
         onClick={() => onChange("All")}
       >
-        All brands
+        {allLabel}
       </button>
       {visible.map((name) => (
         <button
@@ -41,7 +41,7 @@ export default function BrandChips({ brands, value, onChange }) {
           + {hidden} more
         </button>
       )}
-      {showAll && brands.length > LIMIT && (
+      {showAll && brands.length > limit && (
         <button type="button" className="bchip more" onClick={() => setShowAll(false)}>
           Show less
         </button>
