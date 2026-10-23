@@ -165,6 +165,12 @@ def _collect():
         "changes": {"items": _load("changes.json") or []},
         "products_state_meta": {"updated_at": state.get("updated_at")},
     }
+    # Coverage reports (official site vs hamari site): GitHub Actions ki files
+    # mit jati hain, is liye kv_state mein bhi rakhte hain.
+    for path in sorted(DATA_DIR.glob("coverage_*.json")):
+        report = _load(path.name)
+        if isinstance(report, dict):
+            kv[path.stem] = report
     return product_rows, runs, kv
 
 
