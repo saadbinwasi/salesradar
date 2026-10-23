@@ -523,6 +523,7 @@ def build_and_save_coverage(brand, config, raw):
         previous = {}
 
     by_status, by_gender, by_category = {}, {}, {}
+    by_collection = {}
     raw_status, sale_ids = {}, set()
     discarded = []
 
@@ -536,6 +537,14 @@ def build_and_save_coverage(brand, config, raw):
                 "url": f"{config['base_url'].rstrip('/')}/products/{product.get('handle') or handle}",
             })
         by_status[status] = by_status.get(status, 0) + 1
+        col = by_collection.setdefault(str(handle), {"total": 0, "ours": 0, "sold_out": 0, "home": 0})
+        col["total"] += 1
+        if status == "sale":
+            col["ours"] += 1
+        elif status == "sold_out":
+            col["sold_out"] += 1
+        elif status == "discarded_home":
+            col["home"] += 1
         if category:
             for bucket, key in ((by_gender, gender), (by_category, f"{gender} / {category}")):
                 row = bucket.setdefault(key, {"official": 0, "ours": 0})
@@ -572,6 +581,8 @@ def build_and_save_coverage(brand, config, raw):
         "previous_total": len(previous),
         "new_count": len(sale_ids - set(previous)),
         "dropped": dropped,
+        "by_collection": by_collection,
+        "main_collection": config["collections"][0],
         "discarded_home": {"count": len(discarded), "items": discarded[:3000]},
     }
 

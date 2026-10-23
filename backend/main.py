@@ -296,6 +296,37 @@ def admin_removed_products(
     }
 
 
+@app.get("/api/admin/coverage")
+def admin_coverage(_: None = Depends(require_admin)):
+    """Har brand ki coverage report: official site vs SaleRadar."""
+    import json as _json_cov
+
+    reports = []
+
+    if datastore.use_db():
+        try:
+            rows = datastore._query(
+                "SELECT key, value FROM kv_state WHERE key LIKE %s", ("coverage%",)
+            )
+        except Exception:
+            rows = []
+        for key, value in rows:
+            if str(key).startswith("coverage_") and isinstance(value, dict):
+                reports.append(value)
+    else:
+        folder = Path(ADMIN_PRODUCTS_STATE_FILE).parent
+        for path in sorted(folder.glob("coverage_*.json")):
+            try:
+                value = _json_cov.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(value, dict):
+                reports.append(value)
+
+    reports.sort(key=lambda item: str(item.get("brand", "")).lower())
+    return {"reports": reports}
+
+
 @app.get("/api/admin/logs")
 def admin_logs(
     limit: int = Query(default=30, ge=1, le=300),
