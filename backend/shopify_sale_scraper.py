@@ -478,6 +478,8 @@ def _coverage_status(product, brand, handle):
     category = classify(title, product_type, tags, brand)
     gender = detect_gender(title, product_type, tags, handle)
     if not category:
+        if _is_home(title, product_type):
+            return "discarded_home", None, gender
         return "no_category", None, gender
     available = [v for v in (product.get("variants") or []) if v.get("available") is True]
     if not available:
@@ -522,11 +524,17 @@ def build_and_save_coverage(brand, config, raw):
 
     by_status, by_gender, by_category = {}, {}, {}
     raw_status, sale_ids = {}, set()
+    discarded = []
 
     for product, handle in raw:
         pid = str(product.get("id"))
         status, category, gender = _coverage_status(product, brand, handle)
         raw_status[pid] = status
+        if status == "discarded_home":
+            discarded.append({
+                "title": product.get("title"),
+                "url": f"{config['base_url'].rstrip('/')}/products/{product.get('handle') or handle}",
+            })
         by_status[status] = by_status.get(status, 0) + 1
         if category:
             for bucket, key in ((by_gender, gender), (by_category, f"{gender} / {category}")):
@@ -564,6 +572,7 @@ def build_and_save_coverage(brand, config, raw):
         "previous_total": len(previous),
         "new_count": len(sale_ids - set(previous)),
         "dropped": dropped,
+        "discarded_home": {"count": len(discarded), "items": discarded[:3000]},
     }
 
     target = BASE_DIR / f"coverage_{_coverage_slug(brand)}.json"

@@ -59,3 +59,16 @@ def test_old_results_unchanged(title, ptype):
     old = m._classify_core(title, ptype, "", "Gul Ahmed")
     assert old is not None
     assert m.classify(title, ptype, "", "Gul Ahmed") == old
+
+
+def test_home_is_discarded_in_coverage():
+    product = {"title": "Printed Bed Sheet Set", "product_type": "Ideas Home", "variants": []}
+    status, category, _gender = m._coverage_status(product, "Gul Ahmed", "printed-bed-sheet-set")
+    assert status == "discarded_home"
+    assert category is None
+
+
+def test_unknown_item_stays_no_category():
+    product = {"title": "Xyzzy", "product_type": "Misc", "variants": []}
+    status, category, _gender = m._coverage_status(product, "Gul Ahmed", "xyzzy")
+    assert status == "no_category"
