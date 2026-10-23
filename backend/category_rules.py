@@ -399,6 +399,7 @@ _APPAREL_HOODIE = _re.compile(r"\bhood(?:ie|ies)\b")
 _APPAREL_SWEAT = _re.compile(r"\bsweat[\s-]?shirts?\b")
 _APPAREL_POLO = _re.compile(r"\bpolos?\b")
 _APPAREL_TEE = _re.compile(r"\bt[\s-]?shirts?\b|\btshirts?\b|\btees?\b")
+_APPAREL_SHIRT = _re.compile(r"\bshirts?\b")
 
 
 def display_category(product):
@@ -421,6 +422,8 @@ def display_category(product):
         return "POLO"
     if _APPAREL_TEE.search(text):
         return "T-Shirts"
+    if _APPAREL_SHIRT.search(text):
+        return "Shirts"
 
     return result
 
