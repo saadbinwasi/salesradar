@@ -893,7 +893,7 @@ export default function App() {
   const [gender, setGender] = useState("All");
   const [category, setCategory] = useState("All");
   const [rtwType, setRtwType] = useState("All");
-  const rtwActive = String(category).toLowerCase() === "ready to wear";
+  const rtwActive = ["ready to wear", "bags"].includes(String(category).toLowerCase());
   const rtwTypeParam = rtwActive ? rtwType : "All";
   const [selectedBrand, setSelectedBrand] = useState("All");
   const [selectedSizes, setSelectedSizes] = useState("All");

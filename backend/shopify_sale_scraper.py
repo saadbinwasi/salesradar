@@ -149,7 +149,7 @@ _WOMEN = {"women", "womens", "woman", "ladies", "lady", "female"}
 _MEN = {"men", "mens", "man", "male", "gents", "gentlemen"}
 
 
-def classify(title, product_type="", tags="", brand=""):
+def _classify_core(title, product_type="", tags="", brand=""):
     """Raw category (category_rules.py ke naamon mein) ya None (skip)."""
     ptoks = tokens(product_type)
     text = f"{title} {product_type}".casefold().replace("co-ord", "coord")
@@ -207,6 +207,99 @@ def classify(title, product_type="", tags="", brand=""):
     if "denim" in toks:
         return "Jeans"
     if any(h in ptype for h in _RTW_PRODUCT_TYPES):
+        return "Ready To Wear"
+    return None
+
+
+_HOME_TOKENS = {
+    "bedsheet", "comforter", "duvet", "quilt", "cushion", "towel", "towels",
+    "curtain", "curtains", "pillow", "pillowcase", "pillowcases", "mug",
+    "candle", "placemat", "placemats", "napkin", "napkins", "coaster",
+    "coasters", "runner", "mat", "mats", "rug", "rugs", "apron", "aprons",
+    "cover", "covers", "throw", "throws", "tablecloth", "sheet", "sheets",
+    "blanket", "blankets", "basket",
+}
+_HOME_PHRASES = ("bed sheet", "bed cover", "table cloth", "table runner", "home textile")
+_FRAGRANCE_TOKENS = {
+    "perfume", "fragrance", "fragrances", "attar", "mist", "cologne", "deodorant",
+}
+_BAG_TOKENS = {"bag", "bags", "handbag", "handbags", "clutch", "tote", "backpack", "purse"}
+_INNERWEAR_TOKENS = {"boxer", "boxers", "brief", "briefs", "sock", "socks", "undershirt"}
+_ACCESSORY_TOKENS = {
+    "sunglasses", "sunglass", "watch", "watches", "jewellery", "jewelry",
+    "necklace", "bracelet", "earring", "earrings", "pendant", "bangle",
+    "bangles", "wallet", "pouch", "belt", "scrunchie", "scrunchies",
+    "hairband", "hairbands", "headband", "brooch", "keychain", "umbrella",
+    "shawl", "shawls", "scarf", "scarves", "stole", "muffler", "claw", "clip", "clips",
+}
+
+
+def _is_home(title, product_type=""):
+    """Ghar ka saaman (bedsheet wagera): site se discard hota hai."""
+    text = f"{title} {product_type}".casefold()
+    toks = tokens(text)
+    return (
+        "home" in tokens(product_type)
+        or bool(toks & _HOME_TOKENS)
+        or any(p in text for p in _HOME_PHRASES)
+    )
+
+
+def classify(title, product_type="", tags="", brand=""):
+    """Pehle purana rule; wo kuch na de to naye (kapde, bags, accessories, perfume) rules."""
+    result = _classify_core(title, product_type, tags, brand)
+    if result is not None:
+        return result
+
+    ptoks = tokens(product_type)
+    text = f"{title} {product_type}".casefold()
+    toks = tokens(text)
+    if isinstance(tags, (list, tuple)):
+        tags = " ".join(str(t) for t in tags)
+    tag_low = str(tags or "").casefold()
+    tag_toks = tokens(tag_low)
+    ptype = str(product_type or "").casefold().strip()
+
+    if "unstitched" in toks or "fabric" in ptoks or "fabrics" in ptoks:
+        return "Unstitched"
+    if _is_home(title, product_type):
+        return None
+    if toks & _FRAGRANCE_TOKENS:
+        return "Fragrances"
+
+    # kapde jo purane rule se reh gaye (spelling ki ghaltiyan bhi)
+    if toks & {"chino", "chinos", "legging", "ttouser", "churidar"}:
+        return "Trousers"
+    if toks & {"skrit", "skirt", "skirts"}:
+        return "Skirts"
+    if (
+        "swearshirt" in toks
+        or {"sweat", "crew"} <= toks
+        or "hooded" in toks
+        or "hoodies" in tag_toks
+    ):
+        return "Hoodies"
+    if "shacket" in toks:
+        return "Jackets"
+    if "vest" in toks:
+        return "Sweaters" if toks & {"knit", "knitted"} else "Jackets"
+    if "knitted" in toks and "zipper" in toks:
+        return "Sweaters"
+    if toks & {"sando", "tanktop", "tank"}:
+        return "T-Shirts"
+
+    if toks & _INNERWEAR_TOKENS:
+        return "Innerwear"
+    if toks & _BAG_TOKENS:
+        return "Bags"
+    if ptype == "accessories" or toks & _ACCESSORY_TOKENS:
+        return "Accessories"
+
+    if tag_toks & {"trouser", "trousers"}:
+        return "Trousers"
+    if "t-shirt" in tag_low or "tshirt" in tag_toks:
+        return "T-Shirts"
+    if "2 piece" in tag_low or "3 piece" in tag_low:
         return "Ready To Wear"
     return None
 
@@ -363,6 +456,123 @@ def normalize_product(product, brand, config, collection=""):
 # SAVE
 # ==========================================
 
+# ==========================================
+# COVERAGE: official site vs SaleRadar
+# ==========================================
+
+COVERAGE_LOOKUP_LIMIT = 40
+
+
+def _coverage_slug(brand):
+    import re as _re_cov
+    return _re_cov.sub(r"[^a-z0-9]+", "", brand.lower())
+
+
+def _coverage_status(product, brand, handle):
+    # Wahi rule jo normalize_product mein hai, bas wajah bhi batata hai.
+    title = (product.get("title") or "").strip()
+    product_type = (product.get("product_type") or "").strip()
+    if not title:
+        return "invalid", None, None
+    tags = tag_text(product)
+    category = classify(title, product_type, tags, brand)
+    gender = detect_gender(title, product_type, tags, handle)
+    if not category:
+        return "no_category", None, gender
+    available = [v for v in (product.get("variants") or []) if v.get("available") is True]
+    if not available:
+        return "sold_out", category, gender
+    for variant in available:
+        price = money_to_number(variant.get("price"))
+        original = money_to_number(variant.get("compare_at_price"))
+        if price is not None and original is not None and price > 0 and original > price:
+            return "sale", category, gender
+    return "not_discounted", category, gender
+
+
+def _coverage_lookup(config, url):
+    # Jo product ab sale collections ke feed mein nahi, uska asli haal dekho.
+    handle = url.rstrip("/").split("/")[-1].split("?")[0]
+    api = f"{config['base_url'].rstrip('/')}/products/{handle}.js"
+    try:
+        response = session.get(api, timeout=REQUEST_TIMEOUT)
+    except requests.RequestException:
+        return "lookup_failed"
+    if response.status_code == 404:
+        return "deleted_by_brand"
+    if response.status_code != 200:
+        return "lookup_failed"
+    try:
+        data = response.json()
+    except ValueError:
+        return "lookup_failed"
+    if not any(v.get("available") is True for v in (data.get("variants") or [])):
+        return "sold_out"
+    return "left_sale_collections"
+
+
+def build_and_save_coverage(brand, config, raw):
+    previous = {}
+    try:
+        old = json.loads((BASE_DIR / config["output_file"]).read_text(encoding="utf-8"))
+        for item in old.get("products") or []:
+            previous[str(item.get("id"))] = item
+    except (OSError, ValueError, AttributeError):
+        previous = {}
+
+    by_status, by_gender, by_category = {}, {}, {}
+    raw_status, sale_ids = {}, set()
+
+    for product, handle in raw:
+        pid = str(product.get("id"))
+        status, category, gender = _coverage_status(product, brand, handle)
+        raw_status[pid] = status
+        by_status[status] = by_status.get(status, 0) + 1
+        if category:
+            for bucket, key in ((by_gender, gender), (by_category, f"{gender} / {category}")):
+                row = bucket.setdefault(key, {"official": 0, "ours": 0})
+                row["official"] += 1
+                if status == "sale":
+                    row["ours"] += 1
+        if status == "sale":
+            sale_ids.add(pid)
+
+    dropped, lookups = [], 0
+    for pid, item in previous.items():
+        if pid in sale_ids:
+            continue
+        url = item.get("product_url") or ""
+        reason = raw_status.get(pid)
+        if reason is None:
+            if url and lookups < COVERAGE_LOOKUP_LIMIT:
+                lookups += 1
+                reason = _coverage_lookup(config, url)
+                time.sleep(0.5)
+            else:
+                reason = "not_in_sale_collections"
+        dropped.append({"title": item.get("title"), "url": url, "reason": reason})
+
+    report = {
+        "brand": brand,
+        "generated_at": current_timestamp(),
+        "collections": config["collections"],
+        "official_total": len(raw),
+        "ours_total": len(sale_ids),
+        "by_status": by_status,
+        "by_gender": by_gender,
+        "by_category": by_category,
+        "previous_total": len(previous),
+        "new_count": len(sale_ids - set(previous)),
+        "dropped": dropped,
+    }
+
+    target = BASE_DIR / f"coverage_{_coverage_slug(brand)}.json"
+    tmp = target.with_suffix(".tmp")
+    tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(target)
+    return report
+
+
 def scrape_brand(brand, config):
     output_file = BASE_DIR / config["output_file"]
 
@@ -395,6 +605,11 @@ def scrape_brand(brand, config):
             skipped += 1
 
     saved.sort(key=lambda item: item["price"])
+
+    try:
+        build_and_save_coverage(brand, config, raw)
+    except Exception as error:  # coverage fail ho to scraper na ruke
+        print(f"Coverage check fail hua (scraper par asar nahi): {error}")
 
     counts = {}
     for item in saved:

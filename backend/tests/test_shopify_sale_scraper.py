@@ -48,10 +48,10 @@ def test_categories():
 def test_non_clothing_skipped():
     c = s.classify
     assert c("Printed Bed Sheet Set", "Ideas Home") is None
-    assert c("Flames Of Oud Perfume For Unisex", "Fragrances") is None
-    assert c("Peach Shoulder Bag", "") is None
-    assert c("Handle Clutch", "Bags") is None
-    assert c("Crystal Necklace Set", "") is None
+    assert c("Flames Of Oud Perfume For Unisex", "Fragrances") == "Fragrances"
+    assert c("Peach Shoulder Bag", "") == "Bags"
+    assert c("Handle Clutch", "Bags") == "Bags"
+    assert c("Crystal Necklace Set", "") == "Accessories"
 
 
 def test_gender():
