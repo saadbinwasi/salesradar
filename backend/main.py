@@ -1442,3 +1442,76 @@ def get_discovered_brand_records():
         })
 
     return results
+
+
+# --------------------------------------------------
+# "Recently active": brand ke active products ki sab se purani first_seen.
+# 22 Oct 2026 00:00 PKT se pehle wale brands purane maane jate hain
+# (wo website mein tab daale gaye jab unki sale pehle se chal rahi thi).
+# --------------------------------------------------
+from datetime import datetime as _ls_datetime, timezone as _ls_timezone
+import time as _ls_time
+
+LIVE_SINCE_CUTOFF = _ls_datetime(2026, 10, 21, 19, 0, tzinfo=_ls_timezone.utc)
+_LIVE_SINCE_CACHE = {"at": 0.0, "value": None}
+
+
+def _parse_first_seen(value):
+    if not value:
+        return None
+    try:
+        parsed = _ls_datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=_ls_timezone.utc)
+    return parsed
+
+
+def _brand_live_since():
+    now = _ls_time.time()
+    if _LIVE_SINCE_CACHE["value"] is not None and now - _LIVE_SINCE_CACHE["at"] < 120:
+        return _LIVE_SINCE_CACHE["value"]
+
+    result = {}
+    try:
+        state = read_json_file(ADMIN_PRODUCTS_STATE_FILE, {})
+        items = state.get("products") if isinstance(state, dict) else None
+        if isinstance(items, dict):
+            items = items.values()
+
+        oldest = {}
+        for item in items or []:
+            if not isinstance(item, dict) or item.get("status") != "active":
+                continue
+            first = _parse_first_seen(item.get("first_seen"))
+            if first is None:
+                continue
+            key = normalize_text(item.get("brand"))
+            if key and (key not in oldest or first < oldest[key]):
+                oldest[key] = first
+
+        result = {
+            key: value.isoformat()
+            for key, value in oldest.items()
+            if value >= LIVE_SINCE_CUTOFF
+        }
+    except Exception:
+        result = {}
+
+    _LIVE_SINCE_CACHE["at"] = now
+    _LIVE_SINCE_CACHE["value"] = result
+    return result
+
+
+_get_discovered_brand_records_before_live_since = get_discovered_brand_records
+
+
+def get_discovered_brand_records():
+    records = _get_discovered_brand_records_before_live_since()
+    since = _brand_live_since()
+    output = []
+    for record in records:
+        key = normalize_text(record.get("name") or record.get("brand_name"))
+        output.append({**record, "live_since": since.get(key)})
+    return output

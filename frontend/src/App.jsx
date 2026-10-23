@@ -435,6 +435,92 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
   );
 }
 
+// Brand card chips: sirf bilkul same URL dedupe hota hai. Same label wale alag links
+// (jaise Women / Men Accessories) dono rehte hain, bas label mein Women / Men likh diya jata hai.
+function tidyLabel(text) {
+  const t = String(text || "").trim();
+  if (t && t === t.toUpperCase()) {
+    return t.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  return t;
+}
+
+function linkGenderTag(link) {
+  const g = String(link.gender || "").toLowerCase();
+  if (g === "women") return "Women";
+  if (g === "men") return "Men";
+  const text = `${link.title || ""} ${link.url || ""}`.toLowerCase();
+  const isWomen = /(?<![a-z])(wom[ae]ns?|ladies|girls?)(?![a-z])/.test(text);
+  const isMen = /(?<![a-z])(mens?|boys?)(?![a-z])/.test(text);
+  if (isWomen && !isMen) return "Women";
+  if (isMen && !isWomen) return "Men";
+  return "";
+}
+
+function buildChipLinks(links) {
+  const seen = new Set();
+  const unique = links.filter((link) => {
+    const key = String(link.url).trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const base = unique.map((link) => tidyLabel(getLinkLabel(link)));
+  const counts = {};
+  base.forEach((label) => {
+    const key = label.toLowerCase();
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  const used = {};
+  return unique.map((link, i) => {
+    let label = base[i];
+    if (counts[label.toLowerCase()] > 1) {
+      const tag = linkGenderTag(link);
+      if (tag) label = `${label} · ${tag}`;
+      const k = label.toLowerCase();
+      used[k] = (used[k] || 0) + 1;
+      if (used[k] > 1) label = `${label} ${used[k]}`;
+    }
+    return { ...link, label };
+  });
+}
+
+// "Recently active": backend live_since bhejta hai (22 Oct 2026 ke baad wale brands ke liye).
+// Kitne ghante tak tag + top position rahe, sirf yahan se badlo.
+const RECENT_ACTIVE_HOURS = 48;
+
+function recentSinceMs(brand) {
+  const t = Date.parse(brand?.live_since || "");
+  return Number.isFinite(t) ? t : null;
+}
+
+function isRecentlyActive(brand) {
+  const t = recentSinceMs(brand);
+  if (t === null) return false;
+  const age = Date.now() - t;
+  return age >= 0 && age < RECENT_ACTIVE_HOURS * 3600 * 1000;
+}
+
+function startedAgo(brand) {
+  const t = recentSinceMs(brand);
+  if (t === null) return "";
+  const hours = Math.floor((Date.now() - t) / 3600000);
+  if (hours < 1) return "Started just now";
+  return `Started ${hours}h ago`;
+}
+
+// Recently active brands sab se upar (naya pehle), baaki ka order wahi jo pehle tha.
+function sortRecentFirst(list) {
+  return [...list].sort((a, b) => {
+    const ra = isRecentlyActive(a);
+    const rb = isRecentlyActive(b);
+    if (ra && rb) return recentSinceMs(b) - recentSinceMs(a);
+    if (ra) return -1;
+    if (rb) return 1;
+    return 0;
+  });
+}
+
 function BrandCard({
   brand,
   index = 0,
@@ -451,15 +537,19 @@ function BrandCard({
   const links = getSaleLinks(brand);
   const homepage = getHomepage(brand);
   const discountText = getDiscountText(brand);
-  const previewLinks = links.slice(0, 3);
-  const hiddenCount = Math.max(links.length - 3, 0);
+  const chipLinks = buildChipLinks(links);
+  const previewLinks = chipLinks.slice(0, 3);
+  const hiddenCount = Math.max(chipLinks.length - 3, 0);
   const grouped = /outfitters/i.test(name) ? groupLinksByGender(links) : null;
 
   return (
     <article
-      className={`brand-card ${open ? "is-open" : ""}`}
+      className={`brand-card ${open ? "is-open" : ""}${isRecentlyActive(brand) ? " is-recent" : ""}`}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
     >
+      {isRecentlyActive(brand) && (
+        <span className="recent-ribbon" aria-hidden="true">✦ NEW SALE</span>
+      )}
       <div className="brand-card-top">
         <BrandLogo name={name} domain={domain || getBrandDomain(brand)} />
 
@@ -502,6 +592,12 @@ function BrandCard({
               {links.length} sale link{links.length === 1 ? "" : "s"}
             </span>
           </p>
+          {isRecentlyActive(brand) && (
+            <div className="recent-row">
+              <span className="recent-tag">✦ Recently active</span>
+              <span className="recent-ago">{startedAgo(brand)}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -552,7 +648,7 @@ function BrandCard({
               className="chip"
               title={link.title}
             >
-              {getLinkLabel(link)}
+              {link.label}
               <span aria-hidden="true">↗</span>
             </a>
           ))}
@@ -569,9 +665,9 @@ function BrandCard({
         </div>
       )}
 
-      {!grouped && open && links.length > 3 && (
+      {!grouped && open && chipLinks.length > 3 && (
         <div className="expanded-links">
-          {links.slice(3).map((link, i) => (
+          {chipLinks.slice(3).map((link, i) => (
             <a
               key={`${link.url}-${i}`}
               href={link.url}
@@ -579,7 +675,7 @@ function BrandCard({
               rel="noreferrer"
               className="expanded-link"
             >
-              <span>{getLinkLabel(link)}</span>
+              <span>{link.label}</span>
               <span aria-hidden="true">↗</span>
             </a>
           ))}
@@ -595,7 +691,7 @@ function BrandCard({
       )}
 
       <div className="card-actions">
-        {links.length > 3 ? (
+        {chipLinks.length > 3 ? (
           <button
             type="button"
             className="view-btn"
@@ -639,7 +735,7 @@ function BrandCard({
 }
 
 function RecentlyAdded({ brands, onPick }) {
-  const recent = brands.slice(-4).reverse();
+  const recent = []; // fake strip band
   if (recent.length === 0) return null;
 
   return (
@@ -754,6 +850,44 @@ export default function App() {
     };
   }, []);
 
+  const [topMen, setTopMen] = useState([]);
+  const [topWomen, setTopWomen] = useState([]);
+  const [loadingTop, setLoadingTop] = useState(true);
+
+  // Home: Top sale products for Men / Women (har ek ke 4, sab se bade discount wale)
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = (genderName, want) =>
+      fetch(
+        `${API_BASE}/api/sale-products?limit=40&offset=0&sort=discount-desc&gender=${genderName}`
+      )
+        .then((res) => (res.ok ? res.json() : { products: [] }))
+        .then((data) =>
+          (Array.isArray(data.products) ? data.products : [])
+            .filter((item) => item.image_url && normalizeGender(item.gender) === want)
+            .slice(0, 4)
+        )
+        .catch(() => []);
+
+    async function loadTop() {
+      const [men, women] = await Promise.all([
+        load("Men", "men"),
+        load("Women", "women"),
+      ]);
+      if (cancelled) return;
+      setTopMen(men);
+      setTopWomen(women);
+      setLoadingTop(false);
+    }
+
+    loadTop();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // product filters
   const [search, setSearch] = useState("");
   const [gender, setGender] = useState("All");
@@ -858,7 +992,7 @@ export default function App() {
             ? data.brands
             : [];
 
-        if (!cancelled) setBrands(items);
+        if (!cancelled) setBrands(sortRecentFirst(items));
       } catch (error) {
         console.error("Brands loading failed:", error);
 
@@ -1115,13 +1249,13 @@ export default function App() {
       return matchesTerm && brandMatchesCategory(brand, brandCategory);
     });
 
-    return [...result].sort((a, b) => {
+    return sortRecentFirst([...result].sort((a, b) => {
       if (brandSort === "name-asc") {
         return getBrandName(a).localeCompare(getBrandName(b));
       }
       if (brandSort === "recent") return 0;
       return getSaleLinks(b).length - getSaleLinks(a).length;
-    });
+    }));
   }, [brands, brandSearch, brandCategory, brandSort]);
 
   const brandFiltersActive =
@@ -1386,6 +1520,12 @@ export default function App() {
         .unverified-dot{width:8px;height:8px;border-radius:50%;background:#f79009}
         .unverified-text{color:#b54708;font-weight:700;font-size:12px}
         .status-sep{opacity:.6}
+        .brand-card.is-recent{position:relative;border-color:var(--accent);background:#fff;box-shadow:var(--shadow-sm)}
+        .brand-card.is-recent .logo-tile{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+        .recent-ribbon{position:absolute;top:-13px;right:16px;display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;box-shadow:0 4px 12px rgba(59,76,202,.35)}
+        .recent-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+        .recent-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700}
+        .recent-ago{font-size:12px;color:var(--muted)}
 
         .deals-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
         .deals-main{min-width:0}
@@ -1465,6 +1605,17 @@ export default function App() {
         .no-links{margin:0 0 14px}
 
         .card-actions{display:grid;gap:10px}
+        .brand-card{padding:22px}
+        .brand-grid-equal{align-items:stretch}
+        .brand-grid-equal .brand-card{display:flex;flex-direction:column}
+        .brand-grid-equal .brand-card .card-actions{margin-top:auto}
+        .brand-card .chip-row,.brand-card .link-groups,.brand-card .expanded-links{flex:1 1 auto;align-content:flex-start}
+        .brand-card .no-links{flex:1 1 auto;margin:0 0 16px}
+        .brand-card{height:100%}
+        .brand-card .chip-row{gap:8px;margin-bottom:18px}
+        .brand-card .chip{max-width:100%;min-width:0;padding:6px 12px;border-radius:999px;border-color:transparent;background:var(--paper);color:var(--ink-2)}
+        .brand-card .chip:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+        .brand-card .chip-more{background:#fff;border:1px dashed var(--line);color:var(--muted)}
         .view-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;transition:all .15s}
         .view-btn:hover{background:var(--accent);color:#fff;box-shadow:0 8px 16px -8px rgba(53,69,181,.6)}
         .products-link{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:2px;text-align:center}
@@ -1763,41 +1914,42 @@ export default function App() {
             </div>
           </section>
 
-          <section className="section">
-            <div className="container">
-              <div className="section-heading">
-                <div>
-                  <h2>Sale products</h2>
-                  <p>Discounted items currently available in our catalog.</p>
+          {[
+            { key: "men", title: "Top sale products for Men", items: topMen },
+            { key: "women", title: "Top sale products for Women", items: topWomen },
+          ].map((group) => (
+            <section className="section" key={group.key}>
+              <div className="container">
+                <div className="section-heading">
+                  <div>
+                    <h2>{group.title}</h2>
+                    <p>Biggest discounts available right now.</p>
+                  </div>
+                  <button className="text-btn" onClick={() => goToProducts()}>
+                    View all →
+                  </button>
                 </div>
-                <button className="text-btn" onClick={() => goToProducts()}>
-                  View all →
-                </button>
-              </div>
 
-              {loadingProducts ? (
-                <div className="loading-state">Loading sale products…</div>
-              ) : productError ? (
-                <div className="error-state">{productError}</div>
-              ) : summary.total_products === 0 ? (
-                <div className="empty-state">
-                  No products have been added to the catalog yet.
-                </div>
-              ) : (
-                <div className="product-grid">
-                  {products.slice(0, 4).map((product, index) => (
-                    <ProductCard
-                      key={`${product.brand}-${product.id ?? index}`}
-                      product={product}
-                      domain={brandDomains[String(product.brand || "").toLowerCase()]}
-                      saved={wishlist.includes(productKey(product))}
-                      onToggleSave={() => toggleWishlist(productKey(product))}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
+                {loadingTop ? (
+                  <div className="loading-state">Loading sale products…</div>
+                ) : group.items.length === 0 ? (
+                  <div className="empty-state">No sale products found.</div>
+                ) : (
+                  <div className="product-grid">
+                    {group.items.map((product, index) => (
+                      <ProductCard
+                        key={`${product.brand}-${product.id ?? index}`}
+                        product={product}
+                        domain={brandDomains[String(product.brand || "").toLowerCase()]}
+                        saved={wishlist.includes(productKey(product))}
+                        onToggleSave={() => toggleWishlist(productKey(product))}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          ))}
 
           <section className="section alt">
             <div className="container">
@@ -1824,7 +1976,7 @@ export default function App() {
                   No sale brands found. Check discovered_sales.json and the API.
                 </div>
               ) : (
-                <div className="brand-grid">
+                <div className="brand-grid brand-grid-equal">
                   {brands.slice(0, 3).map((brand, index) => (
                     <BrandCard
                       key={`${getBrandName(brand)}-${index}`}
@@ -2113,7 +2265,7 @@ export default function App() {
                   Showing {filteredBrands.length} of {brands.length} brands
                 </p>
 
-                <div className="brand-grid">
+                <div className="brand-grid brand-grid-equal">
                   {filteredBrands.map((brand, index) => (
                     <BrandCard
                       key={`${getBrandName(brand)}-${index}`}
