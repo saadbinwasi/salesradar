@@ -681,6 +681,7 @@ const COVERAGE_REASONS = {
   not_in_sale_collections: "Sale list mein nahi (wajah maloom nahi)",
   lookup_failed: "Check nahi ho saka",
   not_discounted: "Discount khatam",
+  discount_ended: "Discount khatam (ab sale par nahi)",
   no_category: "Category nahi mili",
   discarded_home: "Home textile (discard)",
 };

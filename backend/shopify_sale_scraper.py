@@ -560,12 +560,38 @@ def build_and_save_coverage(brand, config, raw):
         if status == "sale":
             sale_ids.add(pid)
 
+    # Jo pehle sale mein the aur ab nahi: poori store ki list se asli wajah.
+    resolved = {}
+    unresolved = [
+        pid for pid in previous
+        if pid not in sale_ids and raw_status.get(pid) is None
+    ]
+    if unresolved:
+        try:
+            catalog = fetch_collection(brand, config["base_url"], "all")
+        except Exception:
+            catalog = None
+        if catalog is not None:
+            catalog_map = {str(p.get("id")): p for p in catalog}
+            for pid in unresolved:
+                found = catalog_map.get(pid)
+                if found is None:
+                    resolved[pid] = "deleted_by_brand"
+                    continue
+                state, _cat, _gen = _coverage_status(found, brand, "")
+                resolved[pid] = {
+                    "sold_out": "sold_out",
+                    "sale": "left_sale_collections",
+                    "not_discounted": "discount_ended",
+                }.get(state, state)
     dropped, lookups = [], 0
     for pid, item in previous.items():
         if pid in sale_ids:
             continue
         url = item.get("product_url") or ""
         reason = raw_status.get(pid)
+        if reason is None:
+            reason = resolved.get(pid)
         if reason is None:
             if url and lookups < COVERAGE_LOOKUP_LIMIT:
                 lookups += 1
