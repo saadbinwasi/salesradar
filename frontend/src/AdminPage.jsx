@@ -121,6 +121,22 @@ export default function AdminPage({ apiBase }) {
     [apiBase, headers]
   );
 
+  const [coverage, setCoverage] = useState([]);
+  const [showRemoved, setShowRemoved] = useState(false);
+
+  const loadCoverage = useCallback(async () => {
+    try {
+      const data = await api("/api/admin/coverage");
+      setCoverage(data.reports || []);
+    } catch (error) {
+      if (error.code === 401) logout();
+    }
+  }, [api, logout]);
+
+  useEffect(() => {
+    if (adminKey) loadCoverage();
+  }, [adminKey, loadCoverage]);
+
   /* ---------- login ---------- */
   async function handleLogin(event) {
     event.preventDefault();
@@ -499,9 +515,23 @@ export default function AdminPage({ apiBase }) {
           <h2>Sale se hataye gaye products</h2>
           <span>
             {removed.total} total{removedBrand ? ` · ${removedBrand}` : ""}
+            {showRemoved && (
+              <button
+                type="button"
+                className="adm-more"
+                style={{ marginLeft: 10 }}
+                onClick={() => setShowRemoved(false)}
+              >
+                Band karo
+              </button>
+            )}
           </span>
         </div>
-        {removed.products.length === 0 ? (
+        {!showRemoved ? (
+          <button type="button" className="adm-more" onClick={() => setShowRemoved(true)}>
+            Hataye gaye products ki list dikhao ({removed.total})
+          </button>
+        ) : removed.products.length === 0 ? (
           <p className="adm-muted">
             Abhi koi product removed nahi hua. Product tab removed hota hai jab wo
             lagataar 2 successful scans mein gayab ho.
@@ -550,6 +580,8 @@ export default function AdminPage({ apiBase }) {
           </>
         )}
       </section>
+
+      <CoverageSection reports={coverage} />
 
       {/* ---- history ---- */}
       <section className="adm-panel">
@@ -642,6 +674,268 @@ export default function AdminPage({ apiBase }) {
   );
 }
 
+const COVERAGE_REASONS = {
+  sold_out: "Sold out",
+  deleted_by_brand: "Brand ne hata diya",
+  left_sale_collections: "Sale se nikal gaya",
+  not_in_sale_collections: "Sale list mein nahi (wajah maloom nahi)",
+  lookup_failed: "Check nahi ho saka",
+  not_discounted: "Discount khatam",
+  no_category: "Category nahi mili",
+  discarded_home: "Home textile (discard)",
+};
+
+function covReason(reason) {
+  return COVERAGE_REASONS[reason] || reason || "—";
+}
+
+function CoverageBrand({ report }) {
+  const base = String(report.base_url || "").replace(/\/$/, "");
+  const byCol = report.by_collection || {};
+  const pageCounts = report.page_counts || {};
+  const handles = Object.keys(pageCounts).length ? Object.keys(pageCounts) : Object.keys(byCol);
+  const home = report.discarded_home || { count: 0, items: [] };
+  const dropped = report.dropped || [];
+  const status = report.by_status || {};
+  const genders = Object.entries(report.by_gender || {}).sort(
+    (a, b) => b[1].official - a[1].official
+  );
+  const cats = Object.entries(report.by_category || {}).sort((a, b) =>
+    a[0].localeCompare(b[0])
+  );
+  const reasonCount = {};
+  dropped.forEach((d) => {
+    reasonCount[d.reason] = (reasonCount[d.reason] || 0) + 1;
+  });
+
+  const homeN = home.count || 0;
+  const soldOut = status.sold_out || 0;
+  const rest = Math.max(0, report.official_total - homeN - soldOut - report.ours_total);
+  const ok = rest === 0;
+  const stamp = String(report.generated_at || "").slice(0, 16).replace("T", " ");
+
+  return (
+    <section className="adm-panel adm-cov">
+      <div className="adm-panel-head">
+        <h2>{report.brand}: official site vs SaleRadar</h2>
+        <span>{stamp} UTC</span>
+      </div>
+
+      <div className={`adm-cov-verdict ${ok ? "good" : "warn"}`}>
+        {ok
+          ? "Sab theek hai: jo products sale par hain wo sab hamari site par hain."
+          : `${rest} products ka masla hai (discount nahi ya category nahi mili). Tafseel mein dekho.`}
+      </div>
+
+      <div className="adm-cov-flow">
+        <div className="adm-cov-box">
+          <b>{report.official_total}</b>
+          <span>Site par kul products</span>
+        </div>
+        <div className="adm-cov-op">−</div>
+        <div className="adm-cov-box grey">
+          <b>{homeN}</b>
+          <span>Bedsheet / home (hum nahi lete)</span>
+        </div>
+        <div className="adm-cov-op">−</div>
+        <div className="adm-cov-box red">
+          <b>{soldOut}</b>
+          <span>Sold out</span>
+        </div>
+        {rest > 0 && (
+          <>
+            <div className="adm-cov-op">−</div>
+            <div className="adm-cov-box">
+              <b>{rest}</b>
+              <span>Baqi (masla)</span>
+            </div>
+          </>
+        )}
+        <div className="adm-cov-op">=</div>
+        <div className="adm-cov-box green">
+          <b>{report.ours_total}</b>
+          <span>Hamari site par</span>
+        </div>
+      </div>
+
+      <div className="adm-cov-cards">
+        {genders.map(([name, v]) => {
+          const diff = v.official - v.ours;
+          return (
+            <div className="adm-cov-card" key={name}>
+              <span className="adm-label">{name}</span>
+              <b>{v.ours}</b>
+              <span className="adm-muted">
+                {v.official} site par{diff > 0 ? ` · ${diff} kam` : ""}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <details>
+        <summary>Tafseel dekhein (pages ke links, categories, gum hue products)</summary>
+
+        <h3 className="adm-sub">Pages: link kholo aur ITEMS ka number milao</h3>
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Page</th>
+                <th>Link</th>
+                <th>Page par ginti</th>
+                <th>Hamare mein (is page se pehli baar mile)</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {handles.map((h) => {
+                const col = byCol[h] || {};
+                const isMain = h === report.main_collection;
+                return (
+                  <tr key={h}>
+                    <td>{isMain ? "Main Winter Sale page" : h}</td>
+                    <td>
+                      <a href={`${base}/collections/${h}`} target="_blank" rel="noreferrer">
+                        /collections/{h}
+                      </a>
+                    </td>
+                    <td className="adm-num">{pageCounts[h] ?? "—"}</td>
+                    <td className="adm-num">{col.ours ?? 0}</td>
+                    <td>
+                      {isMain
+                        ? `${col.home || 0} home textile discard hue`
+                        : "sirf wahi jo pehle kisi page par nahi aaye"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="adm-muted">
+          Ek product kai pages par ho sakta hai, isliye pages ki ginti jodne par kul se zyada banti hai.
+          Site live badalti rehti hai, thoda farq normal hai.
+        </p>
+
+        <h3 className="adm-sub">Category-wise ({cats.length})</h3>
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Gender / Category</th>
+                <th>Site par</th>
+                <th>Hamare mein</th>
+                <th>Farq</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cats.map(([name, v]) => {
+                const diff = v.official - v.ours;
+                return (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td className="adm-num">{v.official}</td>
+                    <td className="adm-num">{v.ours}</td>
+                    <td className={`adm-num ${diff > 0 ? "adm-diff-bad" : ""}`}>{diff}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <details>
+          <summary>
+            Pichhle run mein the, ab nahi ({dropped.length}) · naye: {report.new_count}
+            {Object.keys(reasonCount).length > 0 &&
+              " · " +
+                Object.entries(reasonCount)
+                  .map(([k, n]) => `${covReason(k)}: ${n}`)
+                  .join(", ")}
+          </summary>
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Wajah</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dropped.slice(0, 300).map((d, i) => (
+                  <tr key={`${d.url}|${i}`}>
+                    <td>
+                      <a href={d.url} target="_blank" rel="noreferrer">
+                        {d.title || d.url}
+                      </a>
+                    </td>
+                    <td>{covReason(d.reason)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {dropped.length > 300 && (
+            <p className="adm-muted">Pehle 300 dikhaye, baqi {dropped.length - 300} hain.</p>
+          )}
+        </details>
+
+        <details>
+          <summary>Discard hua home textile ({homeN})</summary>
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(home.items || []).slice(0, 300).map((d, i) => (
+                  <tr key={`${d.url}|${i}`}>
+                    <td>
+                      <a href={d.url} target="_blank" rel="noreferrer">
+                        {d.title || d.url}
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(home.items || []).length > 300 && (
+            <p className="adm-muted">
+              Pehle 300 dikhaye, baqi {(home.items || []).length - 300} hain.
+            </p>
+          )}
+        </details>
+      </details>
+    </section>
+  );
+}
+
+function CoverageSection({ reports }) {
+  if (!reports || reports.length === 0) {
+    return (
+      <section className="adm-panel">
+        <div className="adm-panel-head">
+          <h2>Coverage check</h2>
+        </div>
+        <p className="adm-muted">
+          Abhi koi coverage report nahi. Scraper ka agla run report banayega.
+        </p>
+      </section>
+    );
+  }
+  return (
+    <>
+      {reports.map((r) => (
+        <CoverageBrand key={r.brand} report={r} />
+      ))}
+    </>
+  );
+}
+
 function AdminStyles() {
   return (
     <style>{`
@@ -668,6 +962,25 @@ function AdminStyles() {
       .adm-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
       .adm-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
       .adm-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+      .adm-num{text-align:right;font-variant-numeric:tabular-nums}
+      .adm-diff-bad{color:var(--bad);font-weight:600}
+      .adm-sub{font-size:14px;margin:18px 0 8px}
+      .adm-cov details{margin-top:14px}
+      .adm-cov summary{cursor:pointer;font-weight:600;font-size:14px}
+      .adm-cov-verdict{border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600;margin-bottom:14px}
+      .adm-cov-verdict.good{background:var(--good-bg);color:var(--good)}
+      .adm-cov-verdict.warn{background:var(--warn-bg);color:var(--warn)}
+      .adm-cov-flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+      .adm-cov-box{flex:1 1 120px;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;background:#fff}
+      .adm-cov-box b{font-size:24px}
+      .adm-cov-box span{font-size:12px;color:var(--muted)}
+      .adm-cov-box.green{background:var(--good-bg);border-color:transparent}
+      .adm-cov-box.red{background:var(--bad-bg);border-color:transparent}
+      .adm-cov-box.grey{background:#f2f4f7}
+      .adm-cov-op{align-self:center;font-size:22px;color:var(--muted)}
+      .adm-cov-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:6px}
+      .adm-cov-card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;background:#fff}
+      .adm-cov-card b{font-size:22px}
       .adm-card strong{font-size:15px}
       .adm-card .adm-big{font-size:24px;font-variant-numeric:tabular-nums}
       .adm-card small{color:var(--muted);font-size:12px}

@@ -387,3 +387,120 @@ def _ensure_modest_group():
 
 
 _ensure_modest_group()
+
+
+# --------------------------------------------------
+# Men: Shirts / T-Shirts / POLO / Hoodies / Sweatshirts alag alag
+# --------------------------------------------------
+_display_category_before_apparel_fix = display_category
+
+_APPAREL_SOURCES = {"shirts", "t-shirts", "hoodies", "polo", "polos", "sweatshirts"}
+_APPAREL_HOODIE = _re.compile(r"\bhood(?:ie|ies)\b")
+_APPAREL_SWEAT = _re.compile(r"\bsweat[\s-]?shirts?\b")
+_APPAREL_POLO = _re.compile(r"\bpolos?\b")
+_APPAREL_TEE = _re.compile(r"\bt[\s-]?shirts?\b|\btshirts?\b|\btees?\b")
+_APPAREL_SHIRT = _re.compile(r"\bshirts?\b")
+
+
+def display_category(product):
+    result = _display_category_before_apparel_fix(product)
+
+    if str(result).strip().lower() not in _APPAREL_SOURCES:
+        return result
+    if _clean(product.get("gender")) not in _MEN_GENDERS:
+        return result
+
+    text = " ".join(
+        str(product.get(key) or "") for key in ("product_type", "title")
+    ).lower()
+
+    if _APPAREL_HOODIE.search(text):
+        return "Hoodies"
+    if _APPAREL_SWEAT.search(text):
+        return "Sweatshirts"
+    if _APPAREL_POLO.search(text):
+        return "POLO"
+    if _APPAREL_TEE.search(text):
+        return "T-Shirts"
+    if _APPAREL_SHIRT.search(text):
+        return "Shirts"
+
+    return result
+
+
+def _ensure_exact_group(name):
+    global RULE_GROUPS
+    if any(str(n).lower() == name.lower() for n in RULE_GROUPS):
+        return
+    if isinstance(RULE_GROUPS, list):
+        RULE_GROUPS.append(name)
+    elif isinstance(RULE_GROUPS, (set, frozenset)):
+        RULE_GROUPS = set(RULE_GROUPS) | {name}
+    elif isinstance(RULE_GROUPS, tuple):
+        RULE_GROUPS = RULE_GROUPS + (name,)
+    elif isinstance(RULE_GROUPS, dict):
+        RULE_GROUPS[name] = {name.lower()}
+
+
+for _apparel_group in ("Shirts", "T-Shirts", "POLO", "Sweatshirts"):
+    _ensure_exact_group(_apparel_group)
+
+# ==========================================================
+# BAGS / ACCESSORIES: purane bag naam ek "Bags" category mein.
+# Asli naam original_category mein rehta hai; menu mein "+" ke children bante hain.
+# ==========================================================
+_BAG_DISPLAY_NAMES = {_clean(n) for n in (
+    "Bags", "Handbags", "Crossbody Bags", "Shoulder Bags", "Handle Bags",
+    "Party Bags", "Clutches", "Clutch", "Totes", "Tote Bags")}
+_ACCESSORY_DISPLAY_NAMES = {"belts", "belt"}
+
+for _group_name in ("Bags", "Accessories", "Fragrances", "Innerwear"):
+    _ensure_exact_group(_group_name)
+
+_display_category_before_bags = display_category
+
+
+def display_category(product):
+    result = _display_category_before_bags(product)
+    key = _clean(result)
+    if key in _BAG_DISPLAY_NAMES:
+        return "Bags"
+    if key in _ACCESSORY_DISPLAY_NAMES:
+        return "Accessories"
+    return result
+
+
+_BAG_TYPES = (
+    ("crossbody", "Crossbody Bags"),
+    ("clutch", "Clutches"),
+    ("tote", "Totes"),
+    ("party", "Party Bags"),
+    ("shoulder", "Shoulder Bags"),
+    ("handle", "Handle Bags"),
+    ("handbag", "Handle Bags"),
+)
+
+
+def _bag_type_from(text):
+    for needle, label in _BAG_TYPES:
+        if needle in text:
+            return label
+    return None
+
+
+def bag_type_of(product):
+    """Bags ki type (menu ke + ke children). Pehle asli category, phir title."""
+    for source in (product.get("original_category"), product.get("title"), product.get("product_type")):
+        found = _bag_type_from(_clean(source))
+        if found:
+            return found
+    return "Other Bags"
+
+
+_rtw_type_of_before_bags = rtw_type_of
+
+
+def rtw_type_of(product):
+    if _clean(product.get("category")) == "bags":
+        return bag_type_of(product)
+    return _rtw_type_of_before_bags(product)
