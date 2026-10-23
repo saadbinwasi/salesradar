@@ -365,10 +365,14 @@ def fetch_collection(brand, base_url, handle):
     return found
 
 
+COLLECTION_PAGE_COUNTS = {}
+
+
 def fetch_brand_products(brand, config):
     """Brand ke saare sale collections, id se dedupe. (product, collection) list."""
     merged = {}
     reachable = 0
+    page_counts = {}
 
     for handle in config["collections"]:
         products = fetch_collection(brand, config["base_url"], handle)
@@ -376,6 +380,7 @@ def fetch_brand_products(brand, config):
             print(f"{brand}: collection '{handle}' nahi mili, chhod di.")
             continue
         reachable += 1
+        page_counts[handle] = len(products)
         for product in products:
             pid = product.get("id")
             if pid is None or str(pid) in merged:
@@ -385,6 +390,7 @@ def fetch_brand_products(brand, config):
 
     if not reachable:
         raise RuntimeError(f"{brand}: koi sale collection nahi mili")
+    COLLECTION_PAGE_COUNTS[brand] = page_counts
     return list(merged.values())
 
 
@@ -583,6 +589,8 @@ def build_and_save_coverage(brand, config, raw):
         "dropped": dropped,
         "by_collection": by_collection,
         "main_collection": config["collections"][0],
+        "page_counts": dict(COLLECTION_PAGE_COUNTS.get(brand, {})),
+        "base_url": config["base_url"],
         "discarded_home": {"count": len(discarded), "items": discarded[:3000]},
     }
 
