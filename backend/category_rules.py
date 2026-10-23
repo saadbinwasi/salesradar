@@ -387,3 +387,57 @@ def _ensure_modest_group():
 
 
 _ensure_modest_group()
+
+
+# --------------------------------------------------
+# Men: Shirts / T-Shirts / POLO / Hoodies / Sweatshirts alag alag
+# --------------------------------------------------
+_display_category_before_apparel_fix = display_category
+
+_APPAREL_SOURCES = {"shirts", "t-shirts", "hoodies", "polo", "polos", "sweatshirts"}
+_APPAREL_HOODIE = _re.compile(r"\bhood(?:ie|ies)\b")
+_APPAREL_SWEAT = _re.compile(r"\bsweat[\s-]?shirts?\b")
+_APPAREL_POLO = _re.compile(r"\bpolos?\b")
+_APPAREL_TEE = _re.compile(r"\bt[\s-]?shirts?\b|\btshirts?\b|\btees?\b")
+
+
+def display_category(product):
+    result = _display_category_before_apparel_fix(product)
+
+    if str(result).strip().lower() not in _APPAREL_SOURCES:
+        return result
+    if _clean(product.get("gender")) not in _MEN_GENDERS:
+        return result
+
+    text = " ".join(
+        str(product.get(key) or "") for key in ("product_type", "title")
+    ).lower()
+
+    if _APPAREL_HOODIE.search(text):
+        return "Hoodies"
+    if _APPAREL_SWEAT.search(text):
+        return "Sweatshirts"
+    if _APPAREL_POLO.search(text):
+        return "POLO"
+    if _APPAREL_TEE.search(text):
+        return "T-Shirts"
+
+    return result
+
+
+def _ensure_exact_group(name):
+    global RULE_GROUPS
+    if any(str(n).lower() == name.lower() for n in RULE_GROUPS):
+        return
+    if isinstance(RULE_GROUPS, list):
+        RULE_GROUPS.append(name)
+    elif isinstance(RULE_GROUPS, (set, frozenset)):
+        RULE_GROUPS = set(RULE_GROUPS) | {name}
+    elif isinstance(RULE_GROUPS, tuple):
+        RULE_GROUPS = RULE_GROUPS + (name,)
+    elif isinstance(RULE_GROUPS, dict):
+        RULE_GROUPS[name] = {name.lower()}
+
+
+for _apparel_group in ("Shirts", "T-Shirts", "POLO", "Sweatshirts"):
+    _ensure_exact_group(_apparel_group)
