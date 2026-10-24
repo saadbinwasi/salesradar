@@ -811,7 +811,7 @@ export default function App() {
   // brand page filters
   const [brandSearch, setBrandSearch] = useState("");
   const [brandCategory, setBrandCategory] = useState("all");
-  const [brandSort, setBrandSort] = useState("links-desc");
+  const [brandSort, setBrandSort] = useState("products-desc");
 
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadingBrands, setLoadingBrands] = useState(true);
@@ -1144,15 +1144,18 @@ export default function App() {
       if (brandSort === "name-asc") {
         return getBrandName(a).localeCompare(getBrandName(b));
       }
-      if (brandSort === "recent") return 0;
-      return getSaleLinks(b).length - getSaleLinks(a).length;
+      const key = (brand) => getBrandName(brand).toLowerCase();
+      if (brandSort === "discount-desc") {
+        return (maxDiscountByBrand[key(b)] || 0) - (maxDiscountByBrand[key(a)] || 0);
+      }
+      return (productCountByBrand[key(b)] || 0) - (productCountByBrand[key(a)] || 0);
     }));
-  }, [brands, brandSearch, brandCategory, brandSort]);
+  }, [brands, brandSearch, brandCategory, brandSort, productCountByBrand, maxDiscountByBrand]);
 
   const brandFiltersActive =
     brandSearch.trim() !== "" ||
     brandCategory !== "all" ||
-    brandSort !== "links-desc";
+    brandSort !== "products-desc";
 
   function goToProducts(brandName = "All") {
     setSelectedBrand(brandName);
@@ -1175,7 +1178,7 @@ export default function App() {
   function clearBrandFilters() {
     setBrandSearch("");
     setBrandCategory("all");
-    setBrandSort("links-desc");
+    setBrandSort("products-desc");
   }
 
   function pickRecentBrand(name) {
@@ -2092,9 +2095,9 @@ export default function App() {
                 onChange={(event) => setBrandSort(event.target.value)}
                 aria-label="Sort brands"
               >
-                <option value="links-desc">Most sale links</option>
+                <option value="products-desc">Most products</option>
+                <option value="discount-desc">Biggest discount</option>
                 <option value="name-asc">Name: A to Z</option>
-                <option value="recent">Default order</option>
               </select>
             </div>
 
