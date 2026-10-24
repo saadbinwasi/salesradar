@@ -1424,6 +1424,8 @@ export default function App() {
         .side-filters{margin-top:16px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;gap:14px}
         .side-filters .price-filters{margin:0}
         .side-filters .reset-btn{width:100%}
+        .side-filters.mobile-filters{display:none}
+        @media(max-width:900px){.side-filters.mobile-filters{display:grid;margin:0 0 14px}}
         @media (min-width:1100px){.deals-layout .menu-side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto}}
         .deals-main{min-width:0}
         .deals-main .toolbar{grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr);margin-top:0}
@@ -1489,8 +1491,8 @@ export default function App() {
         }
         .bchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
         .bchip{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:999px;color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
-        .bchip:hover{border-color:var(--ink);color:var(--ink)}
-        .bchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+        .bchip:hover{border-color:var(--accent);color:var(--accent)}
+        .bchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
         .bchip.more{border-style:dashed;color:var(--muted)}
         .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
         .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:9px;color:var(--ink-2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
@@ -1976,6 +1978,51 @@ export default function App() {
               />
 
             </div>
+
+            <div className="side-filters mobile-filters">
+            <BrandChips
+              brands={productBrands.filter((item) => item !== "All")}
+              value={selectedBrand}
+              onChange={setSelectedBrand}
+            />
+
+            <BrandChips
+              brands={["XS", "S", "M", "L", "XL", "XXL", "Other"]}
+              value={selectedSizes}
+              onChange={setSelectedSizes}
+              allLabel="All sizes"
+              label="Filter by size"
+              limit={7}
+            />
+
+            <div className="price-filters">
+              <label>
+                Minimum price (PKR)
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 1000"
+                  value={minPrice}
+                  onChange={(event) => setMinPrice(event.target.value)}
+                />
+              </label>
+
+              <label>
+                Maximum price (PKR)
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 5000"
+                  value={maxPrice}
+                  onChange={(event) => setMaxPrice(event.target.value)}
+                />
+              </label>
+            </div>
+
+            <button className="reset-btn" onClick={resetFilters}>
+              Reset all filters
+            </button>
+                </div>
 
 
             {minPrice !== "" &&
