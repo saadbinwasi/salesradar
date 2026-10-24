@@ -377,13 +377,7 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
 
       <div className="product-info">
         <div className="product-brand">
-          <BrandLogo
-            name={String(product.brand || "Brand")}
-            domain={domain}
-            size="lg"
-            fallback="text"
-            localOnly
-          />
+          <span className="brand-text">{String(product.brand || "Brand")}</span>
         </div>
 
         <h3>{product.title}</h3>
