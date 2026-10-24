@@ -213,6 +213,13 @@ def scrape_products():
                 print(f"  Could not load next page: {error}")
                 break
 
+            final_url = str(getattr(next_response, "url", "") or "")
+            if final_url and "pk.khaadi.com" not in final_url:
+                raise SystemExit(
+                    f"Khaadi ne scrape ke beech region badal diya (redirect: {final_url}). "
+                    "Galat data save nahi kiya."
+                )
+
             next_soup = BeautifulSoup(
                 next_response.text,
                 "html.parser",
