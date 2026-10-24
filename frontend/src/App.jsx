@@ -377,13 +377,7 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
 
       <div className="product-info">
         <div className="product-brand">
-          <BrandLogo
-            name={String(product.brand || "Brand")}
-            domain={domain}
-            size="lg"
-            fallback="text"
-            localOnly
-          />
+          <span className="brand-text">{String(product.brand || "Brand")}</span>
         </div>
 
         <h3>{product.title}</h3>
@@ -405,6 +399,14 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
           <strong>{formatPrice(product.price)}</strong>
           {Number(product.original_price) > Number(product.price) && (
             <del>{formatPrice(product.original_price)}</del>
+          )}
+          {Number(product.original_price) > Number(product.price) && (
+            <>
+              <span className="price-break" aria-hidden="true" />
+              <span className="save-chip">
+                Save {formatPrice(Math.round(Number(product.original_price) - Number(product.price)))}
+              </span>
+            </>
           )}
         </div>
 
@@ -811,7 +813,7 @@ export default function App() {
   // brand page filters
   const [brandSearch, setBrandSearch] = useState("");
   const [brandCategory, setBrandCategory] = useState("all");
-  const [brandSort, setBrandSort] = useState("links-desc");
+  const [brandSort, setBrandSort] = useState("products-desc");
 
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadingBrands, setLoadingBrands] = useState(true);
@@ -1144,15 +1146,18 @@ export default function App() {
       if (brandSort === "name-asc") {
         return getBrandName(a).localeCompare(getBrandName(b));
       }
-      if (brandSort === "recent") return 0;
-      return getSaleLinks(b).length - getSaleLinks(a).length;
+      const key = (brand) => getBrandName(brand).toLowerCase();
+      if (brandSort === "discount-desc") {
+        return (maxDiscountByBrand[key(b)] || 0) - (maxDiscountByBrand[key(a)] || 0);
+      }
+      return (productCountByBrand[key(b)] || 0) - (productCountByBrand[key(a)] || 0);
     }));
-  }, [brands, brandSearch, brandCategory, brandSort]);
+  }, [brands, brandSearch, brandCategory, brandSort, productCountByBrand, maxDiscountByBrand]);
 
   const brandFiltersActive =
     brandSearch.trim() !== "" ||
     brandCategory !== "all" ||
-    brandSort !== "links-desc";
+    brandSort !== "products-desc";
 
   function goToProducts(brandName = "All") {
     setSelectedBrand(brandName);
@@ -1175,7 +1180,7 @@ export default function App() {
   function clearBrandFilters() {
     setBrandSearch("");
     setBrandCategory("all");
-    setBrandSort("links-desc");
+    setBrandSort("products-desc");
   }
 
   function pickRecentBrand(name) {
@@ -1340,10 +1345,16 @@ export default function App() {
         .tag-pill .dot{width:3px;height:3px;border-radius:50%;background:#98a2b3;display:inline-block}
         .price-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:14px}
         .price-row strong{font-size:19px;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.3px}
-        .price-row del{color:#98a2b3;font-size:13px}
+        .price-row del{color:#667085;font-size:16px;text-decoration-color:var(--live)}
+        .price-row .price-break{flex-basis:100%;height:0}
+        .price-row .save-chip{background:#ecfdf3;color:#067647;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px}
         .product-link{display:flex;justify-content:space-between;align-items:center;color:var(--accent);border-top:1px solid var(--line-2);padding-top:12px;font-size:14px;font-weight:600}
         .product-link:hover{color:var(--accent-dark)}
         .size-row{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0}
+        /* Shop deal ko neeche chipka do taake sab cards mein ek line par aaye */
+        .product-grid > article{display:flex;flex-direction:column}
+        .product-grid > article .product-info{flex:1;display:flex;flex-direction:column}
+        .product-grid > article .product-info .product-link{margin-top:auto}
         .size-box{min-width:34px;padding:5px 8px;border:1px solid #d0d5dd;border-radius:8px;font-size:12px;font-weight:600;text-align:center;color:var(--ink);background:#fff}
         .size-box.sold-out{color:#98a2b3;background:#f2f4f7;border-color:var(--line-2);text-decoration:line-through;opacity:.7}
 
@@ -1419,6 +1430,11 @@ export default function App() {
         .recent-ago{font-size:12px;color:var(--muted)}
 
         .deals-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+        .container.container-wide{width:min(96vw,1800px);max-width:1800px}
+        .side-filters{margin-top:16px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;gap:14px}
+        .side-filters .price-filters{margin:0}
+        .side-filters .reset-btn{width:100%}
+        @media (min-width:1100px){.deals-layout .menu-side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto}}
         .deals-main{min-width:0}
         .deals-main .toolbar{grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr);margin-top:0}
         .menu-side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 10px}
@@ -1892,7 +1908,7 @@ export default function App() {
       {/* ============================ DEALS ============================ */}
       {page === "deals" && (
         <main className="section">
-          <div className="container">
+          <div className="container container-wide">
             <div className="section-heading">
               <div>
                 <h2>Sale products</h2>
@@ -1914,19 +1930,7 @@ export default function App() {
                     setRtwType(nextType);
                   }}
                 />
-              </aside>
-              <div className="deals-main">
-            <div className="toolbar">
-              <input
-                type="search"
-                placeholder="Search products or brands…"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                aria-label="Search products"
-              />
-
-            </div>
-
+                <div className="side-filters">
             <BrandChips
               brands={productBrands.filter((item) => item !== "All")}
               value={selectedBrand}
@@ -1969,6 +1973,20 @@ export default function App() {
             <button className="reset-btn" onClick={resetFilters}>
               Reset all filters
             </button>
+                </div>
+              </aside>
+              <div className="deals-main">
+            <div className="toolbar">
+              <input
+                type="search"
+                placeholder="Search products or brands…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                aria-label="Search products"
+              />
+
+            </div>
+
 
             {minPrice !== "" &&
               maxPrice !== "" &&
@@ -2092,44 +2110,10 @@ export default function App() {
                 onChange={(event) => setBrandSort(event.target.value)}
                 aria-label="Sort brands"
               >
-                <option value="links-desc">Most sale links</option>
+                <option value="products-desc">Most products</option>
+                <option value="discount-desc">Biggest discount</option>
                 <option value="name-asc">Name: A to Z</option>
-                <option value="recent">Default order</option>
               </select>
-            </div>
-
-            <div className="tab-row" role="tablist" aria-label="Sale categories">
-              <button
-                role="tab"
-                aria-selected={brandCategory === "all"}
-                className={`tab ${brandCategory === "all" ? "active" : ""}`}
-                onClick={() => setBrandCategory("all")}
-              >
-                All sales <span className="count">{categoryCounts.all}</span>
-              </button>
-
-              {SALE_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  role="tab"
-                  aria-selected={brandCategory === cat.id}
-                  className={`tab ${brandCategory === cat.id ? "active" : ""}`}
-                  onClick={() => setBrandCategory(cat.id)}
-                >
-                  {cat.label}
-                  <span className="count">{categoryCounts[cat.id] ?? 0}</span>
-                </button>
-              ))}
-
-              <span className="tab-divider" aria-hidden="true" />
-
-              <button
-                className="clear-btn"
-                onClick={clearBrandFilters}
-                disabled={!brandFiltersActive}
-              >
-                ↺ Clear filters
-              </button>
             </div>
 
             {loadingBrands ? (
@@ -2153,10 +2137,6 @@ export default function App() {
               </div>
             ) : (
               <>
-                <p className="result-count">
-                  Showing {filteredBrands.length} of {brands.length} brands
-                </p>
-
                 <div className="brand-grid brand-grid-equal">
                   {filteredBrands.map((brand, index) => (
                     <BrandCard
