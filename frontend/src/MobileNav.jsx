@@ -87,8 +87,23 @@ export default function MobileNav({ tree, onSelect, onGo, onClose }) {
                     onClick={() => setOpenCat(isOpen ? null : cat.name)}
                   >
                     <span>{cat.name}</span>
-                    <span className="mnav-cnt">
-                      {fmt(cat.count)} {isOpen ? "−" : "+"}
+                    <span className="mnav-cnt" style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                      {fmt(cat.count)}
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          width: 22,
+                          color: "var(--accent, #3b4bc8)",
+                          fontSize: 26,
+                          fontWeight: 600,
+                          lineHeight: 1,
+                        }}
+                      >
+                        {isOpen ? "−" : "+"}
+                      </span>
                     </span>
                   </button>
                   {isOpen && (
@@ -106,7 +121,11 @@ export default function MobileNav({ tree, onSelect, onGo, onClose }) {
                           key={child.name}
                           type="button"
                           className="mnav-row sub"
-                          onClick={() => onSelect(active.id, cat.name, child.name)}
+                          onClick={() =>
+                            child.as === "category"
+                              ? onSelect(active.id, child.name, "All")
+                              : onSelect(active.id, cat.name, child.name)
+                          }
                         >
                           <span>{child.name}</span>
                           <span className="mnav-cnt">{fmt(child.count)}</span>

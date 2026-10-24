@@ -40,7 +40,11 @@ def check_tree_matches_list(client, tree, top=None):
             r = client.get("/api/sale-products", params=params)
             assert r.json()["total_products"] == cat["count"], (gender["id"], cat["name"])
             for child in cat.get("children", []):
-                r = client.get("/api/sale-products", params={**params, "rtw_type": child["name"]})
+                if child.get("as") == "category":
+                    child_params = {"gender": gender["id"], "category": child["name"], "limit": 1}
+                else:
+                    child_params = {**params, "rtw_type": child["name"]}
+                r = client.get("/api/sale-products", params=child_params)
                 assert r.json()["total_products"] == child["count"], (gender["id"], cat["name"], child["name"])
 
 
