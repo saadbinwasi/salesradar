@@ -529,25 +529,25 @@ function BrandCard({
   onViewProducts,
   domain,
 }) {
-  // Sale link milna kaafi nahi: catalog mein is brand ka discounted product ho tabhi "Live sale".
-  const unverified = !catalogLoading && productCount === 0;
-  const [open, setOpen] = useState(false);
-
   const name = getBrandName(brand);
-  const links = getSaleLinks(brand);
-  const homepage = getHomepage(brand);
   const discountText = getDiscountText(brand);
-  const chipLinks = buildChipLinks(links);
-  const previewLinks = chipLinks.slice(0, 3);
-  const hiddenCount = Math.max(chipLinks.length - 3, 0);
-  const grouped = /outfitters/i.test(name) ? groupLinksByGender(links) : null;
+  const recent = isRecentlyActive(brand);
+  const hasProducts = productCount > 0;
+  const countText = productCount.toLocaleString("en-US");
+  const goBrowse = () => {
+    if (hasProducts) onViewProducts?.(name);
+  };
 
   return (
     <article
-      className={`brand-card ${open ? "is-open" : ""}${isRecentlyActive(brand) ? " is-recent" : ""}`}
-      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+      className={`brand-card${recent ? " is-recent" : ""}`}
+      style={{
+        animationDelay: `${Math.min(index, 8) * 45}ms`,
+        cursor: hasProducts ? "pointer" : "default",
+      }}
+      onClick={goBrowse}
     >
-      {isRecentlyActive(brand) && (
+      {recent && (
         <span className="recent-ribbon" aria-hidden="true">✦ NEW SALE</span>
       )}
       <div className="brand-card-top">
@@ -556,43 +556,10 @@ function BrandCard({
         <div className="brand-meta">
           <div className="brand-title-row">
             <h3>{name}</h3>
-
-            {discountText ? (
-              <span className="discount-pill">{discountText}</span>
-            ) : (
-              <button
-                type="button"
-                className="chevron-btn"
-                onClick={() => setOpen((value) => !value)}
-                aria-expanded={open}
-                aria-label={`${open ? "Hide" : "Show"} all sale links for ${name}`}
-              >
-                <span className="chevron" aria-hidden="true" />
-              </button>
-            )}
+            {discountText && <span className="discount-pill">{discountText}</span>}
           </div>
 
-          <p
-            className="brand-status"
-            title={
-              unverified
-                ? "Sale jaise links mile, lekin catalog mein is brand ka koi verified discounted product nahi."
-                : undefined
-            }
-          >
-            <span
-              className={unverified ? "unverified-dot" : "live-dot"}
-              aria-hidden="true"
-            />
-            <span className={unverified ? "unverified-text" : "live-text"}>
-              {unverified ? "Unverified sale" : "Live sale"}
-            </span>
-            <span className="status-sep">•</span>
-            <span>
-              {links.length} sale link{links.length === 1 ? "" : "s"}
-            </span>
-          </p>
-          {isRecentlyActive(brand) && (
+          {recent && (
             <div className="recent-row">
               <span className="recent-tag">✦ Recently active</span>
               <span className="recent-ago">{startedAgo(brand)}</span>
@@ -601,132 +568,25 @@ function BrandCard({
         </div>
       </div>
 
-      {grouped && (
-        <div className="link-groups">
-          {grouped.map((group) => (
-            <div key={group.gender} className="link-group">
-              <h4
-                className="link-group-title"
-                style={{
-                  margin: "10px 0 6px",
-                  fontSize: "0.72rem",
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  opacity: 0.7,
-                }}
-              >
-                {group.gender}
-              </h4>
-              <div className="chip-row">
-                {group.items.map((link, i) => (
-                  <a
-                    key={`${link.url}-${i}`}
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="chip"
-                    title={link.title}
-                  >
-                    {getLinkLabel(link)}
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {!grouped && previewLinks.length > 0 && (
-        <div className="chip-row">
-          {previewLinks.map((link, i) => (
-            <a
-              key={`${link.url}-${i}`}
-              href={link.url}
-              target="_blank"
-              rel="noreferrer"
-              className="chip"
-              title={link.title}
-            >
-              {link.label}
-              <span aria-hidden="true">↗</span>
-            </a>
-          ))}
-
-          {hiddenCount > 0 && !open && (
-            <button
-              type="button"
-              className="chip chip-more"
-              onClick={() => setOpen(true)}
-            >
-              +{hiddenCount} more
-            </button>
-          )}
-        </div>
-      )}
-
-      {!grouped && open && chipLinks.length > 3 && (
-        <div className="expanded-links">
-          {chipLinks.slice(3).map((link, i) => (
-            <a
-              key={`${link.url}-${i}`}
-              href={link.url}
-              target="_blank"
-              rel="noreferrer"
-              className="expanded-link"
-            >
-              <span>{link.label}</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          ))}
-        </div>
-      )}
-
-      {links.length === 0 && (
-        <p className="muted no-links">
-          {homepage
-            ? "Abhi koi sale link nahi mila."
-            : "Data mein koi usable URL nahi mila."}
-        </p>
-      )}
+      <p
+        className="brand-count"
+        style={{ margin: "6px 0 14px", fontSize: "0.95rem", opacity: 0.85 }}
+      >
+        {catalogLoading ? (
+          "Loading…"
+        ) : hasProducts ? (
+          <>
+            <strong style={{ fontSize: "1.5rem" }}>{countText}</strong> sale products
+          </>
+        ) : (
+          "No sale products yet"
+        )}
+      </p>
 
       <div className="card-actions">
-        {chipLinks.length > 3 ? (
-          <button
-            type="button"
-            className="view-btn"
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? "Show fewer links" : "View all sales"}
-            <span aria-hidden="true">{open ? "↑" : "↗"}</span>
-          </button>
-        ) : links.length > 0 ? (
-          <a
-            className="view-btn"
-            href={links[0].url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View all sales <span aria-hidden="true">↗</span>
-          </a>
-        ) : homepage ? (
-          <a
-            className="view-btn"
-            href={homepage}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Visit website <span aria-hidden="true">↗</span>
-          </a>
-        ) : null}
-
-        {productCount > 0 && (
-          <button
-            type="button"
-            className="products-link"
-            onClick={() => onViewProducts?.(name)}
-          >
-            {productCount} product{productCount === 1 ? "" : "s"} in catalog →
+        {hasProducts && (
+          <button type="button" className="view-btn">
+            Browse sale products <span aria-hidden="true">→</span>
           </button>
         )}
       </div>
@@ -1956,7 +1816,7 @@ export default function App() {
               <div className="section-heading">
                 <div>
                   <h2>Brands on our radar</h2>
-                  <p>Open discovered sale links directly on brand websites.</p>
+                  <p>Brands with live sales right now.</p>
                 </div>
                 <button className="text-btn" onClick={() => setPage("brands")}>
                   All brands →
@@ -2178,8 +2038,8 @@ export default function App() {
               <div>
                 <h2>Live sale brands</h2>
                 <p>
-                  Discovered brand sale links. Some brands may not have
-                  scraped products in our catalog yet.
+                  Brands with live sales right now. Tap a brand to see
+                  its sale products.
                 </p>
               </div>
             </div>
