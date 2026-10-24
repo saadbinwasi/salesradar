@@ -30,6 +30,13 @@ MENU_GROUPS = {
                    "Stilettos", "Boots", "Kitten Heels"]),
         ("Accessories & More", ["Accessories", "Sleepwear"]),
     ],
+    "kids": [
+        ("Shirts & Tops", ["Shirts", "T-Shirts", "Hoodies", "Sweaters"]),
+        ("Bottoms", ["Trousers", "Jeans", "Shorts", "Skirts"]),
+        ("Eastern", ["Shalwar", "Modest Wear"]),
+        ("Shoes", ["Footwear", "Sandals"]),
+        ("Winter & Layers", ["Jackets"]),
+    ],
 }
 
 # (gender, group ka naam lowercase) -> us ke member categories. Products ka filter bhi yahi use karta hai.

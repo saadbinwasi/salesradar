@@ -113,3 +113,32 @@ def test_same_group_name_uses_each_genders_own_members(monkeypatch):
     assert "Bottoms" in men
     assert total(client, gender="men", category="Bottoms") == men["Bottoms"]["count"]
     assert total(client, gender="women", category="Bottoms") == women["Bottoms"]["count"]
+
+
+KIDS = [
+    make("Kids Shirt", "Shirts", "kids"),
+    make("Kids Tee", "T-Shirts", "kids"),
+    make("Kids Hoodie", "Hoodies", "kids"),
+    make("Kids Trouser", "Trousers", "kids"),
+    make("Kids Jeans", "Jeans", "kids"),
+    make("Kids Shalwar", "Shalwar", "kids"),
+    make("Kids Modest", "Modest Wear", "kids"),
+    make("Kids Sandal", "Sandals", "kids"),
+    make("Kids Footwear", "Footwear", "kids"),
+    make("Kids Jacket", "Jackets", "kids"),
+    make("Kids Dress", "Dresses", "kids"),
+]
+
+
+def test_kids_have_their_own_groups(monkeypatch):
+    client = client_with(monkeypatch, KIDS)
+    cats = categories_of(client, "kids")
+    for name in ("Shirts & Tops", "Bottoms", "Eastern", "Shoes"):
+        assert name in cats
+    assert "Dresses" in cats  # kisi group mein nahi, alag row
+    assert "Jackets" in cats  # group mein sirf ek member hai, to alag rehta hai
+    assert "Winter & Layers" not in cats
+    for name in ("Shirts & Tops", "Bottoms", "Eastern", "Shoes"):
+        assert total(client, gender="kids", category=name) == cats[name]["count"]
+        for child in cats[name]["children"]:
+            assert total(client, gender="kids", category=child["name"]) == child["count"]
