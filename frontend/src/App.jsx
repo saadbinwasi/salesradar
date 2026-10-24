@@ -1357,6 +1357,10 @@ export default function App() {
         .product-link{display:flex;justify-content:space-between;align-items:center;color:var(--accent);border-top:1px solid var(--line-2);padding-top:12px;font-size:14px;font-weight:600}
         .product-link:hover{color:var(--accent-dark)}
         .size-row{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0}
+        /* Shop deal ko neeche chipka do taake sab cards mein ek line par aaye */
+        .product-grid > article{display:flex;flex-direction:column}
+        .product-grid > article .product-info{flex:1;display:flex;flex-direction:column}
+        .product-grid > article .product-info .product-link{margin-top:auto}
         .size-box{min-width:34px;padding:5px 8px;border:1px solid #d0d5dd;border-radius:8px;font-size:12px;font-weight:600;text-align:center;color:var(--ink);background:#fff}
         .size-box.sold-out{color:#98a2b3;background:#f2f4f7;border-color:var(--line-2);text-decoration:line-through;opacity:.7}
 
