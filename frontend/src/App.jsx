@@ -406,6 +406,14 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
           {Number(product.original_price) > Number(product.price) && (
             <del>{formatPrice(product.original_price)}</del>
           )}
+          {Number(product.original_price) > Number(product.price) && (
+            <>
+              <span className="price-break" aria-hidden="true" />
+              <span className="save-chip">
+                Save {formatPrice(Math.round(Number(product.original_price) - Number(product.price)))}
+              </span>
+            </>
+          )}
         </div>
 
         {Array.isArray(product.sizes) && product.sizes.length > 0 && (
@@ -1343,7 +1351,9 @@ export default function App() {
         .tag-pill .dot{width:3px;height:3px;border-radius:50%;background:#98a2b3;display:inline-block}
         .price-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:14px}
         .price-row strong{font-size:19px;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.3px}
-        .price-row del{color:#98a2b3;font-size:13px}
+        .price-row del{color:#667085;font-size:16px;text-decoration-color:var(--live)}
+        .price-row .price-break{flex-basis:100%;height:0}
+        .price-row .save-chip{background:#ecfdf3;color:#067647;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px}
         .product-link{display:flex;justify-content:space-between;align-items:center;color:var(--accent);border-top:1px solid var(--line-2);padding-top:12px;font-size:14px;font-weight:600}
         .product-link:hover{color:var(--accent-dark)}
         .size-row{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0}
