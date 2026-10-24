@@ -2098,40 +2098,6 @@ export default function App() {
               </select>
             </div>
 
-            <div className="tab-row" role="tablist" aria-label="Sale categories">
-              <button
-                role="tab"
-                aria-selected={brandCategory === "all"}
-                className={`tab ${brandCategory === "all" ? "active" : ""}`}
-                onClick={() => setBrandCategory("all")}
-              >
-                All sales <span className="count">{categoryCounts.all}</span>
-              </button>
-
-              {SALE_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  role="tab"
-                  aria-selected={brandCategory === cat.id}
-                  className={`tab ${brandCategory === cat.id ? "active" : ""}`}
-                  onClick={() => setBrandCategory(cat.id)}
-                >
-                  {cat.label}
-                  <span className="count">{categoryCounts[cat.id] ?? 0}</span>
-                </button>
-              ))}
-
-              <span className="tab-divider" aria-hidden="true" />
-
-              <button
-                className="clear-btn"
-                onClick={clearBrandFilters}
-                disabled={!brandFiltersActive}
-              >
-                ↺ Clear filters
-              </button>
-            </div>
-
             {loadingBrands ? (
               <div className="skeleton-grid">
                 {[0, 1, 2, 3, 4, 5].map((n) => (
