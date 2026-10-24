@@ -533,6 +533,7 @@ function BrandCard({
   const discountText = getDiscountText(brand);
   const recent = isRecentlyActive(brand);
   const hasProducts = productCount > 0;
+  const unverified = !catalogLoading && !hasProducts;
   const countText = productCount.toLocaleString("en-US");
   const goBrowse = () => {
     if (hasProducts) onViewProducts?.(name);
@@ -558,6 +559,23 @@ function BrandCard({
             <h3>{name}</h3>
             {discountText && <span className="discount-pill">{discountText}</span>}
           </div>
+
+          <p
+            className="brand-status"
+            title={
+              unverified
+                ? "Sale jaise links mile, lekin catalog mein is brand ka koi verified discounted product nahi."
+                : undefined
+            }
+          >
+            <span
+              className={unverified ? "unverified-dot" : "live-dot"}
+              aria-hidden="true"
+            />
+            <span className={unverified ? "unverified-text" : "live-text"}>
+              {unverified ? "Unverified sale" : "Live sale"}
+            </span>
+          </p>
 
           {recent && (
             <div className="recent-row">
