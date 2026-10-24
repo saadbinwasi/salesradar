@@ -1491,8 +1491,8 @@ export default function App() {
         }
         .bchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
         .bchip{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:999px;color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
-        .bchip:hover{border-color:var(--ink);color:var(--ink)}
-        .bchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+        .bchip:hover{border-color:var(--accent);color:var(--accent)}
+        .bchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
         .bchip.more{border-style:dashed;color:var(--muted)}
         .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
         .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:9px;color:var(--ink-2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
