@@ -1436,6 +1436,10 @@ export default function App() {
         .recent-ago{font-size:12px;color:var(--muted)}
 
         .deals-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+        .side-filters{margin-top:16px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;gap:14px}
+        .side-filters .price-filters{margin:0}
+        .side-filters .reset-btn{width:100%}
+        @media (min-width:1100px){.deals-layout .menu-side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto}}
         .deals-main{min-width:0}
         .deals-main .toolbar{grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr);margin-top:0}
         .menu-side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 10px}
@@ -1931,19 +1935,7 @@ export default function App() {
                     setRtwType(nextType);
                   }}
                 />
-              </aside>
-              <div className="deals-main">
-            <div className="toolbar">
-              <input
-                type="search"
-                placeholder="Search products or brands…"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                aria-label="Search products"
-              />
-
-            </div>
-
+                <div className="side-filters">
             <BrandChips
               brands={productBrands.filter((item) => item !== "All")}
               value={selectedBrand}
@@ -1986,6 +1978,20 @@ export default function App() {
             <button className="reset-btn" onClick={resetFilters}>
               Reset all filters
             </button>
+                </div>
+              </aside>
+              <div className="deals-main">
+            <div className="toolbar">
+              <input
+                type="search"
+                placeholder="Search products or brands…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                aria-label="Search products"
+              />
+
+            </div>
+
 
             {minPrice !== "" &&
               maxPrice !== "" &&
