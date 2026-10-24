@@ -1436,6 +1436,7 @@ export default function App() {
         .recent-ago{font-size:12px;color:var(--muted)}
 
         .deals-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+        .container.container-wide{width:min(96vw,1800px);max-width:1800px}
         .side-filters{margin-top:16px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;gap:14px}
         .side-filters .price-filters{margin:0}
         .side-filters .reset-btn{width:100%}
@@ -1913,7 +1914,7 @@ export default function App() {
       {/* ============================ DEALS ============================ */}
       {page === "deals" && (
         <main className="section">
-          <div className="container">
+          <div className="container container-wide">
             <div className="section-heading">
               <div>
                 <h2>Sale products</h2>
