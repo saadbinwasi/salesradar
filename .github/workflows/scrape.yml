@@ -12,7 +12,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,7 +34,6 @@ jobs:
         env:
           DB_SYNC: "1"
           KHAADI_PROXY: ${{ steps.tor.outputs.ok == 'true' && 'socks5h://127.0.0.1:9150' || '' }}
-          SYNC_SKIP_BRANDS: "Khaadi"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python runner.py --once
