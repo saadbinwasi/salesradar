@@ -26,10 +26,14 @@ jobs:
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python slack_notify.py start
+      - name: Start Tor with Pakistan exit (for Khaadi)
+        id: tor
+        run: bash .github/scripts/start-tor-pk.sh
       - name: Run scrapers (restore from Neon, scrape, sync back)
         working-directory: backend
         env:
           DB_SYNC: "1"
+          KHAADI_PROXY: ${{ steps.tor.outputs.ok == 'true' && 'socks5h://127.0.0.1:9150' || '' }}
           SYNC_SKIP_BRANDS: "Khaadi"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
