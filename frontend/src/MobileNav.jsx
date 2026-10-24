@@ -95,14 +95,10 @@ export default function MobileNav({ tree, onSelect, onGo, onClose }) {
                           display: "inline-flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          width: 26,
-                          height: 26,
-                          borderRadius: "50%",
-                          border: "1.5px solid var(--accent, #3b4bc8)",
-                          background: isOpen ? "var(--accent, #3b4bc8)" : "transparent",
-                          color: isOpen ? "#fff" : "var(--accent, #3b4bc8)",
-                          fontSize: 18,
-                          fontWeight: 700,
+                          width: 22,
+                          color: "var(--accent, #3b4bc8)",
+                          fontSize: 26,
+                          fontWeight: 600,
                           lineHeight: 1,
                         }}
                       >
