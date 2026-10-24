@@ -526,11 +526,14 @@ function BrandCard({
   index = 0,
   productCount = 0,
   catalogLoading = false,
+  maxDiscount = null,
   onViewProducts,
   domain,
 }) {
   const name = getBrandName(brand);
-  const discountText = getDiscountText(brand);
+  const discountText =
+    getDiscountText(brand) ||
+    (maxDiscount > 0 ? `Up to ${maxDiscount}% off` : null);
   const recent = isRecentlyActive(brand);
   const hasProducts = productCount > 0;
   const unverified = !catalogLoading && !hasProducts;
@@ -908,6 +911,16 @@ export default function App() {
     summary.brands.forEach((item) => {
       const key = String(item.brand || "").toLowerCase();
       if (key) map[key] = (map[key] || 0) + (Number(item.count) || 0);
+    });
+    return map;
+  }, [summary.brands]);
+
+  const maxDiscountByBrand = useMemo(() => {
+    const map = {};
+    summary.brands.forEach((item) => {
+      const key = String(item.brand || "").toLowerCase();
+      const value = Number(item.max_discount) || 0;
+      if (key && value > (map[key] || 0)) map[key] = value;
     });
     return map;
   }, [summary.brands]);
@@ -1864,6 +1877,7 @@ export default function App() {
                         productCountByBrand[getBrandName(brand).toLowerCase()] || 0
                       }
                       catalogLoading={loadingProducts}
+                      maxDiscount={maxDiscountByBrand[getBrandName(brand).toLowerCase()]}
                       onViewProducts={goToProducts}
                       domain={brandDomains[getBrandName(brand).toLowerCase()]}
                     />
@@ -2153,6 +2167,7 @@ export default function App() {
                         productCountByBrand[getBrandName(brand).toLowerCase()] || 0
                       }
                       catalogLoading={loadingProducts}
+                      maxDiscount={maxDiscountByBrand[getBrandName(brand).toLowerCase()]}
                       onViewProducts={goToProducts}
                       domain={brandDomains[getBrandName(brand).toLowerCase()]}
                     />

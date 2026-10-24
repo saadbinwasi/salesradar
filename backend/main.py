@@ -1147,9 +1147,16 @@ def get_catalog_summary():
         if brand:
             row = brands.setdefault(
                 str(brand),
-                {"brand": str(brand), "count": 0, "sample_url": None},
+                {"brand": str(brand), "count": 0, "sample_url": None, "max_discount": None},
             )
             row["count"] += 1
+
+            try:
+                pct = float(product.get("discount_percentage") or product.get("max_discount") or 0)
+            except (TypeError, ValueError):
+                pct = 0
+            if pct > (row["max_discount"] or 0):
+                row["max_discount"] = round(pct)
 
             if not row["sample_url"]:
                 row["sample_url"] = product.get("product_url")
