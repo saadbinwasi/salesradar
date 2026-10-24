@@ -13,12 +13,12 @@ try:
     from .category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from .category_tree import build_category_tree
     from .size_utils import derive_sizes, filter_sizes, canonical_sizes
-    from .menu_tree import build_menu_tree
+    from .menu_tree import MENU_GROUP_MEMBERS, build_menu_tree
 except ImportError:
     from category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from category_tree import build_category_tree
     from size_utils import derive_sizes, filter_sizes, canonical_sizes
-    from menu_tree import build_menu_tree
+    from menu_tree import MENU_GROUP_MEMBERS, build_menu_tree
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
     from . import datastore
@@ -654,6 +654,11 @@ def product_matches_group(product, requested_category):
     ("men's unstitched" lafz "women's unstitched" ke andar bhi aata hai.)
     """
     wanted = str(requested_category or "").strip().lower().replace("\u2019", "'")
+
+    # Menu ka group (jaise "Bottoms"): us ke kisi bhi member se match ho to chalega.
+    members = MENU_GROUP_MEMBERS.get(wanted)
+    if members:
+        return any(product_matches_group(product, member) for member in members)
 
     if wanted in {name.lower() for name in RULE_GROUPS}:
         return str(product.get("category", "")).strip().lower() == wanted

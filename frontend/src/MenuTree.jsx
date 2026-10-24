@@ -171,8 +171,18 @@ export default function MenuTree({ tree, gender, category, rtwType, resultCount,
                                     <button
                                       key={`${key}|${child.name}`}
                                       type="button"
-                                      className={`menu-row m3 ${catSelected && rtwType === child.name ? "on" : ""}`}
-                                      onClick={() => pick(g.id, cat.name, child.name)}
+                                      className={`menu-row m3 ${
+                                        (child.as === "category"
+                                          ? same(gender, g.id) && same(category, child.name)
+                                          : catSelected && rtwType === child.name)
+                                          ? "on"
+                                          : ""
+                                      }`}
+                                      onClick={() =>
+                                        child.as === "category"
+                                          ? pick(g.id, child.name, "All")
+                                          : pick(g.id, cat.name, child.name)
+                                      }
                                     >
                                       <span>{child.name}</span>
                                       <span className="menu-cnt">{fmt(child.count)}</span>

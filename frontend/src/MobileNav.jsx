@@ -106,7 +106,11 @@ export default function MobileNav({ tree, onSelect, onGo, onClose }) {
                           key={child.name}
                           type="button"
                           className="mnav-row sub"
-                          onClick={() => onSelect(active.id, cat.name, child.name)}
+                          onClick={() =>
+                            child.as === "category"
+                              ? onSelect(active.id, child.name, "All")
+                              : onSelect(active.id, cat.name, child.name)
+                          }
                         >
                           <span>{child.name}</span>
                           <span className="mnav-cnt">{fmt(child.count)}</span>

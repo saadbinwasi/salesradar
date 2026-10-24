@@ -8,6 +8,31 @@ from collections import Counter
 GENDERS = (("men", "Men"), ("women", "Women"), ("kids", "Kids"))
 RTW = "ready to wear"
 
+# Menu ko chhota rakhne ke liye chhoti categories ek group ke andar aa jati hain.
+# Abhi sirf Men ke liye. Group ka naam kisi asli category ka naam nahi hona chahiye.
+# Ready To Wear aur Bags groups mein nahi jate (un ke apne children hain).
+MENU_GROUPS = {
+    "men": [
+        ("Shirts & Tops", ["Shirts", "T-Shirts", "Polo", "Henley", "Tank Tops", "Tops", "Vest"]),
+        ("Bottoms", ["Trousers", "Jeans", "Shorts", "Chinos", "Jorts", "Cargos"]),
+        ("Winter & Layers", ["Sweaters", "Jackets", "Sweatshirts", "Hoodies", "Blazers", "Shackets"]),
+        ("Shoes", ["Footwear", "Sneakers", "Boots", "Lace-ups", "Sandals", "Slides"]),
+        ("Traditional", ["Men's Stitched", "Shalwar"]),
+        ("Accessories & More", ["Fragrances", "Innerwear", "Accessories"]),
+    ],
+}
+
+# group ka naam (lowercase) -> us ke member categories. Products ka filter bhi yahi use karta hai.
+MENU_GROUP_MEMBERS = {
+    label.lower(): members
+    for specs in MENU_GROUPS.values()
+    for label, members in specs
+}
+
+
+def _key(name):
+    return str(name or "").strip().lower().replace("\u2019", "'")
+
 
 def build_menu_tree(products, normalize_gender, normalize_category, rule_groups, rtw_type_of):
     exact_groups = {str(name).lower() for name in rule_groups}
@@ -71,6 +96,23 @@ def build_menu_tree(products, normalize_gender, normalize_category, rule_groups,
                     )
                 ]
             categories.append(node)
+        by_key = {_key(node["name"]): node for node in categories}
+        for group_label, members in MENU_GROUPS.get(gender_id, []):
+            present = [
+                by_key[_key(member)]
+                for member in members
+                if _key(member) in by_key and "children" not in by_key[_key(member)]
+            ]
+            if len(present) < 2:
+                continue  # ek hi member ho to group ka faida nahi
+            matchers = [make_matcher(member) for member in members]
+            group_hits = [record for record in subset if any(match(record) for match in matchers)]
+            children = sorted(
+                ({"name": node["name"], "count": node["count"], "as": "category"} for node in present),
+                key=lambda child: (-child["count"], child["name"].lower()),
+            )
+            categories = [node for node in categories if not any(node is item for item in present)]
+            categories.append({"name": group_label, "count": len(group_hits), "children": children})
         categories.sort(key=lambda node: (-node["count"], node["name"].lower()))
         genders.append({
             "id": gender_id,
