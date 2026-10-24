@@ -2119,10 +2119,6 @@ export default function App() {
               </div>
             ) : (
               <>
-                <p className="result-count">
-                  Showing {filteredBrands.length} of {brands.length} brands
-                </p>
-
                 <div className="brand-grid brand-grid-equal">
                   {filteredBrands.map((brand, index) => (
                     <BrandCard
