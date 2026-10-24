@@ -70,7 +70,7 @@ def test_group_and_child_counts_match_the_list(monkeypatch):
             assert total(client, gender="men", category=child["name"]) == child["count"]
 
 
-def test_groups_are_for_men_only(monkeypatch):
+def test_group_needs_two_members_per_gender(monkeypatch):
     cats = categories_of(client_with(monkeypatch, SAMPLE), "women")
     assert {"Shirts", "Jeans"} <= set(cats)
     assert "Shirts & Tops" not in cats
@@ -82,3 +82,34 @@ def test_group_needs_at_least_two_members(monkeypatch):
     cats = categories_of(client_with(monkeypatch, only_one), "men")
     assert "Trousers" in cats
     assert "Bottoms" not in cats
+
+
+WOMEN = [
+    make("Wide Trousers", "Trousers", "women"),
+    make("Cotton Pants", "Pants", "women"),
+    make("Embroidered Dupatta", "Dupatta", "women"),
+    make("Lawn Shalwar", "Shalwar", "women"),
+    make("Modest Abaya", "Modest Wear", "women"),
+    make("Mens Trousers", "Trousers", "men"),
+    make("Mens Jeans", "Jeans", "men"),
+]
+
+
+def test_women_have_their_own_groups(monkeypatch):
+    client = client_with(monkeypatch, WOMEN)
+    cats = categories_of(client, "women")
+    assert "Bottoms" in cats
+    assert "Eastern" in cats
+    assert "Modest Wear" in cats  # alag row rehti hai
+    assert {child["name"].lower() for child in cats["Eastern"]["children"]} == {"dupatta", "shalwar"}
+    for name in ("Bottoms", "Eastern"):
+        assert total(client, gender="women", category=name) == cats[name]["count"]
+
+
+def test_same_group_name_uses_each_genders_own_members(monkeypatch):
+    client = client_with(monkeypatch, WOMEN)
+    men = categories_of(client, "men")
+    women = categories_of(client, "women")
+    assert "Bottoms" in men
+    assert total(client, gender="men", category="Bottoms") == men["Bottoms"]["count"]
+    assert total(client, gender="women", category="Bottoms") == women["Bottoms"]["count"]

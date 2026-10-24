@@ -656,7 +656,7 @@ def product_matches_group(product, requested_category):
     wanted = str(requested_category or "").strip().lower().replace("\u2019", "'")
 
     # Menu ka group (jaise "Bottoms"): us ke kisi bhi member se match ho to chalega.
-    members = MENU_GROUP_MEMBERS.get(wanted)
+    members = MENU_GROUP_MEMBERS.get((normalize_gender(product.get("gender")), wanted))
     if members:
         return any(product_matches_group(product, member) for member in members)
 

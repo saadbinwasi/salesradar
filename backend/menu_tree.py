@@ -20,12 +20,22 @@ MENU_GROUPS = {
         ("Traditional", ["Men's Stitched", "Shalwar"]),
         ("Accessories & More", ["Fragrances", "Innerwear", "Accessories"]),
     ],
+    "women": [
+        ("Bottoms", ["Trousers", "Pants", "Jeans", "Culottes", "Shorts", "Skirts", "Chinos", "Jorts", "Slacks"]),
+        ("Shirts & Tops", ["Shirts", "T-Shirts", "Blouses", "Tops", "Tunics", "Vest", "Tank Tops",
+                           "Camisoles", "Polo", "Henley", "Sleeveless Bodysuits"]),
+        ("Eastern", ["Dupatta", "Shalwar", "Gharara"]),
+        ("Winter & Layers", ["Jackets", "Sweaters", "Hoodies", "Blazers", "Pullovers"]),
+        ("Shoes", ["Footwear", "Slides", "Sandals", "Slingback", "Mini Heels", "Pumps", "Wedges",
+                   "Stilettos", "Boots", "Kitten Heels"]),
+        ("Accessories & More", ["Accessories", "Sleepwear"]),
+    ],
 }
 
-# group ka naam (lowercase) -> us ke member categories. Products ka filter bhi yahi use karta hai.
+# (gender, group ka naam lowercase) -> us ke member categories. Products ka filter bhi yahi use karta hai.
 MENU_GROUP_MEMBERS = {
-    label.lower(): members
-    for specs in MENU_GROUPS.values()
+    (gender_id, label.lower()): members
+    for gender_id, specs in MENU_GROUPS.items()
     for label, members in specs
 }
 
