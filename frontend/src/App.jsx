@@ -1335,9 +1335,9 @@ export default function App() {
         .tag-pill{display:inline-flex;align-items:center;gap:7px;background:var(--line-2);color:var(--ink-2);border-radius:999px;padding:4px 11px;font-size:12px;text-transform:capitalize}
         .tag-part{display:inline-flex;align-items:center;gap:7px}
         .tag-pill .dot{width:3px;height:3px;border-radius:50%;background:#98a2b3;display:inline-block}
-        .price-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:14px}
-        .price-row strong{font-size:18px;font-weight:700;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.3px}
-        .price-row del{font-size:18px;font-weight:600;color:#d92d20;font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.3px;text-decoration-thickness:1.5px}
+        .price-row{display:flex;align-items:baseline;flex-wrap:nowrap;gap:4px clamp(6px,2vw,12px);margin-bottom:14px}
+        .price-row strong{font-size:clamp(12px,3.3vw,18px);font-weight:700;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.3px;white-space:nowrap}
+        .price-row del{font-size:clamp(12px,3.3vw,18px);font-weight:600;color:#d92d20;font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.3px;text-decoration-thickness:1.5px;white-space:nowrap}
         .product-link{display:flex;justify-content:space-between;align-items:center;color:var(--accent);border-top:1px solid var(--line-2);padding-top:12px;font-size:14px;font-weight:600}
         .product-link:hover{color:var(--accent-dark)}
         .size-row{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0}
