@@ -1,4 +1,5 @@
 import json
+import os
 import random
 import time
 from datetime import datetime, timezone
@@ -26,6 +27,19 @@ HEADERS = {
                   "AppleWebKit/537.36 (KHTML, like Gecko) "
                   "Chrome/130.0.0.0 Safari/537.36"
 }
+
+
+def proxy_config():
+    """KHAADI_PROXY set ho (jaise socks5h://127.0.0.1:9150) to sirf Khaadi ki
+    requests us ke raaste jayengi. Khaadi GitHub ke US runner ko US site par
+    bhej deta hai, isliye wahan Pakistan ke exit wali proxy chahiye."""
+    url = os.environ.get("KHAADI_PROXY", "").strip()
+    return {"http": url, "https": url} if url else None
+
+
+def proxy_kwargs():
+    proxies = proxy_config()
+    return {"proxies": proxies} if proxies else {}
 
 
 PAGE_CHECKS_FILE = BASE_DIR / "khaadi_page_checks.json"
@@ -67,7 +81,8 @@ def fetch_breadcrumb_verdict(product_url):
     time.sleep(random.uniform(5, 9))
     try:
         response = requests.get(
-            str(product_url).split("?")[0], headers=HEADERS, timeout=30
+            str(product_url).split("?")[0], headers=HEADERS, timeout=30,
+            **proxy_kwargs(),
         )
     except requests.RequestException:
         return None
@@ -118,6 +133,10 @@ def get_price(element):
 def scrape_products():
     session = requests.Session()
     session.headers.update(HEADERS)
+    proxies = proxy_config()
+    if proxies:
+        session.proxies.update(proxies)
+        print("Khaadi: proxy ON (sirf Khaadi ki requests)")
 
     products_by_url = {}
 
@@ -193,6 +212,13 @@ def scrape_products():
             except requests.RequestException as error:
                 print(f"  Could not load next page: {error}")
                 break
+
+            final_url = str(getattr(next_response, "url", "") or "")
+            if final_url and "pk.khaadi.com" not in final_url:
+                raise SystemExit(
+                    f"Khaadi ne scrape ke beech region badal diya (redirect: {final_url}). "
+                    "Galat data save nahi kiya."
+                )
 
             next_soup = BeautifulSoup(
                 next_response.text,

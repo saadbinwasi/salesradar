@@ -7,3 +7,4 @@ psycopg[binary]
 python-dotenv
 beautifulsoup4
 requests
+pysocks
