@@ -207,6 +207,20 @@ def cleanup_logs():
         pass
 
 
+def echo_line(script, line):
+    """On GitHub Actions also print the script's output, so the live log shows progress.
+
+    Set RUNNER_ECHO=0 to switch it off.
+    """
+    import os as _os
+
+    if _os.environ.get("GITHUB_ACTIONS") != "true" or _os.environ.get("RUNNER_ECHO") == "0":
+        return
+    text = str(line).rstrip()
+    if text:
+        print(f"[{Path(script).stem}] {text}", flush=True)
+
+
 def run_script(script):
     """Script alag process mein chalao, output live log file mein likho."""
     LOGS_DIR.mkdir(exist_ok=True)
@@ -246,6 +260,7 @@ def run_script(script):
                 log.write(line)
                 log.flush()
                 lines.append(line)
+                echo_line(script, line)
 
                 if time.time() - last_state_write > 3 and line.strip():
                     last_state_write = time.time()
