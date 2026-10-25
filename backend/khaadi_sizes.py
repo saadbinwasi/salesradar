@@ -14,8 +14,11 @@ data-pid equals the page id belongs to this product.
 Fabrics ("3PC"/"2PC") are treated like every other product now.
 """
 
+import os
 import random
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from bs4 import BeautifulSoup
@@ -24,6 +27,7 @@ NO_BOX_CATEGORIES = set()  # kept for old imports; fabrics now show their 2PC/3P
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 SOLD_OUT_MARK = [{"size": "Sold out", "available": False}]
 OUT_OF_STOCK_TEXT = "currently out of stock"
+DEFAULT_SIZE_WORKERS = 4
 
 
 def _sizes_for_category(category, sizes):
@@ -119,37 +123,64 @@ def _pause(delay):
         time.sleep(delay)
 
 
-def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=7200, max_failures_in_row=8):
-    """Add a "sizes" key to every product. Never removes a product."""
+def attach_sizes(products, session, delay=(2.0, 3.5), max_seconds=7200,
+                 max_failures_in_row=8, workers=None):
+    """Add a "sizes" key to every product. Never removes a product.
+
+    Pages are fetched by a few workers at once (KHAADI_SIZE_WORKERS, default 4;
+    set it to 1 to go back to one page at a time). Every worker still pauses
+    between its own requests.
+    """
+    if workers is None:
+        try:
+            workers = int(os.environ.get("KHAADI_SIZE_WORKERS", DEFAULT_SIZE_WORKERS))
+        except ValueError:
+            workers = DEFAULT_SIZE_WORKERS
+    workers = max(1, workers)
+
     stats = {"checked": 0, "with_sizes": 0, "no_sizes": 0, "failed": 0, "skipped": 0, "stopped_early": False}
     started = time.time()
-    failures_in_row = 0
+    lock = threading.Lock()
+    failures = {"in_row": 0}
 
+    todo = []
     for product in products:
-        category = str(product.get("category") or "").strip().lower()
-        if not product.get("product_url") or stats["stopped_early"]:
-            stats["skipped"] += 1
-            continue
-        if time.time() - started > max_seconds:
-            stats["stopped_early"] = True
-            stats["skipped"] += 1
-            continue
-
-        page_ok, sizes = fetch_sizes(session, product["product_url"])
-        stats["checked"] += 1
-        if stats["checked"] % 50 == 0:
-            print(f"Sizes: {stats['checked']} pages checked...", flush=True)
-        if not page_ok:
-            stats["failed"] += 1
-            failures_in_row += 1
-            if failures_in_row >= max_failures_in_row:
-                stats["stopped_early"] = True
+        if product.get("product_url"):
+            todo.append(product)
         else:
-            failures_in_row = 0
-            sizes = _sizes_for_category(category, sizes)
-            product["sizes"] = sizes
-            stats["with_sizes" if sizes else "no_sizes"] += 1
+            stats["skipped"] += 1
+
+    def work(product):
+        with lock:
+            if stats["stopped_early"]:
+                stats["skipped"] += 1
+                return
+            if time.time() - started > max_seconds:
+                stats["stopped_early"] = True
+                stats["skipped"] += 1
+                return
+
+        category = str(product.get("category") or "").strip().lower()
+        page_ok, sizes = fetch_sizes(session, product["product_url"])
+
+        with lock:
+            stats["checked"] += 1
+            if stats["checked"] % 50 == 0:
+                print(f"Sizes: {stats['checked']} pages checked...", flush=True)
+            if not page_ok:
+                stats["failed"] += 1
+                failures["in_row"] += 1
+                if failures["in_row"] >= max_failures_in_row:
+                    stats["stopped_early"] = True
+            else:
+                failures["in_row"] = 0
+                sizes = _sizes_for_category(category, sizes)
+                product["sizes"] = sizes
+                stats["with_sizes" if sizes else "no_sizes"] += 1
         _pause(delay)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(work, todo))
 
     return stats
 
