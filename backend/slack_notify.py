@@ -139,6 +139,11 @@ def step_line(step):
     return line
 
 
+def alert_lines(step):
+    """Step ke alerts (jaise Khaadi sizes) Slack ki alag lines mein."""
+    return [f"      ⚠️ {note}" for note in (step.get("alerts") or []) if note]
+
+
 def start():
     link = run_link()
     text = ":rocket: *SaleRadar runner chal gaya* (GitHub Actions). Lagbhag 10 minute lagenge."
@@ -205,6 +210,7 @@ def finish():
 
     for step in run.get("steps", []):
         lines.append(step_line(step))
+        lines.extend(alert_lines(step))
         error = str(step.get("error") or "")
 
         if "region badal" in error:

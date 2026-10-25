@@ -34,6 +34,8 @@ jobs:
         env:
           DB_SYNC: "1"
           KHAADI_PROXY: ${{ steps.tor.outputs.ok == 'true' && 'socks5h://127.0.0.1:9150' || '' }}
+          # Khaadi size pages: parallel workers (old default was 4). Lower this if Slack shows a warning.
+          KHAADI_SIZE_WORKERS: "15"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python runner.py --once
