@@ -221,6 +221,48 @@ def echo_line(script, line):
         print(f"[{Path(script).stem}] {text}", flush=True)
 
 
+ALERT_FAILED_PAGES = 3
+
+
+def size_alerts(script, output):
+    """Khaadi ki Sizes: {...} line dekho. Pages fail hon ya size check ruk jaye to Slack ke liye note."""
+    if Path(script).name != "khaadi_scraper.py":
+        return []
+
+    import ast
+    import re
+
+    stats = None
+    for line in str(output).splitlines():
+        match = re.match(r"^Sizes: (\{.*\})$", line.strip())
+        if match:
+            try:
+                parsed = ast.literal_eval(match.group(1))
+            except (ValueError, SyntaxError):
+                continue
+            if isinstance(parsed, dict):
+                stats = parsed
+
+    if not stats:
+        return []
+
+    failed = stats.get("failed") or 0
+    notes = []
+
+    if stats.get("stopped_early"):
+        notes.append(
+            f"Khaadi sizes beech mein ruk gaye ({failed} pages fail), baqi products bina sizes ke hain. "
+            "KHAADI_SIZE_WORKERS kam karo (4-5)."
+        )
+    elif isinstance(failed, int) and failed >= ALERT_FAILED_PAGES:
+        notes.append(
+            f"Khaadi: {failed} product pages nahi khule, un ke sizes nahi aaye. "
+            "KHAADI_SIZE_WORKERS kam karo (4-5)."
+        )
+
+    return notes
+
+
 def run_script(script):
     """Script alag process mein chalao, output live log file mein likho."""
     LOGS_DIR.mkdir(exist_ok=True)
@@ -444,6 +486,7 @@ def step_script(step_id, label, script, outputs):
 
     lowered = output.lower()
     warnings = [m for m in LIMIT_MARKERS if m in lowered]
+    alerts = size_alerts(script, output)
 
     updated = False
     rejected = []
@@ -512,6 +555,7 @@ def step_script(step_id, label, script, outputs):
         "old_counts": old_counts,
         "products": {name: count_products(name) for name in outputs},
         "warnings": warnings,
+        "alerts": alerts,
         "error": error,
     }
 
