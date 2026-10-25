@@ -94,7 +94,7 @@ def test_fabrics_are_checked_but_only_sold_out_ones_keep_their_sizes():
         urls[1]: (200, _page(_block(out_of_stock=True))),
         urls[2]: (200, _page(_block(_item("F3", "2PC", sold_out=True)))),
     })
-    attach_sizes(products, session, delay=0)
+    attach_sizes(products, session, delay=0, workers=1)
 
     assert session.calls == urls
     assert products[0]["sizes"] == [{"size": "3PC", "available": True}]
@@ -111,7 +111,7 @@ def test_attach_keeps_failed_pages_and_stops_after_repeated_failures():
         {"category": "Other", "product_url": "https://pk.khaadi.com/b/P4.html"},
     ]
     session = _Session({ok: (200, _page(_block(_item("P1", "M"))))})
-    stats = attach_sizes(products, session, delay=0, max_failures_in_row=2)
+    stats = attach_sizes(products, session, delay=0, workers=1, max_failures_in_row=2)
 
     assert products[0]["sizes"] == [{"size": "M", "available": True}]
     assert all("sizes" not in product for product in products[1:])
