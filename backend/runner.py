@@ -38,7 +38,7 @@ INTERVAL_HOURS = SCAN_INTERVAL_HOURS
 MAX_HISTORY_RUNS = 100
 SCRIPT_TIMEOUT_SECONDS = 40 * 60
 # Scrapers that open every product page need longer than the default.
-SCRIPT_TIMEOUTS = {"sapphire_scraper.py": 60 * 60, "khaadi_scraper.py": 150 * 60}
+SCRIPT_TIMEOUTS = {"sapphire_scraper.py": 60 * 60, "khaadi_scraper.py": 90 * 60}
 PAUSE_BETWEEN_SCRAPERS_SECONDS = 20
 VALID_STEPS = {"brands", "products", "catalog"}
 
