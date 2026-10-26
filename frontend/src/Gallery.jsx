@@ -30,8 +30,11 @@ export default function ImageGallery({ product, apiBase, onClose }) {
   const gest = useRef(null);
   const lastTap = useRef({ t: 0, x: 0, y: 0 });
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
   const count = images.length;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     countRef.current = images.length;
@@ -161,7 +164,7 @@ export default function ImageGallery({ product, apiBase, onClose }) {
     setHint(false);
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
-    } catch (err) {
+    } catch {
       /* ignore */
     }
     ptrs.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
