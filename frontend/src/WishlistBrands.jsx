@@ -9,6 +9,42 @@ function money(value) {
   return "Rs. " + Math.round(value).toLocaleString("en-US");
 }
 
+const SAPPHIRE_CODES = { XS: "XSM", S: "SML", M: "MDM", L: "LRG", XL: "XLG" };
+const SAPPHIRE_MAX_ITEMS = 10;
+const SAPPHIRE_GAP_MS = 2200;
+
+function isSapphireUrl(url) {
+  return /sapphireonline\./i.test(String(url || ""));
+}
+
+function sapphirePid(url, size) {
+  const clean = String(url || "").split("?")[0].split("#")[0];
+  const file = clean.split("/").pop() || "";
+  const rtw = file.match(/^(.+)_999\.html$/i);
+  if (rtw) {
+    const code = SAPPHIRE_CODES[String(size || "").toUpperCase()];
+    return code ? `${rtw[1]}-${code}-999` : null;
+  }
+  const plain = file.replace(/\.html$/i, "");
+  return plain || null;
+}
+
+function availableSizes(product) {
+  const list = Array.isArray(product.sizes) ? product.sizes : [];
+  return list
+    .map((item) => (typeof item === "string" ? { size: item, available: true } : item))
+    .filter((item) => item && item.size && item.available !== false)
+    .map((item) => String(item.size));
+}
+
+function defaultSize(product) {
+  const avail = availableSizes(product);
+  const pref = String(product.selected_variant || "");
+  return avail.includes(pref) ? pref : avail[0] || "";
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function groupByBrand(products) {
   const map = new Map();
   products.forEach((product) => {
@@ -29,6 +65,7 @@ function groupByBrand(products) {
         total,
         save: Math.max(0, was - total),
         shopify: items.every((p) => isShopifyUrl(p.product_url)),
+        sapphire: items.every((p) => isSapphireUrl(p.product_url)),
       };
     })
     .sort((a, b) => b.save - a.save);
@@ -92,6 +129,128 @@ function CartBar({ group, apiBase }) {
   );
 }
 
+function SapphireBar({ group }) {
+  const [sizes, setSizes] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  const sizeFor = (p) => sizes[p.product_url] ?? defaultSize(p);
+  const items = group.items.slice(0, SAPPHIRE_MAX_ITEMS);
+
+  async function addAll() {
+    if (busy) return;
+    let origin = "";
+    try {
+      origin = new URL(items[0].product_url).origin;
+    } catch (error) {
+      setNote("Link theek nahi hai. Products ek ek karke kholo.");
+      return;
+    }
+    const steps = [];
+    const manual = [];
+    items.forEach((p) => {
+      const pid = sapphirePid(p.product_url, sizeFor(p));
+      if (pid) {
+        steps.push(
+          `${origin}/on/demandware.store/Sites-Sapphire-Site/default/Cart-AddProduct?pid=${encodeURIComponent(pid)}&quantity=1`
+        );
+      } else {
+        manual.push(p.title);
+      }
+    });
+    if (steps.length === 0) {
+      setNote("Is size ke liye auto add nahi ho sakta. Product kholo aur khud add karo.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    const tab = window.open("", "_blank");
+    if (!tab) {
+      setBusy(false);
+      setNote("Browser ne tab roka. Pop-ups allow karo aur dobara dabao.");
+      return;
+    }
+    try {
+      tab.document.write(
+        "<title>SaleRadar</title><body style='font-family:sans-serif;padding:24px'>Please wait... Sapphire cart mein items add ho rahe hain.</body>"
+      );
+    } catch (error) {
+      // ignore
+    }
+    let closedEarly = false;
+    for (const url of steps) {
+      if (tab.closed) {
+        closedEarly = true;
+        break;
+      }
+      tab.location.href = url;
+      await sleep(SAPPHIRE_GAP_MS);
+    }
+    if (!tab.closed) tab.location.href = `${origin}/cart`;
+    setBusy(false);
+    if (closedEarly || tab.closed) {
+      setNote("Tab beech mein band ho gaya. Sapphire cart check kar lo.");
+    } else if (manual.length > 0) {
+      setNote(`Cart khul gaya. ${manual.length} item khud add karo (size auto add nahi hua). Cart check kar lo.`);
+    } else {
+      setNote("Cart khul gaya. Ek baar check kar lo ke sab items hain.");
+    }
+  }
+
+  return (
+    <div className="wl-bar">
+      <div className="wl-totals">
+        <span className="wl-total-label">Total</span>
+        <div className="wl-total-row">
+          <strong className="wl-total">{money(group.total)}</strong>
+          {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
+        </div>
+      </div>
+      <div className="wl-sizes">
+        {items.map((p) => {
+          const avail = availableSizes(p);
+          return (
+            <label className="wl-size-row" key={p.product_url}>
+              <span className="wl-size-title">{p.title}</span>
+              {avail.length > 0 ? (
+                <select
+                  className="wl-size-select"
+                  value={sizeFor(p)}
+                  onChange={(event) =>
+                    setSizes((current) => ({ ...current, [p.product_url]: event.target.value }))
+                  }
+                >
+                  {avail.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="wl-size-na">Size site par chuno</span>
+              )}
+            </label>
+          );
+        })}
+      </div>
+      <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy}>
+        {busy ? "Adding... tab band mat karo" : `Add all to cart · ${items.length} items (beta)`}
+      </button>
+      <p className="wl-beta">
+        Beta: Sapphire ki site naye tab mein kuch seconds ke liye khulegi aur cart khud khul jayega. Pop-ups allow karo aur tab band mat karo.
+      </p>
+      {note && (
+        <p className="wl-note" role="status">
+          {note}
+        </p>
+      )}
+      <p className="wl-disclaimer">
+        Please check the price before ordering. Delivery charges are set by the brand and added at checkout.
+      </p>
+    </div>
+  );
+}
+
 export default function WishlistBrands({ products, apiBase, renderCard }) {
   const groups = groupByBrand(products);
   return (
@@ -108,7 +267,8 @@ export default function WishlistBrands({ products, apiBase, renderCard }) {
             {group.items.map((product, index) => renderCard(product, index))}
           </div>
           {group.items.length > 1 && group.shopify && <CartBar group={group} apiBase={apiBase} />}
-          {group.items.length > 1 && !group.shopify && (
+          {group.items.length > 1 && !group.shopify && group.sapphire && <SapphireBar group={group} />}
+          {group.items.length > 1 && !group.shopify && !group.sapphire && (
             <p className="wl-unavailable">
               Combine add to cart option is not available, working on it.
             </p>
