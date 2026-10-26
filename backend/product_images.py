@@ -81,24 +81,44 @@ def _clean(url):
     return url
 
 
+_DELIMS = frozenset("\"'<>(),\\ \t\r\n")
+_EXT = re.compile(r"\.(?:jpe?g|png|webp)", re.IGNORECASE)
+
+
 def page_images(page_url, text, first_image):
-    """Khaadi/Sapphire: page mein is product ki hi images (naam `BASE_<number>.jpg`)."""
+    """Khaadi/Sapphire: page mein is product ki hi images (naam `BASE_<number>.jpg`).
+
+    Seedhi text-search plus chhota scan: bari page par pichla regex bohat sust tha.
+    """
     name = urlparse(first_image or "").path.rsplit("/", 1)[-1]
     match = re.match(r"^(.+?)_\d+\.[A-Za-z]+$", name)
     if not match or not text:
         return []
-    base = match.group(1)
-    pattern = re.compile(
-        rf"[^\"'\s<>(),\\]*/{re.escape(base)}_(\d+)\.(?:jpe?g|png|webp)[^\"'\s<>(),\\]*",
-        re.IGNORECASE,
-    )
+    text = text.replace("\\/", "/")
+    size = len(text)
+    needle = re.compile(re.escape("/" + match.group(1) + "_"), re.IGNORECASE)
     found = {}
-    for hit in pattern.finditer(text.replace("\\/", "/")):
-        number = int(hit.group(1))
-        url = _absolute(hit.group(0), page_url)
-        if not url or number in found:
+    for hit in needle.finditer(text):
+        start, i = hit.start(), hit.end()
+        j = i
+        while j < size and text[j].isdigit():
+            j += 1
+        ext = _EXT.match(text, j) if j > i else None
+        if not ext:
             continue
-        found[number] = _clean(url)
+        number = int(text[i:j])
+        if number in found:
+            continue
+        end = ext.end()
+        stop = end
+        while stop < size and stop - end < 300 and text[stop] not in _DELIMS:
+            stop += 1
+        begin = start
+        while begin > 0 and start - begin < 800 and text[begin - 1] not in _DELIMS:
+            begin -= 1
+        url = _absolute(text[begin:stop], page_url)
+        if url:
+            found[number] = _clean(url)
     return [found[n] for n in sorted(found)]
 
 

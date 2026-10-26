@@ -132,3 +132,18 @@ def test_merge_strips_size_query_from_first_demandware_image():
     merged = pi._merge(KHAADI_PRODUCT["image_url"], [])
     assert "?" not in merged[0]
     assert merged[0].endswith("images/hi-res/2-26-301-a-e1_multi_1.jpg")
+
+
+def test_page_images_stays_fast_on_huge_pages():
+    import time
+
+    junk = "a" * 400000
+    html = (
+        junk
+        + ' <img src="https://pk.khaadi.com/dw/image/v2/X/images/hi-res/2-26-301-a-e1_multi_2.jpg?sw=100"> '
+        + junk
+    )
+    started = time.time()
+    images = pi.page_images(KHAADI_PRODUCT["product_url"], html, KHAADI_PRODUCT["image_url"])
+    assert time.time() - started < 2
+    assert len(images) == 1 and images[0].endswith("multi_2.jpg")
