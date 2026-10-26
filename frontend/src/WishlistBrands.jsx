@@ -11,7 +11,7 @@ function money(value) {
 
 const SAPPHIRE_CODES = { XS: "XSM", S: "SML", M: "MDM", L: "LRG", XL: "XLG" };
 const SAPPHIRE_MAX_ITEMS = 10;
-const SAPPHIRE_GAP_MS = 1200;
+const SAPPHIRE_GAP_MS = 1000;
 
 function isSapphireUrl(url) {
   return /sapphireonline\./i.test(String(url || ""));
