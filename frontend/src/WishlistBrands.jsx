@@ -76,18 +76,74 @@ function groupByBrand(products) {
     .sort((a, b) => b.save - a.save);
 }
 
+function useSizePicks(items) {
+  const [sizes, setSizes] = useState({});
+  const sizeFor = (p) => {
+    if (sizes[p.product_url] !== undefined) return sizes[p.product_url];
+    const avail = availableSizes(p);
+    return avail.length === 1 ? avail[0] : "";
+  };
+  const missing = items.filter((p) => availableSizes(p).length > 1 && !sizeFor(p)).length;
+  return { setSizes, sizeFor, missing };
+}
+
+function SizePicker({ items, sizeFor, setSizes }) {
+  const multi = items.filter((p) => availableSizes(p).length > 1);
+  if (multi.length === 0) return null;
+  const chosen = multi.filter((p) => sizeFor(p)).length;
+  return (
+    <div className="wl-sizes">
+      <div className="wl-sizes-head">
+        <strong>Choose your sizes</strong>
+        <span>
+          {chosen}/{multi.length} selected
+        </span>
+      </div>
+      {multi.map((p) => {
+        const current = sizeFor(p);
+        return (
+          <div className={`wl-size-item${current ? "" : " todo"}`} key={p.product_url}>
+            {p.image_url && <img className="wl-size-img" src={p.image_url} alt="" loading="lazy" />}
+            <div className="wl-size-body">
+              <span className="wl-size-title">{p.title}</span>
+              <div className="wl-chips" role="radiogroup" aria-label={`Size for ${p.title}`}>
+                {availableSizes(p).map((size) => (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={current === size}
+                    key={size}
+                    className={`wl-chip${current === size ? " on" : ""}`}
+                    onClick={() => setSizes((cur) => ({ ...cur, [p.product_url]: size }))}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function CartBar({ group, apiBase }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const { setSizes, sizeFor, missing } = useSizePicks(group.items);
 
   async function openCart() {
-    if (busy) return;
+    if (busy || missing > 0) return;
     setBusy(true);
     setNote("");
     const tab = window.open("", "_blank");
     try {
       const params = new URLSearchParams();
-      group.items.forEach((p) => params.append("u", p.product_url));
+      group.items.forEach((p) => {
+        params.append("u", p.product_url);
+        params.append("s", sizeFor(p));
+      });
       const res = await fetch(`${apiBase}/api/cart-link?${params.toString()}`);
       if (!res.ok) throw new Error("cart-link failed");
       const data = await res.json();
@@ -119,8 +175,9 @@ function CartBar({ group, apiBase }) {
           {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
         </div>
       </div>
-      <button type="button" className="wl-cart-btn" onClick={openCart} disabled={busy}>
-        {busy ? "Opening…" : `Combine order · all ${group.items.length} products`}
+      <SizePicker items={group.items} sizeFor={sizeFor} setSizes={setSizes} />
+      <button type="button" className="wl-cart-btn" onClick={openCart} disabled={busy || missing > 0}>
+        {busy ? "Opening…" : missing > 0 ? "Pehle size chuno" : `Combine order · all ${group.items.length} products`}
       </button>
       {note && (
         <p className="wl-note" role="status">
@@ -138,11 +195,11 @@ function SapphireBar({ group }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
-  const sizeFor = (p) => defaultSize(p);
   const items = group.items.slice(0, SAPPHIRE_MAX_ITEMS);
+  const { setSizes, sizeFor, missing } = useSizePicks(items);
 
   async function addAll() {
-    if (busy) return;
+    if (busy || missing > 0) return;
     let origin = "";
     try {
       origin = new URL(items[0].product_url).origin;
@@ -210,8 +267,9 @@ function SapphireBar({ group }) {
           {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
         </div>
       </div>
-      <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy}>
-        {busy ? "Adding... tab band mat karo" : `Combine order · all ${items.length} products`}
+      <SizePicker items={items} sizeFor={sizeFor} setSizes={setSizes} />
+      <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy || missing > 0}>
+        {busy ? "Adding... tab band mat karo" : missing > 0 ? "Pehle size chuno" : `Combine order · all ${items.length} products`}
       </button>
       {note && (
         <p className="wl-note" role="status">
@@ -229,9 +287,10 @@ function KhaadiBar({ group, apiBase }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const items = group.items.slice(0, SAPPHIRE_MAX_ITEMS);
+  const { setSizes, sizeFor, missing } = useSizePicks(items);
 
   async function addAll() {
-    if (busy) return;
+    if (busy || missing > 0) return;
     let origin = "";
     try {
       origin = new URL(items[0].product_url).origin;
@@ -259,7 +318,7 @@ function KhaadiBar({ group, apiBase }) {
       const params = new URLSearchParams();
       items.forEach((p) => {
         params.append("u", p.product_url);
-        params.append("s", defaultSize(p));
+        params.append("s", sizeFor(p));
       });
       const res = await fetch(`${apiBase}/api/khaadi-pids?${params.toString()}`);
       if (!res.ok) throw new Error("lookup failed");
@@ -324,8 +383,9 @@ function KhaadiBar({ group, apiBase }) {
           {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
         </div>
       </div>
-      <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy}>
-        {busy ? "Adding... tab band mat karo" : `Combine order · all ${items.length} products`}
+      <SizePicker items={items} sizeFor={sizeFor} setSizes={setSizes} />
+      <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy || missing > 0}>
+        {busy ? "Adding... tab band mat karo" : missing > 0 ? "Pehle size chuno" : `Combine order · all ${items.length} products`}
       </button>
       {note && (
         <p className="wl-note" role="status">
