@@ -30,3 +30,16 @@ def test_other_errors_do_not_mark_gone(monkeypatch):
     assert product_images._gone == {}
     products = [{"product_url": "https://x.com/products/ok"}]
     assert product_images.drop_gone(products) == products
+
+
+def test_fetch_text_retries_once_on_429(monkeypatch):
+    calls = []
+
+    def fake_get(*a, **k):
+        calls.append(1)
+        return FakeResponse(429) if len(calls) == 1 else FakeResponse(200, "ok")
+
+    monkeypatch.setattr(product_images.requests, "get", fake_get)
+    monkeypatch.setattr(product_images.time, "sleep", lambda s: None)
+    assert product_images.fetch_text("https://x.com/products/a.js") == "ok"
+    assert len(calls) == 2

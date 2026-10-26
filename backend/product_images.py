@@ -14,7 +14,7 @@ import requests
 
 MAX_IMAGES = 8
 OK_TTL = 6 * 3600
-FAIL_TTL = 300
+FAIL_TTL = 60
 CACHE_MAX = 2000
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -55,13 +55,22 @@ def drop_gone(products):
 
 def fetch_text(url, timeout=8):
     """Page ka text, ya None agar na khule."""
-    try:
-        response = requests.get(
-            url,
-            headers={"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
-            timeout=timeout,
-        )
-    except requests.RequestException:
+    response = None
+    for attempt in range(2):
+        try:
+            response = requests.get(
+                url,
+                headers={"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
+                timeout=timeout,
+            )
+        except requests.RequestException:
+            response = None
+        else:
+            if response.status_code != 429 and response.status_code < 500:
+                break
+        if attempt == 0:
+            time.sleep(0.6)
+    if response is None:
         return None
     if response.status_code == 404 and url.endswith(".js"):
         mark_gone(url)
