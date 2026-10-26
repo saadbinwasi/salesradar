@@ -1320,7 +1320,7 @@ def get_product_images(product_id: str):
         import product_images
 
     for product in get_live_products():
-        if str(product.get("id")) == product_id:
+        if product_id in (str(product.get("id")), str(product.get("product_url"))):
             return product_images.get_gallery(product)
 
     raise HTTPException(status_code=404, detail="Product not found")
