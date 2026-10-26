@@ -130,11 +130,10 @@ function CartBar({ group, apiBase }) {
 }
 
 function SapphireBar({ group }) {
-  const [sizes, setSizes] = useState({});
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
-  const sizeFor = (p) => sizes[p.product_url] ?? defaultSize(p);
+  const sizeFor = (p) => defaultSize(p);
   const items = group.items.slice(0, SAPPHIRE_MAX_ITEMS);
 
   async function addAll() {
@@ -206,46 +205,16 @@ function SapphireBar({ group }) {
           {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
         </div>
       </div>
-      <div className="wl-sizes">
-        {items.map((p) => {
-          const avail = availableSizes(p);
-          return (
-            <label className="wl-size-row" key={p.product_url}>
-              <span className="wl-size-title">{p.title}</span>
-              {avail.length > 0 ? (
-                <select
-                  className="wl-size-select"
-                  value={sizeFor(p)}
-                  onChange={(event) =>
-                    setSizes((current) => ({ ...current, [p.product_url]: event.target.value }))
-                  }
-                >
-                  {avail.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className="wl-size-na">Size site par chuno</span>
-              )}
-            </label>
-          );
-        })}
-      </div>
       <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy}>
-        {busy ? "Adding... tab band mat karo" : `Add all to cart · ${items.length} items (beta)`}
+        {busy ? "Adding... tab band mat karo" : `Open cart · ${items.length} items`}
       </button>
-      <p className="wl-beta">
-        Beta: Sapphire ki site naye tab mein kuch seconds ke liye khulegi aur cart khud khul jayega. Pop-ups allow karo aur tab band mat karo.
-      </p>
       {note && (
         <p className="wl-note" role="status">
           {note}
         </p>
       )}
       <p className="wl-disclaimer">
-        Please check the price before ordering. Delivery charges are set by the brand and added at checkout.
+        Sapphire ki site kuch seconds ke liye naye tab mein khulegi, tab band mat karo. Please check the price before ordering. Delivery charges are set by the brand and added at checkout.
       </p>
     </div>
   );
