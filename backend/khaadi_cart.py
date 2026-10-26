@@ -40,7 +40,8 @@ def variation_parts(product_url):
 def size_candidates(size):
     raw = str(size or "").strip()
     out = []
-    for candidate in (raw, SIZE_ALIASES.get(raw.upper()), "MULTI" if not raw else None):
+    padded = raw.zfill(3) if raw.isdigit() else None
+    for candidate in (raw, SIZE_ALIASES.get(raw.upper()), padded, "MULTI" if not raw else None):
         if candidate and candidate not in out:
             out.append(candidate)
     return out
