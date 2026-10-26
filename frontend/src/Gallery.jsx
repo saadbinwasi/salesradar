@@ -16,7 +16,7 @@ const RESET = { s: 1, x: 0, y: 0 };
 export default function ImageGallery({ product, apiBase, onClose }) {
   const [images, setImages] = useState(product.image_url ? [product.image_url] : []);
   const [index, setIndex] = useState(0);
-  const [loading, setLoading] = useState(Boolean(product.id));
+  const [loading, setLoading] = useState(Boolean(product.id || product.product_url));
   const [view, setViewState] = useState(RESET);
   const [drag, setDrag] = useState({ x: 0, y: 0 });
   const [animate, setAnimate] = useState(false);
@@ -50,9 +50,9 @@ export default function ImageGallery({ product, apiBase, onClose }) {
   }, [images]);
 
   useEffect(() => {
-    if (!product.id) return undefined;
+    if (!(product.id || product.product_url)) return undefined;
     let cancelled = false;
-    loadGallery(apiBase, product.id).then((data) => {
+    loadGallery(apiBase, product.id || product.product_url).then((data) => {
       if (cancelled) return;
       if (data && Array.isArray(data.images) && data.images.length) setImages(data.images);
       setLoading(false);
@@ -60,7 +60,7 @@ export default function ImageGallery({ product, apiBase, onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [apiBase, product.id]);
+  }, [apiBase, product.id, product.product_url]);
 
   const setView = useCallback((next, anim = false) => {
     viewRef.current = next;

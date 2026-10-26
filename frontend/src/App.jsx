@@ -365,7 +365,7 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
           onPointerEnter={() => schedulePrefetch(API_BASE, product)}
           onPointerLeave={cancelPrefetch}
           onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || !product.id) return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || !(product.id || product.product_url)) return;
             event.preventDefault();
             setGalleryOpen(true);
           }}

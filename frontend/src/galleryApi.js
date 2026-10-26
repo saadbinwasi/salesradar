@@ -40,8 +40,8 @@ export function loadGallery(apiBase, id) {
 let prefetchTimer = 0;
 export function schedulePrefetch(apiBase, product) {
   clearTimeout(prefetchTimer);
-  if (!product || !product.id) return;
-  prefetchTimer = setTimeout(() => loadGallery(apiBase, product.id), 250);
+  if (!product || !(product.id || product.product_url)) return;
+  prefetchTimer = setTimeout(() => loadGallery(apiBase, product.id || product.product_url), 250);
 }
 export function cancelPrefetch() {
   clearTimeout(prefetchTimer);
