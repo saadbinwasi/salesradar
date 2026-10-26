@@ -80,7 +80,20 @@ function CartBar({ group, apiBase }) {
           {busy ? "Opening…" : `Open cart · ${group.items.length} items`}
         </button>
       ) : (
-        <p className="wl-note">Is brand ka cart link nahi ban sakta. Har product apne card se kholo.</p>
+        <div className="wl-links">
+          <p className="wl-note">Is brand ka ek cart link nahi ban sakta. Har product brand ki site par kholo:</p>
+          {group.items.map((p, i) => (
+            <a
+              key={p.product_url}
+              className="wl-link"
+              href={p.product_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {i + 1}. {p.title} ↗
+            </a>
+          ))}
+        </div>
       )}
       {note && (
         <p className="wl-note" role="status">

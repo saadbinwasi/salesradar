@@ -35,3 +35,11 @@
   .wl-cart-btn { width: 100%; margin-left: 0; }
 }
 .wl-disclaimer { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.45; font-weight: 500; color: #c62828; }
+.wl-links { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; }
+.wl-link {
+  display: block; padding: 0 14px; line-height: 44px; border-radius: 12px;
+  border: 1px solid var(--border, #ebe7f3); background: var(--lavender-bg, #f7f5fc);
+  color: var(--purple, #30245b); font-weight: 600; font-size: 14px; text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.wl-link:hover { background: var(--purple-light, #eee9ff); }
