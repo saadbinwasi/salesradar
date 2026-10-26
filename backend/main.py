@@ -1327,14 +1327,21 @@ def get_product_images(product_id: str):
 
 
 @app.get("/api/cart-link")
-def get_cart_link(u: list[str] = Query(default=[])):
-    """Wishlist 'Open cart': ek brand ke products ka ek Shopify cart link."""
+def get_cart_link(
+    u: list[str] = Query(default=[]),
+    s: list[str] = Query(default=[]),
+):
+    """Wishlist 'Open cart': Shopify = ek cart link, Sapphire = add-to-cart links ki list."""
     from concurrent.futures import ThreadPoolExecutor
 
     try:
         from . import product_images
     except ImportError:
         import product_images
+
+    size_for = {}
+    for index, url in enumerate(u):
+        size_for.setdefault(url, s[index] if index < len(s) else "")
 
     urls = list(dict.fromkeys(u))[:20]
     if not urls:
@@ -1346,6 +1353,23 @@ def get_cart_link(u: list[str] = Query(default=[])):
         key = str(product.get("product_url"))
         if key in wanted:
             known[key] = product
+
+    if all(x in known and product_images.is_sapphire_url(x) for x in urls):
+        steps, skipped = [], []
+        for url in urls:
+            pid = product_images.sapphire_pid(url, size_for.get(url), known[url].get("sizes"))
+            if pid is None:
+                skipped.append(url)
+            else:
+                steps.append(product_images.sapphire_add_url(url, pid))
+        if not steps:
+            return {"cart_url": None, "added": 0, "skipped": skipped}
+        return {
+            "steps": steps,
+            "final_url": product_images.sapphire_cart_url(urls[0]),
+            "added": len(steps),
+            "skipped": skipped,
+        }
 
     skipped = [x for x in urls if x not in known or not product_images.is_shopify_url(x)]
     valid = [x for x in urls if x not in skipped]
