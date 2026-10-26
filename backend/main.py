@@ -1331,7 +1331,7 @@ app.include_router(khaadi_cart_router)
 
 
 @app.get("/api/cart-link")
-def get_cart_link(u: list[str] = Query(default=[])):
+def get_cart_link(u: list[str] = Query(default=[]), s: list[str] = Query(default=[])):
     """Wishlist 'Open cart': ek brand ke products ka ek Shopify cart link."""
     from concurrent.futures import ThreadPoolExecutor
 
@@ -1340,6 +1340,10 @@ def get_cart_link(u: list[str] = Query(default=[])):
     except ImportError:
         import product_images
 
+    chosen = {}
+    for index, url in enumerate(u):
+        if index < len(s) and str(s[index]).strip():
+            chosen.setdefault(url, str(s[index]).strip())
     urls = list(dict.fromkeys(u))[:20]
     if not urls:
         raise HTTPException(status_code=400, detail="No products given")
@@ -1362,7 +1366,10 @@ def get_cart_link(u: list[str] = Query(default=[])):
 
     by_origin = {}
     for url, text in zip(valid, texts):
-        variant = product_images.pick_variant(text, known[url].get("selected_variant"))
+        picked = chosen.get(url)
+        variant = product_images.pick_variant(
+            text, picked or known[url].get("selected_variant"), strict=bool(picked)
+        )
         if variant is None:
             skipped.append(url)
             continue

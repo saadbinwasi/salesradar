@@ -207,7 +207,7 @@ def get_gallery(product, fetch=None):
 
 
 
-def pick_variant(text, size=None):
+def pick_variant(text, size=None, strict=False):
     """Shopify .js text se variant id: pehle wahi size jo scraper ne chuna, warna pehla available."""
     try:
         data = json.loads(text)
@@ -221,6 +221,8 @@ def pick_variant(text, size=None):
     for v in ok:
         if want and str(v.get("option1") or "").strip().lower() == want:
             return v["id"]
+    if strict and want:
+        return None
     return ok[0]["id"]
 
 
