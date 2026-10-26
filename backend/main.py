@@ -1373,6 +1373,19 @@ def _live_ttl():
 
 
 def get_live_products(*args, **kwargs):
+    """Live products; jin ka brand page 404 hai woh chhupa diye jate hain."""
+    return _drop_gone(_get_live_products_cached(*args, **kwargs))
+
+
+def _drop_gone(products):
+    try:
+        from . import product_images
+    except ImportError:
+        import product_images
+    return product_images.drop_gone(products)
+
+
+def _get_live_products_cached(*args, **kwargs):
     """TTL cache: har request par 12k products dobara na chhane."""
     import time
 

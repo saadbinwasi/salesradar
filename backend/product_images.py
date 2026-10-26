@@ -24,6 +24,34 @@ USER_AGENT = (
 _cache = {}
 _lock = threading.Lock()
 
+GONE_TTL = 24 * 3600
+_gone = {}
+
+
+def _page_key(url):
+    url = str(url or "").split("?")[0].rstrip("/")
+    return url[:-3] if url.endswith(".js") else url
+
+
+def mark_gone(url):
+    """Brand ki site ne 404 diya: product hat chuka hai, list se chhupao."""
+    with _lock:
+        _gone[_page_key(url)] = time.time() + GONE_TTL
+
+
+def drop_gone(products):
+    """Jin products ka page 404 nikla unhein list se nikal do."""
+    if not _gone:
+        return products
+    now = time.time()
+    with _lock:
+        for key in [k for k, until in _gone.items() if until <= now]:
+            del _gone[key]
+        dead = set(_gone)
+    if not dead:
+        return products
+    return [p for p in products if _page_key(p.get("product_url")) not in dead]
+
 
 def fetch_text(url, timeout=8):
     """Page ka text, ya None agar na khule."""
@@ -35,6 +63,8 @@ def fetch_text(url, timeout=8):
         )
     except requests.RequestException:
         return None
+    if response.status_code == 404 and url.endswith(".js"):
+        mark_gone(url)
     if response.status_code != 200:
         return None
     return response.text
