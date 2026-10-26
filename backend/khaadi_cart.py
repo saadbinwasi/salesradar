@@ -60,6 +60,20 @@ def _fetch_json(url):
         return None
 
 
+def _size_info(product):
+    """(valid size values, selected size) from a Product-Variation product."""
+    for attr in product.get("variationAttributes") or []:
+        if attr.get("attributeId") == "size" or attr.get("id") == "size":
+            values = attr.get("values") or []
+            valid = {str(v.get("value") or v.get("id") or "").upper() for v in values}
+            selected = None
+            for v in values:
+                if v.get("selected"):
+                    selected = str(v.get("value") or v.get("id") or "").upper()
+            return valid, selected
+    return set(), None
+
+
 def _lookup_uncached(product_url, size):
     parts = variation_parts(product_url)
     if not parts or not is_khaadi(product_url):
@@ -78,8 +92,15 @@ def _lookup_uncached(product_url, size):
         data = _fetch_json(f"{origin}{VARIATION_PATH}?{query}")
         product = (data or {}).get("product") or {}
         pid = str(product.get("id") or "")
-        if pid.isdigit() and product.get("available") is not False:
-            return pid
+        if not pid.isdigit() or product.get("available") is False:
+            continue
+        valid, selected = _size_info(product)
+        wanted = candidate.upper()
+        if wanted not in valid:
+            continue
+        if selected is not None and selected != wanted:
+            continue
+        return pid
     return None
 
 
