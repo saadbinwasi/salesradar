@@ -8,7 +8,7 @@ import json
 import re
 import threading
 import time
-from urllib.parse import quote, urljoin, urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 
@@ -231,41 +231,3 @@ def origin_of(url):
 
 def cart_url(origin, variant_ids):
     return f"{origin}/cart/" + ",".join(f"{int(i)}:1" for i in variant_ids)
-
-
-
-SAPPHIRE_SIZE_CODES = {"XS": "XSM", "S": "SML", "M": "MDM", "L": "LRG", "XL": "XLG"}
-SAPPHIRE_SITE = "/on/demandware.store/Sites-Sapphire-Site/default/"
-
-
-def is_sapphire_url(url):
-    parts = urlparse(url or "")
-    host = parts.netloc.lower()
-    on_sapphire = host == "sapphireonline.pk" or host.endswith(".sapphireonline.pk")
-    return on_sapphire and parts.path.lower().endswith(".html")
-
-
-def sapphire_pid(url, size=None, sizes=None):
-    """Sapphire ka cart pid: size wale (_999) products ke liye size code ke saath, baqi ke liye wahi id."""
-    stem = urlparse(url).path.rsplit("/", 1)[-1][: -len(".html")]
-    if not stem.endswith("_999"):
-        return stem
-    base = stem[: -len("_999")]
-    usable = []
-    for item in sizes or []:
-        label = str(item.get("size")).strip().upper() if isinstance(item, dict) else ""
-        if isinstance(item, dict) and item.get("available") and label in SAPPHIRE_SIZE_CODES:
-            usable.append(label)
-    want = str(size or "").strip().upper()
-    choice = want if want in usable else (usable[0] if usable else None)
-    if not choice:
-        return None
-    return f"{base}-{SAPPHIRE_SIZE_CODES[choice]}-999"
-
-
-def sapphire_add_url(url, pid):
-    return origin_of(url) + SAPPHIRE_SITE + "Cart-AddProduct?pid=" + quote(pid, safe="") + "&quantity=1"
-
-
-def sapphire_cart_url(url):
-    return origin_of(url) + SAPPHIRE_SITE + "Cart-Show"
