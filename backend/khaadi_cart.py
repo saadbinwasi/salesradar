@@ -4,10 +4,9 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import List
-from urllib.error import URLError
 from urllib.parse import urlencode, urlparse
-from urllib.request import Request, urlopen
 
+import requests
 from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter()
@@ -48,11 +47,16 @@ def size_candidates(size):
 
 
 def _fetch_json(url):
-    req = Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
     try:
-        with urlopen(req, timeout=15) as response:
-            return json.loads(response.read().decode("utf-8", "replace"))
-    except (URLError, ValueError, OSError):
+        response = requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+            timeout=15,
+        )
+        if response.status_code != 200:
+            return None
+        return response.json()
+    except (requests.RequestException, ValueError):
         return None
 
 
