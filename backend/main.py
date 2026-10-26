@@ -1311,7 +1311,7 @@ def get_sale_products(
     }
 
 
-@app.get("/api/product-images/{product_id}")
+@app.get("/api/product-images/{product_id:path}")
 def get_product_images(product_id: str):
     """Card kholne par extra pictures (brand ka page live dekh kar, cache ke saath)."""
     try:
