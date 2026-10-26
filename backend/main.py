@@ -1311,6 +1311,21 @@ def get_sale_products(
     }
 
 
+@app.get("/api/product-images/{product_id}")
+def get_product_images(product_id: str):
+    """Card kholne par extra pictures (brand ka page live dekh kar, cache ke saath)."""
+    try:
+        from . import product_images
+    except ImportError:
+        import product_images
+
+    for product in get_live_products():
+        if str(product.get("id")) == product_id:
+            return product_images.get_gallery(product)
+
+    raise HTTPException(status_code=404, detail="Product not found")
+
+
 @app.get("/api/menu-tree")
 def get_menu_tree():
     """Menu: Men/Women/Kids -> categories -> types (live products se ginti)."""

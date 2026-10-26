@@ -4,6 +4,7 @@ import AdminPage from "./AdminPage.jsx";
 import MenuTree from "./MenuTree.jsx";
 import MobileNav from "./MobileNav.jsx";
 import BrandChips from "./BrandChips.jsx";
+import ImageGallery from "./Gallery";
 
 const PAGE_SIZE = 24;
 
@@ -340,11 +341,19 @@ function BrandLogo({ name, domain, size = "md", fallback = "initial", localOnly 
 }
 
 function ProductCard({ product, domain, saved, onToggleSave }) {
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const discount = getDiscount(product);
   const tags = [product.gender, product.category].filter(Boolean);
 
   return (
     <article className="product-card">
+      {galleryOpen && (
+        <ImageGallery
+          product={product}
+          apiBase={API_BASE}
+          onClose={() => setGalleryOpen(false)}
+        />
+      )}
       <div className="product-media">
         <a
           className="product-image"
@@ -352,6 +361,11 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
           target="_blank"
           rel="noreferrer"
           aria-label={`View ${product.title} on ${product.brand}`}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || !product.id) return;
+            event.preventDefault();
+            setGalleryOpen(true);
+          }}
         >
           {product.image_url ? (
             <img src={product.image_url} alt={product.title} loading="lazy" />
