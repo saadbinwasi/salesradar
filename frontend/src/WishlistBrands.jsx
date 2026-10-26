@@ -68,69 +68,18 @@ function CartBar({ group, apiBase }) {
     }
   }
 
-  function openAll() {
-    setNote("");
-    let blocked = false;
-    group.items.forEach((p) => {
-      const w = window.open(p.product_url, "_blank");
-      if (w) w.opener = null;
-      else blocked = true;
-    });
-    if (blocked) {
-      setNote("Browser ne kuch tabs roke. Pop-ups allow karo ya Copy all links use karo.");
-    }
-  }
-
-  async function copyLinks() {
-    const text = group.items.map((p) => p.product_url).join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setNote("Links copy ho gaye.");
-    } catch (error) {
-      setNote("Copy nahi ho saka. Links ek ek karke kholo.");
-    }
-  }
-
   return (
     <div className="wl-bar">
       <div className="wl-totals">
         <span className="wl-total-label">Total</span>
-        <strong className="wl-total">{money(group.total)}</strong>
-      </div>
-      {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
-      {group.shopify ? (
-        <button type="button" className="wl-cart-btn" onClick={openCart} disabled={busy}>
-          {busy ? "Opening…" : `Open cart · ${group.items.length} items`}
-        </button>
-      ) : (
-        <div className="wl-links">
-          <p className="wl-note">Is brand ka shared cart nahi ban sakta. Products brand ki site par khulenge, wahan se cart mein daalo:</p>
-          <div className="wl-rows">
-            {group.items.map((p) => (
-              <a
-                key={p.product_url}
-                className="wl-row"
-                href={p.product_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {p.image_url && <img className="wl-row-img" src={p.image_url} alt="" loading="lazy" />}
-                <span className="wl-row-title">{p.title}</span>
-                <span className="wl-row-price">{money(Number(p.price) || 0)}</span>
-                <span className="wl-row-go" aria-hidden="true">↗</span>
-              </a>
-            ))}
-          </div>
-          <div className="wl-link-actions">
-            <button type="button" className="wl-cart-btn wl-cart-btn-wide" onClick={openAll}>
-              Open all {group.items.length} products
-            </button>
-            <button type="button" className="wl-outline-btn" onClick={copyLinks}>
-              Copy all links
-            </button>
-          </div>
+        <div className="wl-total-row">
+          <strong className="wl-total">{money(group.total)}</strong>
+          {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
         </div>
-      )}
+      </div>
+      <button type="button" className="wl-cart-btn" onClick={openCart} disabled={busy}>
+        {busy ? "Opening…" : `Open cart · ${group.items.length} items`}
+      </button>
       {note && (
         <p className="wl-note" role="status">
           {note}
@@ -159,6 +108,11 @@ export default function WishlistBrands({ products, apiBase, renderCard }) {
             {group.items.map((product, index) => renderCard(product, index))}
           </div>
           {group.items.length > 1 && group.shopify && <CartBar group={group} apiBase={apiBase} />}
+          {group.items.length > 1 && !group.shopify && (
+            <p className="wl-unavailable">
+              Combine add to cart option is not available, working on it.
+            </p>
+          )}
         </section>
       ))}
     </div>
