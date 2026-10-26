@@ -158,7 +158,7 @@ export default function WishlistBrands({ products, apiBase, renderCard }) {
           <div className="product-grid">
             {group.items.map((product, index) => renderCard(product, index))}
           </div>
-          {group.items.length > 1 && <CartBar group={group} apiBase={apiBase} />}
+          {group.items.length > 1 && group.shopify && <CartBar group={group} apiBase={apiBase} />}
         </section>
       ))}
     </div>
