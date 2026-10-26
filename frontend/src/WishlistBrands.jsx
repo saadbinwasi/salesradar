@@ -88,38 +88,52 @@ function useSizePicks(items) {
 }
 
 function SizePicker({ items, sizeFor, setSizes }) {
+  if (items.length === 0) return null;
   const multi = items.filter((p) => availableSizes(p).length > 1);
-  if (multi.length === 0) return null;
   const chosen = multi.filter((p) => sizeFor(p)).length;
   return (
     <div className="wl-sizes">
       <div className="wl-sizes-head">
-        <strong>Choose your sizes</strong>
-        <span>
-          {chosen}/{multi.length} selected
-        </span>
+        <strong>{multi.length > 0 ? "Choose your sizes" : "Your sizes"}</strong>
+        {multi.length > 0 && (
+          <span>
+            {chosen}/{multi.length} selected
+          </span>
+        )}
       </div>
-      {multi.map((p) => {
+      {items.map((p) => {
+        const avail = availableSizes(p);
         const current = sizeFor(p);
+        const needsPick = avail.length > 1;
         return (
-          <div className={`wl-size-item${current ? "" : " todo"}`} key={p.product_url}>
+          <div className={`wl-size-item${needsPick && !current ? " todo" : ""}`} key={p.product_url}>
             {p.image_url && <img className="wl-size-img" src={p.image_url} alt="" loading="lazy" />}
             <div className="wl-size-body">
               <span className="wl-size-title">{p.title}</span>
-              <div className="wl-chips" role="radiogroup" aria-label={`Size for ${p.title}`}>
-                {availableSizes(p).map((size) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={current === size}
-                    key={size}
-                    className={`wl-chip${current === size ? " on" : ""}`}
-                    onClick={() => setSizes((cur) => ({ ...cur, [p.product_url]: size }))}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
+              {needsPick ? (
+                <div className="wl-chips" role="radiogroup" aria-label={`Size for ${p.title}`}>
+                  {avail.map((size) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={current === size}
+                      key={size}
+                      className={`wl-chip${current === size ? " on" : ""}`}
+                      onClick={() => setSizes((cur) => ({ ...cur, [p.product_url]: size }))}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="wl-chips">
+                  {avail.length === 1 ? (
+                    <span className="wl-chip on static">{avail[0]}</span>
+                  ) : (
+                    <span className="wl-size-note">Size nahi hai</span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         );
