@@ -204,3 +204,30 @@ def get_gallery(product, fetch=None):
             _cache.pop(next(iter(_cache)))
         _cache[key] = (now + (OK_TTL if extra else FAIL_TTL), result)
     return result
+
+
+
+def pick_variant(text, size=None):
+    """Shopify .js text se variant id: pehle wahi size jo scraper ne chuna, warna pehla available."""
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    variants = data.get("variants") if isinstance(data, dict) else None
+    ok = [v for v in (variants or []) if isinstance(v, dict) and v.get("available") and v.get("id")]
+    if not ok:
+        return None
+    want = str(size or "").strip().lower()
+    for v in ok:
+        if want and str(v.get("option1") or "").strip().lower() == want:
+            return v["id"]
+    return ok[0]["id"]
+
+
+def origin_of(url):
+    parts = urlparse(url or "")
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def cart_url(origin, variant_ids):
+    return f"{origin}/cart/" + ",".join(f"{int(i)}:1" for i in variant_ids)

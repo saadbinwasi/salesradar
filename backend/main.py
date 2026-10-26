@@ -1326,6 +1326,57 @@ def get_product_images(product_id: str):
     raise HTTPException(status_code=404, detail="Product not found")
 
 
+@app.get("/api/cart-link")
+def get_cart_link(u: list[str] = Query(default=[])):
+    """Wishlist 'Open cart': ek brand ke products ka ek Shopify cart link."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    try:
+        from . import product_images
+    except ImportError:
+        import product_images
+
+    urls = list(dict.fromkeys(u))[:20]
+    if not urls:
+        raise HTTPException(status_code=400, detail="No products given")
+
+    wanted = set(urls)
+    known = {}
+    for product in get_live_products():
+        key = str(product.get("product_url"))
+        if key in wanted:
+            known[key] = product
+
+    skipped = [x for x in urls if x not in known or not product_images.is_shopify_url(x)]
+    valid = [x for x in urls if x not in skipped]
+
+    def fetch(url):
+        return product_images.fetch_text(product_images.shopify_js_url(url))
+
+    with ThreadPoolExecutor(3) as pool:
+        texts = list(pool.map(fetch, valid))
+
+    by_origin = {}
+    for url, text in zip(valid, texts):
+        variant = product_images.pick_variant(text, known[url].get("selected_variant"))
+        if variant is None:
+            skipped.append(url)
+            continue
+        by_origin.setdefault(product_images.origin_of(url), []).append(variant)
+
+    if len(by_origin) > 1:
+        raise HTTPException(status_code=400, detail="Products must be from one brand")
+    if not by_origin:
+        return {"cart_url": None, "added": 0, "skipped": skipped}
+
+    origin, ids = next(iter(by_origin.items()))
+    return {
+        "cart_url": product_images.cart_url(origin, ids),
+        "added": len(ids),
+        "skipped": skipped,
+    }
+
+
 @app.get("/api/menu-tree")
 def get_menu_tree():
     """Menu: Men/Women/Kids -> categories -> types (live products se ginti)."""

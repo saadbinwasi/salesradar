@@ -1,0 +1,36 @@
+.product-grid.wishlist-empty-grid { display: none; }
+
+.wl-brands { display: flex; flex-direction: column; gap: 28px; margin-top: 20px; }
+.wl-section {
+  background: var(--white, #ffffff);
+  border: 1px solid var(--border, #ebe7f3);
+  border-radius: 20px;
+  padding: 18px;
+}
+.wl-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+.wl-head h2 { margin: 0; font-size: 20px; color: var(--text, #292440); font-family: "Manrope", sans-serif; }
+.wl-count { font-size: 14px; color: var(--muted, #777389); }
+.wl-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px;
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border, #ebe7f3);
+}
+.wl-totals { display: flex; flex-direction: column; }
+.wl-total-label { font-size: 12px; color: var(--muted, #777389); }
+.wl-total { font-size: 20px; color: var(--text, #292440); }
+.wl-save {
+  background: var(--purple-light, #eee9ff); color: var(--purple, #30245b);
+  font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+}
+.wl-cart-btn {
+  margin-left: auto; min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px;
+  background: var(--purple, #30245b); color: #ffffff; cursor: pointer;
+  font: 600 15px "DM Sans", sans-serif;
+}
+.wl-cart-btn:hover { background: var(--purple-dark, #241943); }
+.wl-cart-btn:disabled { opacity: 0.6; cursor: wait; }
+.wl-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted, #777389); }
+
+@media (max-width: 640px) {
+  .wl-section { padding: 14px; border-radius: 16px; }
+  .wl-cart-btn { width: 100%; margin-left: 0; }
+}

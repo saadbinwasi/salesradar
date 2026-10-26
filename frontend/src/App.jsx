@@ -6,6 +6,8 @@ import MobileNav from "./MobileNav.jsx";
 import BrandChips from "./BrandChips.jsx";
 import ImageGallery from "./Gallery";
 import { cancelPrefetch, schedulePrefetch } from "./galleryApi";
+import WishlistBrands from "./WishlistBrands";
+import "./WishlistBrands.css";
 
 const PAGE_SIZE = 24;
 
@@ -2100,8 +2102,23 @@ export default function App() {
               </div>
             ) : (
               <>
-                <div className="product-grid">
-                  {displayedProducts.map((product, index) => (
+                {wishlistOnly && (
+                  <WishlistBrands
+                    products={displayedProducts}
+                    apiBase={API_BASE}
+                    renderCard={(product, index) => (
+                      <ProductCard
+                        key={`${product.brand}-${product.id ?? index}`}
+                        product={product}
+                        domain={brandDomains[String(product.brand || "").toLowerCase()]}
+                        saved={wishlist.includes(productKey(product))}
+                        onToggleSave={() => toggleWishlist(productKey(product))}
+                      />
+                    )}
+                  />
+                )}
+                <div className={wishlistOnly ? "product-grid wishlist-empty-grid" : "product-grid"}>
+                  {(wishlistOnly ? [] : displayedProducts).map((product, index) => (
                     <ProductCard
                       key={`${product.brand}-${product.id ?? index}`}
                       product={product}
