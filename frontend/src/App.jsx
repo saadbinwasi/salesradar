@@ -5,6 +5,7 @@ import MenuTree from "./MenuTree.jsx";
 import MobileNav from "./MobileNav.jsx";
 import BrandChips from "./BrandChips.jsx";
 import ImageGallery from "./Gallery";
+import { cancelPrefetch, schedulePrefetch } from "./galleryApi";
 
 const PAGE_SIZE = 24;
 
@@ -361,6 +362,8 @@ function ProductCard({ product, domain, saved, onToggleSave }) {
           target="_blank"
           rel="noreferrer"
           aria-label={`View ${product.title} on ${product.brand}`}
+          onPointerEnter={() => schedulePrefetch(API_BASE, product)}
+          onPointerLeave={cancelPrefetch}
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || !product.id) return;
             event.preventDefault();

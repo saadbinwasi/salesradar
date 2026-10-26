@@ -74,6 +74,13 @@ def shopify_images(text):
     return out
 
 
+def _clean(url):
+    """Demandware (Khaadi/Sapphire): size wali query hata do, taake asli badi picture mile."""
+    if url and "/dw/image/" in url:
+        return url.split("?")[0]
+    return url
+
+
 def page_images(page_url, text, first_image):
     """Khaadi/Sapphire: page mein is product ki hi images (naam `BASE_<number>.jpg`)."""
     name = urlparse(first_image or "").path.rsplit("/", 1)[-1]
@@ -91,9 +98,7 @@ def page_images(page_url, text, first_image):
         url = _absolute(hit.group(0), page_url)
         if not url or number in found:
             continue
-        if "/dw/image/" in url:
-            url = url.split("?")[0] + "?sw=800&sh=1200"
-        found[number] = url
+        found[number] = _clean(url)
     return [found[n] for n in sorted(found)]
 
 
@@ -103,7 +108,7 @@ def _key(url):
 
 def _merge(first, extra):
     out, seen = [], set()
-    for url in ([first] if first else []) + list(extra):
+    for url in [_clean(u) for u in ([first] if first else []) + list(extra)]:
         key = _key(url)
         if key in seen:
             continue

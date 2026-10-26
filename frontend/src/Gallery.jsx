@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./Gallery.css";
+import { loadGallery, sized } from "./galleryApi";
 
 /* Full-screen photo viewer: swipe, pinch / double-tap zoom, drag when zoomed,
-   swipe down (or x / Esc) to close. Pehli picture foran dikhti hai, baqi
-   /api/product-images/{id} se aati hain. Na aayen to wahi ek picture rehti hai. */
+   swipe down (or x / Esc) to close. Pictures /api/product-images/{id} se aati
+   hain; na aayen to card ki apni picture rehti hai. */
 
 const MAX_SCALE = 5;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -20,6 +21,8 @@ export default function ImageGallery({ product, apiBase, onClose }) {
   const [drag, setDrag] = useState({ x: 0, y: 0 });
   const [animate, setAnimate] = useState(false);
   const [hint, setHint] = useState(true);
+  const [hi, setHi] = useState(() => new Set());
+  const [raw, setRaw] = useState(() => new Set());
 
   const stageRef = useRef(null);
   const closeRef = useRef(null);
@@ -32,6 +35,12 @@ export default function ImageGallery({ product, apiBase, onClose }) {
   const onCloseRef = useRef(onClose);
   const count = images.length;
 
+  const baseW = useMemo(() => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    return clamp(Math.round(window.innerHeight * 0.85 * dpr), 800, 2000);
+  }, []);
+  const hiW = Math.min(3000, baseW * 2);
+
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
@@ -43,17 +52,11 @@ export default function ImageGallery({ product, apiBase, onClose }) {
   useEffect(() => {
     if (!product.id) return undefined;
     let cancelled = false;
-    fetch(`${apiBase}/api/product-images/${encodeURIComponent(product.id)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data && Array.isArray(data.images) && data.images.length) {
-          setImages(data.images);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    loadGallery(apiBase, product.id).then((data) => {
+      if (cancelled) return;
+      if (data && Array.isArray(data.images) && data.images.length) setImages(data.images);
+      setLoading(false);
+    });
     return () => {
       cancelled = true;
     };
@@ -158,6 +161,25 @@ export default function ImageGallery({ product, apiBase, onClose }) {
     const timer = setTimeout(() => setHint(false), 3800);
     return () => clearTimeout(timer);
   }, []);
+
+  const safeIndex = Math.min(index, Math.max(count - 1, 0));
+  const current = images[safeIndex];
+  const needHi = view.s > 1.3;
+
+  /* zoom par bari (HD) picture pehle chupke se load, phir swap: flicker nahi */
+  useEffect(() => {
+    if (!needHi || !current || hi.has(current) || raw.has(current)) return undefined;
+    let alive = true;
+    const probe = new Image();
+    probe.referrerPolicy = "no-referrer";
+    probe.onload = () => {
+      if (alive) setHi((prev) => new Set(prev).add(current));
+    };
+    probe.src = sized(current, hiW);
+    return () => {
+      alive = false;
+    };
+  }, [needHi, current, hi, raw, hiW]);
 
   const onPointerDown = (event) => {
     if (event.target.closest(".gallery-nav")) return;
@@ -286,15 +308,24 @@ export default function ImageGallery({ product, apiBase, onClose }) {
     }
   };
 
-  const dropImage = (src) => {
-    setImages((list) => list.filter((url) => url !== src));
+  /* sized URL na chale to pehle asli URL try karo, phir hi picture hatao */
+  const imageFailed = (url) => {
+    if (!raw.has(url)) {
+      setRaw((prev) => new Set(prev).add(url));
+      return;
+    }
+    setImages((list) => list.filter((u) => u !== url));
     indexRef.current = 0;
     setIndex(0);
     setView(RESET);
   };
 
-  const safeIndex = Math.min(index, Math.max(count - 1, 0));
-  const current = images[safeIndex];
+  const slideSrc = (url, i) => {
+    if (raw.has(url)) return url;
+    if (i === safeIndex && hi.has(url)) return sized(url, hiW);
+    return sized(url, baseW);
+  };
+
   const veil = 1 - Math.min(Math.abs(drag.y) / 420, 0.65);
   const zoomed = view.s > 1.02;
 
@@ -331,22 +362,28 @@ export default function ImageGallery({ product, apiBase, onClose }) {
           }}
         >
           {images.map((url, i) => (
-            <div className="gallery-slide" key={url}>
-              <img
-                src={url}
-                alt={i === safeIndex ? product.title : ""}
-                draggable={false}
-                referrerPolicy="no-referrer"
-                onError={() => dropImage(url)}
-                style={
-                  i === safeIndex
-                    ? {
-                        transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.s})`,
-                        transition: animate ? "transform .22s cubic-bezier(.2,.8,.2,1)" : "none",
-                      }
-                    : undefined
-                }
-              />
+            <div
+              className="gallery-slide"
+              key={url}
+              style={i === 0 && product.image_url ? { backgroundImage: `url("${product.image_url}")` } : undefined}
+            >
+              {Math.abs(i - safeIndex) <= 1 && (
+                <img
+                  src={slideSrc(url, i)}
+                  alt={i === safeIndex ? product.title : ""}
+                  draggable={false}
+                  referrerPolicy="no-referrer"
+                  onError={() => imageFailed(url)}
+                  style={
+                    i === safeIndex
+                      ? {
+                          transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.s})`,
+                          transition: animate ? "transform .22s cubic-bezier(.2,.8,.2,1)" : "none",
+                        }
+                      : undefined
+                  }
+                />
+              )}
             </div>
           ))}
           {!current && <div className="gallery-slide"><span>No image available</span></div>}
@@ -372,7 +409,7 @@ export default function ImageGallery({ product, apiBase, onClose }) {
                 onClick={() => go(i)}
                 aria-label={`Photo ${i + 1}`}
               >
-                <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                <img src={raw.has(url) ? url : sized(url, 160)} alt="" loading="lazy" referrerPolicy="no-referrer" />
               </button>
             ))}
           </div>

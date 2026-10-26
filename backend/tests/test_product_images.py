@@ -59,7 +59,7 @@ def test_page_images_only_this_product_in_order_and_resized():
         "2-26-301-a-e1_multi_2.jpg",
         "2-26-301-a-e1_multi_3.jpg",
     ]
-    assert all(u.endswith("?sw=800&sh=1200") for u in images)
+    assert all("?" not in u for u in images)
     assert not any("9-99-999" in u for u in images)
 
 
@@ -126,3 +126,9 @@ def test_endpoint(monkeypatch):
     assert ok.status_code == 200
     assert ok.json()["images"] == ["https://cdn.example/a_1.jpg", "https://cdn.example/a_2.jpg"]
     assert client.get("/api/product-images/nope").status_code == 404
+
+
+def test_merge_strips_size_query_from_first_demandware_image():
+    merged = pi._merge(KHAADI_PRODUCT["image_url"], [])
+    assert "?" not in merged[0]
+    assert merged[0].endswith("images/hi-res/2-26-301-a-e1_multi_1.jpg")
