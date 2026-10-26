@@ -45,6 +45,10 @@ function defaultSize(product) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function isKhaadiUrl(url) {
+  return /khaadi\.com/i.test(String(url || ""));
+}
+
 function groupByBrand(products) {
   const map = new Map();
   products.forEach((product) => {
@@ -66,6 +70,7 @@ function groupByBrand(products) {
         save: Math.max(0, was - total),
         shopify: items.every((p) => isShopifyUrl(p.product_url)),
         sapphire: items.every((p) => isSapphireUrl(p.product_url)),
+        khaadi: items.every((p) => isKhaadiUrl(p.product_url)),
       };
     })
     .sort((a, b) => b.save - a.save);
@@ -220,6 +225,120 @@ function SapphireBar({ group }) {
   );
 }
 
+function KhaadiBar({ group, apiBase }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const items = group.items.slice(0, SAPPHIRE_MAX_ITEMS);
+
+  async function addAll() {
+    if (busy) return;
+    let origin = "";
+    try {
+      origin = new URL(items[0].product_url).origin;
+    } catch (error) {
+      setNote("Link theek nahi hai. Products ek ek karke kholo.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    const tab = window.open("", "saleradar_khaadi");
+    if (!tab) {
+      setBusy(false);
+      setNote("Browser ne tab roka. Pop-ups allow karo aur dobara dabao.");
+      return;
+    }
+    try {
+      tab.document.write(
+        "<title>SaleRadar</title><body style='font-family:sans-serif;padding:24px'>Please wait... Khaadi cart mein items add ho rahe hain.</body>"
+      );
+    } catch (error) {
+      // ignore
+    }
+    let found = [];
+    try {
+      const params = new URLSearchParams();
+      items.forEach((p) => {
+        params.append("u", p.product_url);
+        params.append("s", defaultSize(p));
+      });
+      const res = await fetch(`${apiBase}/api/khaadi-pids?${params.toString()}`);
+      if (!res.ok) throw new Error("lookup failed");
+      const data = await res.json();
+      found = (data.items || []).filter((item) => item && item.pid);
+    } catch (error) {
+      if (!tab.closed) tab.close();
+      setBusy(false);
+      setNote("Khaadi se size ki details nahi mil saki. Dobara koshish karo.");
+      return;
+    }
+    if (found.length === 0) {
+      if (!tab.closed) tab.close();
+      setBusy(false);
+      setNote("Sab items sold out hain ya size available nahi, cart nahi ban saka.");
+      return;
+    }
+    const skipped = items.length - found.length;
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = `${origin}/on/demandware.store/Sites-Khaadi_PK-Site/en_PK/Cart-AddProduct`;
+    form.target = "saleradar_khaadi";
+    form.style.display = "none";
+    const fields = {};
+    [["pid", ""], ["quantity", "1"], ["options", "[]"]].forEach(([name, value]) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.value = value;
+      form.appendChild(input);
+      fields[name] = input;
+    });
+    document.body.appendChild(form);
+    let closedEarly = false;
+    for (const item of found) {
+      if (tab.closed) {
+        closedEarly = true;
+        break;
+      }
+      fields.pid.value = item.pid;
+      form.submit();
+      await sleep(SAPPHIRE_GAP_MS);
+    }
+    form.remove();
+    if (!tab.closed) tab.location.href = `${origin}/cart`;
+    setBusy(false);
+    if (closedEarly || tab.closed) {
+      setNote("Tab beech mein band ho gaya. Khaadi cart check kar lo.");
+    } else if (skipped > 0) {
+      setNote(`Cart khul gaya. ${skipped} item sold out ya size available nahi tha. Cart check kar lo.`);
+    } else {
+      setNote("Cart khul gaya. Ek baar check kar lo ke sab items hain.");
+    }
+  }
+
+  return (
+    <div className="wl-bar">
+      <div className="wl-totals">
+        <span className="wl-total-label">Total</span>
+        <div className="wl-total-row">
+          <strong className="wl-total">{money(group.total)}</strong>
+          {group.save > 0 && <span className="wl-save">You save {money(group.save)}</span>}
+        </div>
+      </div>
+      <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy}>
+        {busy ? "Adding... tab band mat karo" : `Combine order · all ${items.length} products`}
+      </button>
+      {note && (
+        <p className="wl-note" role="status">
+          {note}
+        </p>
+      )}
+      <p className="wl-disclaimer">
+        Please check the price before ordering. Delivery charges are set by the brand and added at checkout.
+      </p>
+    </div>
+  );
+}
+
 export default function WishlistBrands({ products, apiBase, renderCard }) {
   const groups = groupByBrand(products);
   return (
@@ -237,7 +356,10 @@ export default function WishlistBrands({ products, apiBase, renderCard }) {
           </div>
           {group.items.length > 1 && group.shopify && <CartBar group={group} apiBase={apiBase} />}
           {group.items.length > 1 && !group.shopify && group.sapphire && <SapphireBar group={group} />}
-          {group.items.length > 1 && !group.shopify && !group.sapphire && (
+          {group.items.length > 1 && !group.shopify && !group.sapphire && group.khaadi && (
+            <KhaadiBar group={group} apiBase={apiBase} />
+          )}
+          {group.items.length > 1 && !group.shopify && !group.sapphire && !group.khaadi && (
             <p className="wl-unavailable">
               Combine add to cart option is not available, working on it.
             </p>

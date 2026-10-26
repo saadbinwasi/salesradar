@@ -1326,6 +1326,10 @@ def get_product_images(product_id: str):
     raise HTTPException(status_code=404, detail="Product not found")
 
 
+from khaadi_cart import router as khaadi_cart_router
+app.include_router(khaadi_cart_router)
+
+
 @app.get("/api/cart-link")
 def get_cart_link(u: list[str] = Query(default=[])):
     """Wishlist 'Open cart': ek brand ke products ka ek Shopify cart link."""
