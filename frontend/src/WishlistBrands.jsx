@@ -115,7 +115,7 @@ function CartBar({ group, apiBase }) {
         </div>
       </div>
       <button type="button" className="wl-cart-btn" onClick={openCart} disabled={busy}>
-        {busy ? "Opening…" : `Open cart · ${group.items.length} items`}
+        {busy ? "Opening…" : `Combine order · all ${group.items.length} products`}
       </button>
       {note && (
         <p className="wl-note" role="status">
