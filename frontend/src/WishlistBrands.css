@@ -34,3 +34,4 @@
   .wl-section { padding: 14px; border-radius: 16px; }
   .wl-cart-btn { width: 100%; margin-left: 0; }
 }
+.wl-disclaimer { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted, #777389); }

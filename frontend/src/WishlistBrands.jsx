@@ -87,6 +87,9 @@ function CartBar({ group, apiBase }) {
           {note}
         </p>
       )}
+      <p className="wl-disclaimer">
+        Please check the price before ordering. Delivery charges are set by the brand and added at checkout.
+      </p>
     </div>
   );
 }
