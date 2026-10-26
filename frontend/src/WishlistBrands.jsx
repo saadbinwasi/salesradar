@@ -206,7 +206,7 @@ function SapphireBar({ group }) {
         </div>
       </div>
       <button type="button" className="wl-cart-btn" onClick={addAll} disabled={busy}>
-        {busy ? "Adding... tab band mat karo" : `Open cart · ${items.length} items`}
+        {busy ? "Adding... tab band mat karo" : `Combine order · all ${items.length} products`}
       </button>
       {note && (
         <p className="wl-note" role="status">
@@ -214,7 +214,7 @@ function SapphireBar({ group }) {
         </p>
       )}
       <p className="wl-disclaimer">
-        Sapphire ki site kuch seconds ke liye naye tab mein khulegi, tab band mat karo. Please check the price before ordering. Delivery charges are set by the brand and added at checkout.
+        Please check the price before ordering. Delivery charges are set by the brand and added at checkout.
       </p>
     </div>
   );
