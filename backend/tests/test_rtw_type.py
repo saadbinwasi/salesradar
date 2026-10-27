@@ -26,7 +26,7 @@ def test_other_types():
     assert rtw_type_of(p("Cotton Viscose Printed Co-Oed Set", "Gul Ahmed")) == "Co-ords & Sets"
     assert rtw_type_of(p("Cambric Kurta", "Khaadi")) == "Kurtas"
     assert rtw_type_of(p("Yarn Dyed Tunic", "Gul Ahmed")) == "Shirts & Tops"
-    assert rtw_type_of(p("PRINTED KAFTAN (E8238/102/412)", "ETHNC")) == "Dresses & Frocks"
+    assert rtw_type_of(p("PRINTED KAFTAN (E8238/102/412)", "ETHNC")) == "Kaftans"
     assert rtw_type_of(p("Studio Collection Jump Suit", "Gul Ahmed")) == "Dresses & Frocks"
     assert rtw_type_of(p("Boho Bandhani Saree", "Generation")) == "Sarees"
 

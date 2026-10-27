@@ -236,7 +236,7 @@ import re as _re
 
 RTW_TYPES = [
     "2 Piece Suits", "3 Piece Suits", "4 Piece Suits", "Suits", "Shirts & Tops", "Kurtas",
-    "Co-ords & Sets", "Dresses & Frocks", "Sarees", "Other",
+    "Co-ords & Sets", "Dresses & Frocks", "Kaftans", "Sarees", "Other",
 ]
 
 _RTW_JUMPSUIT = _re.compile(r"jump\s*suit|jumpsuit")
@@ -250,6 +250,7 @@ _RTW_KURTA = _re.compile(r"\b(kurta|kurtas|kurti|kurtis)\b")
 _RTW_SHIRT = _re.compile(r"\b(shirt|shirts|top|tops|blouse|tee|tunic|kameez)\b")
 _RTW_DRESS = _re.compile(r"\b(dress|dresses|frock|frocks|gown|maxi|kaftan|anarkali|pishwas|angrakha|jumpsuit)\b")
 _RTW_SAREE = _re.compile(r"\b(saree|sari)\b")
+_RTW_KAFTAN = _re.compile(r"\bkaftans?\b")
 
 
 def rtw_type_of(product):
@@ -281,6 +282,8 @@ def rtw_type_of(product):
         return "Kurtas"
     if _RTW_SHIRT.search(title):
         return "Shirts & Tops"
+    if _RTW_KAFTAN.search(title):
+        return "Kaftans"
     if _RTW_DRESS.search(title):
         return "Dresses & Frocks"
     if _RTW_SAREE.search(title):

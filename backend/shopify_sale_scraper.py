@@ -711,6 +711,14 @@ def classify(title, product_type="", tags="", brand=""):
     text = f"{title} {product_type}"
     if re.search(r"\bhijabs?\b", text, re.I):
         return "Modest Wear"
+    if result == "Dresses" and re.search(r"\b(pants?|trousers?|jeans|chinos)\b", str(title), re.I):
+        return "Trousers"
+    if (
+        result == "Ready To Wear"
+        and re.search(r"\b(frocks?|pishwas|anarkali|jump ?suit|jumpsuit)\b", str(title), re.I)
+        and not re.search(r"co[- ]?ords?|\bsets?\b|kaftan", str(title), re.I)
+    ):
+        return "Dresses"
     if str(brand or "").strip().lower() == "sowears":
         low = text.casefold()
         if result in ("Accessories", "Fragrances") and re.search(r"\bdress(es)?\b", low):
