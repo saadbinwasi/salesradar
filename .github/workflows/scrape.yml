@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: "17 */12 * * *"
   workflow_dispatch:
+    inputs:
+      scraper:
+        description: "Sirf yeh scraper chalao (khali = sab). Label ka hissa, jaise Gul Ahmed"
+        required: false
+        default: ""
+      only:
+        description: "Steps (khali = sab): brands,products,catalog"
+        required: false
+        default: ""
 
 concurrency:
   group: scrape
@@ -33,12 +42,14 @@ jobs:
         working-directory: backend
         env:
           DB_SYNC: "1"
+          RUN_ONLY: ${{ inputs.only }}
+          RUN_SCRAPER: ${{ inputs.scraper }}
           KHAADI_PROXY: ${{ steps.tor.outputs.ok == 'true' && 'socks5h://127.0.0.1:9150' || '' }}
           # Khaadi size pages: parallel workers (old default was 4). Lower this if Slack shows a warning.
           KHAADI_SIZE_WORKERS: "15"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: python runner.py --once
+        run: python runner.py --once --only "$RUN_ONLY" --scraper "$RUN_SCRAPER"
       - name: Slack - natija
         if: always()
         working-directory: backend
