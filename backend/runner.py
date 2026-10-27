@@ -88,6 +88,7 @@ PRODUCT_SCRAPERS = [
             "generation_products.json",
             "limelight_products.json",
             "junaidjamshed_products.json",
+            "sowears_products.json",
         ],
     },
     # NOTE: Lulusar ke feed mein abhi compare_at_price nahi, isliye 0 products

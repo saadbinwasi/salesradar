@@ -103,7 +103,7 @@ def build_menu_tree(products, normalize_gender, normalize_category, rule_groups,
             if not hits:
                 continue
             node = {"name": label, "count": len(hits)}
-            if label.lower() in (RTW, "bags"):
+            if label.lower() in (RTW, "bags") or (label.lower() == "modest wear" and gender_id != "kids"):
                 types = Counter(rtw_type_of(record[0]) for record in hits)
                 node["children"] = [
                     {"name": name, "count": count}

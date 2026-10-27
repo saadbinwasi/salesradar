@@ -500,7 +500,19 @@ def bag_type_of(product):
 _rtw_type_of_before_bags = rtw_type_of
 
 
+def modest_type_of(product):
+    text = f"{product.get('title') or ''} {product.get('product_type') or ''}".lower()
+    if _re.search(r"\bhijabs?\b", text):
+        return "Hijab"
+    if _re.search(r"\b(abaya|abayas|burqa|jilbab)\b", text):
+        return "Abaya"
+    return "Other"
+
+
 def rtw_type_of(product):
-    if _clean(product.get("category")) == "bags":
+    category = _clean(product.get("category"))
+    if category == "bags":
         return bag_type_of(product)
+    if category == "modest wear":
+        return modest_type_of(product)
     return _rtw_type_of_before_bags(product)

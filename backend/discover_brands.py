@@ -239,6 +239,10 @@ BRANDS = [
         "homepage": "https://www.junaidjamshed.com",
     },
     {
+        "brand_name": "Sowears",
+        "homepage": "https://sowears.net",
+    },
+    {
         "brand_name": "Generation",
         "homepage": "https://generation.com.pk",
     },

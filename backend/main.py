@@ -442,6 +442,7 @@ def get_all_products():
         BASE_DIR / "lama_products.json",
         BASE_DIR / "maryum_maria_products.json",
         BASE_DIR / "gulahmed_products.json",
+        BASE_DIR / "sowears_products.json",
         BASE_DIR / "generation_products.json",
         BASE_DIR / "limelight_products.json",
         BASE_DIR / "junaidjamshed_products.json",
@@ -697,6 +698,7 @@ def product_matches_category(product, requested_category):
 
 KNOWN_BRANDS = {
     "gulahmedshop.com": "Gul Ahmed",
+    "sowears.net": "Sowears",
     "sapphireonline.pk": "Sapphire",
     "khaadi.com": "Khaadi",
     "outfitters.com.pk": "Outfitters",

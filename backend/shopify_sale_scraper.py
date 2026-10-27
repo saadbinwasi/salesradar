@@ -49,6 +49,11 @@ BRANDS = {
         "collections": ["sale", "sale-men", "sale-women", "sale-boys-girls"],
         "output_file": "junaidjamshed_products.json",
     },
+    "Sowears": {
+        "base_url": "https://sowears.net",
+        "collections": ["11-11-sale-on-all-items", "birthday-sale", "clearance-sale"],
+        "output_file": "sowears_products.json",
+    },
 }
 
 session = requests.Session()
@@ -689,6 +694,36 @@ def main():
     print(f"\nSuccessful brands: {ok}")
     print(f"Failed brands: {failed}")
     return 0 if ok else 1
+
+
+# ==========================================
+# CATEGORY OVERRIDES (galat nateeje theek karne ke liye)
+# ==========================================
+_classify_before_overrides = classify
+
+_PERFUME_WORDS = re.compile(
+    r"perfume|fragrance|attar|cologne|deodorant|body mist|room mist|hair mist", re.I
+)
+
+
+def classify(title, product_type="", tags="", brand=""):
+    result = _classify_before_overrides(title, product_type, tags, brand)
+    text = f"{title} {product_type}"
+    if re.search(r"\bhijabs?\b", text, re.I):
+        return "Modest Wear"
+    if str(brand or "").strip().lower() == "sowears":
+        low = text.casefold()
+        if result in ("Accessories", "Fragrances") and re.search(r"\bdress(es)?\b", low):
+            return "Dresses"
+        if result == "Fragrances" and not _PERFUME_WORDS.search(low):
+            return "Accessories"
+        if (
+            result == "Ready To Wear"
+            and re.search(r"\bskirts?\b", low)
+            and not re.search(r"co[- ]?ords?|\bsets?\b", str(title).casefold())
+        ):
+            return "Skirts"
+    return result
 
 
 if __name__ == "__main__":
