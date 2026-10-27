@@ -50,7 +50,7 @@ BRANDS = {
         "output_file": "junaidjamshed_products.json",
     },
     "Sowears": {
-        "base_url": "https://sowears.net",
+        "base_url": "https://www.sowears.net",
         "collections": ["11-11-sale-on-all-items", "birthday-sale", "clearance-sale"],
         "output_file": "sowears_products.json",
     },
