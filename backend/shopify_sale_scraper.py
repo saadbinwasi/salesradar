@@ -734,5 +734,27 @@ def classify(title, product_type="", tags="", brand=""):
     return result
 
 
+# Sizes agar sab "1 to 2 Years" / "0-3 Months" jaise hon to product Kids ka hai.
+_normalize_before_kids = normalize_product
+
+_KIDS_SIZE = re.compile(
+    r"\b\d+\s*(?:to|-)\s*\d+\s*(?:years?|yrs?|months?|mths?)\b|\b\d+\s*(?:years?|yrs?|months?|mths?)\b",
+    re.I,
+)
+
+
+def normalize_product(product, brand, config, collection=""):
+    item = _normalize_before_kids(product, brand, config, collection)
+    if item and item.get("gender") != "Kids":
+        labels = [
+            str(entry.get("size") or "")
+            for entry in (item.get("sizes") or [])
+            if isinstance(entry, dict)
+        ]
+        if labels and all(_KIDS_SIZE.search(label) for label in labels):
+            item["gender"] = "Kids"
+    return item
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
