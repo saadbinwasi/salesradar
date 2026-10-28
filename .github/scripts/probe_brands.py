@@ -1,111 +1,141 @@
-"""Manual probe 2: badi sale collections poori, unique products, types/tags/prefix."""
-import collections
-import time
+import re, time, collections, requests
 
-import requests
-
-H = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-    "Accept": "application/json",
-}
+H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+     "Accept": "application/json"}
 TARGETS = {
-    "Bonanza Satrangi": ("https://bonanzasatrangi.com", [
-        "azadi-sale-26-copy", "20-off", "30-off", "40-off", "50-off", "60-off",
-        "men-20-off", "men-30-off", "festive-edit-ready-to-wear-30"]),
-    "Breakout": ("https://breakout.com.pk", [
-        "upto-50-off-summer-sale-breakout-overall", "kids-sale"]),
-    "Maria B.": ("https://mariab.pk", [
-        "all-sale", "flat-20", "flat-30", "flat-40", "formals-sale-viewall",
-        "m-basic-flat-20-off", "m-basic-flat-30-off", "m-basic-flat-40-off"]),
-    "Edenrobe": ("https://edenrobe.com", [
-        "sale", "women-sale", "men-sale"]),
-    "Alkaram": ("https://www.alkaramstudio.com", [
-        "20-off", "25-off", "30-off", "40-off", "45-off", "50-off", "60-off"]),
+    "Bonanza Satrangi": ("https://bonanzasatrangi.com", ["azadi-sale-26-copy"]),
+    "Breakout": ("https://breakout.com.pk", ["upto-50-off-summer-sale-breakout-overall", "kids-sale"]),
+    "Maria B.": ("https://mariab.pk", ["all-sale", "formals-sale-viewall"]),
+    "Edenrobe": ("https://edenrobe.com", ["sale"]),
+    "Alkaram": ("https://www.alkaramstudio.com", ["20-off", "25-off", "30-off", "40-off", "45-off", "50-off"]),
 }
 
 
 def get(url):
-    r = None
-    for _ in range(3):
-        r = requests.get(url, headers=H, timeout=30)
-        if r.status_code != 429:
-            return r
+    for _ in range(4):
         try:
-            wait = int(r.headers.get("retry-after", "60")) + 5
-        except ValueError:
-            wait = 65
-        print(f"  429, {wait}s ruk raha hoon", flush=True)
-        time.sleep(wait)
-    return r
-
-
-def fetch_all(base, handle, max_pages=30):
-    out = []
-    for page in range(1, max_pages + 1):
-        r = get(f"{base}/collections/{handle}/products.json?limit=250&page={page}")
+            r = requests.get(url, headers=H, timeout=30)
+        except Exception as e:
+            print("   ERR", url, type(e).__name__)
+            time.sleep(5)
+            continue
+        if r.status_code == 429:
+            wait = min(int(r.headers.get("retry-after", "30") or 30), 65)
+            print(f"   429, {wait}s ruk raha hoon")
+            time.sleep(wait)
+            continue
         if r.status_code != 200:
-            print(f"    [{handle}] page {page}: HTTP {r.status_code}")
+            print("   HTTP", r.status_code, url)
+            return None
+        try:
+            return r.json()
+        except Exception:
+            return None
+    return None
+
+
+def discounted(p):
+    try:
+        v = p.get("variants") or []
+        return max(float(x.get("compare_at_price") or 0) for x in v) > min(float(x["price"]) for x in v)
+    except Exception:
+        return False
+
+
+def fetch_all(base, handle):
+    out, page = [], 1
+    while page <= 30:
+        d = get(f"{base}/collections/{handle}/products.json?limit=250&page={page}")
+        items = (d or {}).get("products") or []
+        if not items:
             break
-        prods = r.json().get("products", [])
-        if not prods:
-            break
-        out.extend(prods)
-        if len(prods) < 250:
-            break
-        time.sleep(1.5)
+        out += items
+        page += 1
+        time.sleep(1.2)
     return out
 
 
-def is_disc(p):
-    v = p.get("variants") or []
-    try:
-        price = min(float(x["price"]) for x in v)
-        was = max(float(x.get("compare_at_price") or 0) for x in v)
-    except Exception:
-        return False
-    return was > price
+def tags_of(p):
+    t = p.get("tags") or []
+    if isinstance(t, str):
+        t = [x.strip() for x in t.split(",")]
+    return [str(x).lower() for x in t]
 
 
-def tag_list(p):
-    t = p.get("tags")
-    if isinstance(t, list):
-        return [x.strip().lower() for x in t if x and x.strip()]
-    return [x.strip().lower() for x in str(t or "").split(",") if x.strip()]
+def gender_of(p):
+    text = " ".join(tags_of(p)) + " " + str(p.get("product_type") or "").lower() + " " + str(p.get("vendor") or "").lower()
+    if re.search(r"\b(kids?|girls?|boys?)\b", text):
+        return "K"
+    if re.search(r"\b(women|womens|woman|womenswear|womenwear)\b", text):
+        return "W"
+    if re.search(r"\b(men|mens|man|menswear)\b", text):
+        return "M"
+    return "?"
+
+
+def body_of(p):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", p.get("body_html") or ""))[:220]
+
+
+def show(products, test, n, label, body=False):
+    rows = [p for p in products if test(p)]
+    print(f"\n  --- {label}: {len(rows)} products (pehle {n}) ---")
+    for p in rows[:n]:
+        print(f"   * {p.get('title','')[:70]} | type={p.get('product_type') or '-'} | vendor={p.get('vendor')} | G={gender_of(p)}")
+        print(f"       tags: {', '.join(tags_of(p)[:10])}")
+        if body:
+            print(f"       body: {body_of(p)}")
+
+
+def type_by_gender(products):
+    c = collections.defaultdict(collections.Counter)
+    ex = {}
+    for p in products:
+        t = p.get("product_type") or "-"
+        c[t][gender_of(p)] += 1
+        ex.setdefault(t, p.get("title", "")[:40])
+    print("\n  type | Women | Men | Kids | ? | example")
+    for t, g in sorted(c.items(), key=lambda kv: -sum(kv[1].values())):
+        print(f"   {t[:26]:26} | W{g['W']:4} | M{g['M']:4} | K{g['K']:4} | ?{g['?']:4} | {ex[t]}")
 
 
 for brand, (base, handles) in TARGETS.items():
-    print("\n" + "=" * 60 + "\n" + brand, flush=True)
-    union = {}
+    print("\n" + "=" * 70 + "\n" + brand)
+    seen = {}
     for h in handles:
-        prods = fetch_all(base, h)
-        disc = [p for p in prods if is_disc(p)]
-        print(f"  {h}: fetched {len(prods)} | discounted {len(disc)}", flush=True)
-        for p in disc:
-            union.setdefault(p["id"], p)
-        time.sleep(3)
+        for p in fetch_all(base, h):
+            if discounted(p):
+                seen[p["id"]] = p
+    prods = list(seen.values())
+    print(f"  UNIQUE discounted: {len(prods)}")
+    ty = lambda p: (p.get("product_type") or "")
 
-    items = list(union.values())
-    in_stock = sum(1 for p in items if any(v.get("available") for v in (p.get("variants") or [])))
-    print(f"  UNIQUE discounted: {len(items)} | in stock (koi variant available): {in_stock}")
-
-    types = collections.Counter(p.get("product_type") or "-" for p in items)
-    first = {}
-    for p in items:
-        first.setdefault(p.get("product_type") or "-", p["title"][:60])
-    print("  count | product_type | example title")
-    for t, c in types.most_common(40):
-        print(f"   {c:5d} | {t} | {first[t]}")
-
-    tags = collections.Counter(t for p in items for t in tag_list(p))
-    print("  top tags:", dict(tags.most_common(30)))
-    print("  vendors:", dict(collections.Counter(p.get("vendor") or "-" for p in items).most_common(8)))
-
-    pre = collections.Counter(
-        ((p["title"].split(" | ")[0].strip()[:12] if " | " in p["title"] else "(no prefix)"),
-         p.get("product_type") or "-")
-        for p in items
-    )
-    if any(k[0] != "(no prefix)" for k in pre):
-        print("  title prefix x type:")
-        for (a, b), c in pre.most_common(30):
-            print(f"   {c:5d} | {a} | {b}")
+    if brand == "Breakout":
+        type_by_gender(prods)
+        show(prods, lambda p: ty(p).upper() in ("PERFUME", "PERFUMES"), 8, "Perfume titles")
+        show(prods, lambda p: ty(p).upper() in ("CAP", "GLOVES", "SCARF", "SHAWL", "CAPE SHAWL"), 6, "Winter accessories")
+    elif brand == "Maria B.":
+        show(prods, lambda p: ty(p) == "Loose Fabrics", 16, "Loose Fabrics", body=True)
+        show(prods, lambda p: ty(p) == "Perfume", 16, "Perfume")
+        show(prods, lambda p: ty(p) == "Accessories", 16, "Accessories")
+        show(prods, lambda p: ty(p) == "Jewelry", 8, "Jewelry")
+    elif brand == "Bonanza Satrangi":
+        show(prods, lambda p: ty(p) == "Fragrance", 35, "Fragrance")
+        show(prods, lambda p: ty(p) == "Beauty", 8, "Beauty")
+        show(prods, lambda p: ty(p) == "RTW Basic" and re.search(r"1 piece", p.get("title", ""), re.I), 6, "RTW Basic 1 Piece")
+    elif brand == "Edenrobe":
+        show(prods, lambda p: ty(p) == "Woman Bags", 5, "Woman Bags")
+        show(prods, lambda p: ty(p) == "Woman Earrings", 4, "Woman Earrings")
+        pol = collections.Counter(ty(p) for p in prods if "polo" in p.get("title", "").lower())
+        print("\n  'polo' title wale products, type ke hisaab se:", dict(pol))
+        show(prods, lambda p: ty(p) in ("Boys Shirts", "Boys Polo Shirts") and "polo" in p.get("title", "").lower(), 5, "Boys polo titles")
+        show(prods, lambda p: ty(p) == "Men Polo Shirt", 4, "Men Polo Shirt")
+    elif brand == "Alkaram":
+        rts = [p for p in prods if p.get("title", "").upper().startswith("RTS")]
+        print(f"  RTS: {len(rts)}")
+        show(rts, lambda p: True, 5, "RTS sample", body=True)
+        rtw = [p for p in prods if p.get("title", "").upper().startswith("RTW")]
+        show(rtw, lambda p: True, 3, "RTW sample (muqabla ke liye)", body=True)
+        g = collections.Counter(gender_of(p) for p in prods)
+        print("\n  Alkaram gender (tags se):", dict(g))
+        show(prods, lambda p: gender_of(p) == "?", 6, "Gender nahi mila")
