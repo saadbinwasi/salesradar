@@ -464,6 +464,45 @@ def keep_in_stock_only(raw):
     return _json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
 
 
+# Brand sale-link scan ka natija (sirf is run ka): brand ka naam -> status. step_brands bharta hai.
+BRAND_SCAN_STATUS = {}
+
+
+def _brand_key(name):
+    import re as _re
+
+    return _re.sub(r"[^a-z0-9]", "", str(name or "").lower())
+
+
+def brands_all_no_sale(raw):
+    """True sirf tab jab file ke SAARE brands ko is run ke brand scan ne no_sale_detected kaha."""
+    import json as _json
+
+    if not raw or not BRAND_SCAN_STATUS:
+        return False
+
+    try:
+        data = _json.loads(raw.decode("utf-8"))
+    except Exception:
+        return False
+
+    if isinstance(data, dict):
+        data = data.get("products")
+
+    if not isinstance(data, list):
+        return False
+
+    names = {
+        _brand_key(item.get("brand"))
+        for item in data
+        if isinstance(item, dict) and item.get("brand")
+    }
+
+    return bool(names) and all(
+        BRAND_SCAN_STATUS.get(key) == "no_sale_detected" for key in names
+    )
+
+
 def step_script(step_id, label, script, outputs):
     started = time.time()
 
@@ -511,9 +550,24 @@ def step_script(step_id, label, script, outputs):
                 and not old_verified[name]
             )
 
+            # Brand scan ne is file ke saare brands ke liye "sale khatam" kaha aur script theek chali:
+            # products ka kam hona asli hai, purana data wapas mat lagao.
+            sale_ended = bool(
+                ok
+                and new_count is not None
+                and brands_all_no_sale(backups[name])
+            )
+            if sale_ended and old_count and new_count < old_count * MIN_KEEP_RATIO:
+                print(
+                    f"[runner]   {name}: sale khatam (brand scan), "
+                    f"{old_count} -> {new_count} manzoor",
+                    flush=True,
+                )
+
             if (
                 old_count
                 and not migrating
+                and not sale_ended
                 and old_count >= MIN_OLD_FOR_CHECK
                 and (new_count is None or new_count < old_count * MIN_KEEP_RATIO)
             ):
@@ -576,6 +630,11 @@ def step_brands():
         }
 
     brands = output.get("brands", []) if isinstance(output, dict) else []
+
+    BRAND_SCAN_STATUS.clear()
+    for item in brands:
+        if isinstance(item, dict) and item.get("brand_name"):
+            BRAND_SCAN_STATUS[_brand_key(item.get("brand_name"))] = item.get("status")
 
     failed = [
         {
