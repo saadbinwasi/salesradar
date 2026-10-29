@@ -1,20 +1,15 @@
-"""Probe 7: 5 candidate brands - har gender/type ke andar ASLI product titles.
-Sirf wahi sale collections jo probe 6 ne chuni thin. Sirf discount wale (available) products.
-Sirf parhta hai. Kuch badalta nahi."""
-import collections
+"""Probe 8: Sana Safinaz ke 'sirf code' wale titles (SS24ESE227P2T, FW25SGE620P3, ...).
+Har product ka link, type, tags, price, description ka tukra, sizes. Taake dekh kar tay ho
+ke ye asal mein kya hain (unstitched, stitched, shoes, ya kuch aur). Sirf parhta hai."""
+import html
 import re
 import time
 
 import requests
 
-PLAN = {
-    "Sana Safinaz": ("https://www.sanasafinaz.com", ["sale"]),
-    "Beechtree": ("https://beechtree.pk", ["summer-sale", "flat-50-off", "kids-sale"]),
-    "Diners": ("https://diners.com.pk", ["winter-clearance-sale"]),
-    "Amir Adnan": ("https://amiradnan.com", ["sale", "clearance-sale", "green-tag-sale", "bundle-sale"]),
-    "The Hijab Company": ("https://thehijabcompany.pk", ["on-sale"]),
-}
-MAX_TITLES = 14  # har group mein itne titles chhapte hain
+BASE = "https://www.sanasafinaz.com"
+COLLECTION = "sale"
+CODE_TITLE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-_./]*(\s*\(KIDS\))?$", re.I)
 
 s = requests.Session()
 s.headers.update({
@@ -46,10 +41,27 @@ def discounted(p):
     return False
 
 
-def products_of(base, handle):
+def tag_list(p):
+    t = p.get("tags") or []
+    if isinstance(t, str):
+        t = [x.strip() for x in t.split(",")]
+    return [str(x) for x in t]
+
+
+def is_code_title(title):
+    title = (title or "").strip()
+    return bool(CODE_TITLE.match(title)) and any(c.isdigit() for c in title)
+
+
+def plain(text, n=140):
+    text = html.unescape(re.sub(r"<[^>]+>", " ", str(text or "")))
+    return re.sub(r"\s+", " ", text).strip()[:n]
+
+
+def fetch_all():
     items = []
     for page in range(1, 26):
-        r = get(f"{base}/collections/{handle}/products.json", {"limit": 250, "page": page})
+        r = get(f"{BASE}/collections/{COLLECTION}/products.json", {"limit": 250, "page": page})
         if r.status_code != 200:
             break
         batch = r.json().get("products", [])
@@ -60,112 +72,47 @@ def products_of(base, handle):
     return items
 
 
-def tag_list(p):
-    t = p.get("tags") or []
-    if isinstance(t, str):
-        t = [x.strip() for x in t.split(",")]
-    return [str(x) for x in t]
+def describe(p):
+    v = (p.get("variants") or [{}])[0]
+    opts = "; ".join(
+        f"{o.get('name')}={','.join(map(str, (o.get('values') or [])[:4]))}" for o in (p.get("options") or [])[:2]
+    )
+    img = ((p.get("images") or [{}])[0]).get("src", "")
+    return [
+        f"  - {p.get('title')}",
+        f"      link : {BASE}/products/{p.get('handle')}",
+        f"      type : {p.get('product_type') or '-'} | vendor: {p.get('vendor') or '-'} | price: {v.get('price')} (was {v.get('compare_at_price')})",
+        f"      tags : {', '.join(tag_list(p)[:14])}",
+        f"      opts : {opts or '-'}",
+        f"      desc : {plain(p.get('body_html')) or '-'}",
+        f"      img  : {img}",
+    ]
 
 
-def has_tag(p, name):
-    return name.lower() in {t.lower() for t in tag_list(p)}
-
-
-def ptype(p):
-    return (p.get("product_type") or "").strip()
-
-
-# --- gender (brand ke hisaab se) ---
-def gender_of(brand, p):
-    t = ptype(p).upper()
-    vendor = (p.get("vendor") or "").strip()
-    if brand == "Beechtree":
-        return "KIDS" if t.startswith("BTK-") else "WOMEN"
-    if brand == "Sana Safinaz":
-        if has_tag(p, "Home"):
-            return "HOME (discard?)"
-        return "KIDS" if has_tag(p, "Kids") else "WOMEN"
-    if brand == "Diners":
-        return {
-            "D Man": "MEN",
-            "Sohaye": "WOMEN",
-            "D-Juniors Boys": "KIDS (boys)",
-            "D-Juniors Girls": "KIDS (girls)",
-            "French Emporio": "FRENCH EMPORIO (gender ?)",
-        }.get(vendor, f"VENDOR {vendor}")
-    if brand == "Amir Adnan":
-        return "MEN"
-    return "WOMEN"
-
-
-# --- bucket: type khali ho to title/tags se andaza ---
-KEYS = [
-    ("Sherwani", r"sherwani"),
-    ("Waistcoat", r"waistcoat"),
-    ("Jacket/Coat", r"jacket|coat|blazer"),
-    ("Sweater/Winter", r"sweater|cardigan|hoodie|sweatshirt"),
-    ("T-Shirt/Polo", r"t-?shirt|tshirt|polo|jersey"),
-    ("Shoes/Sandals", r"shoe|sandal|slipper|khussa|peshawari|loafer|footwear|moccasin"),
-    ("Wallet/Belt/Accessory", r"wallet|belt|cap\b|shawl|stole|scarf|cufflink|tie\b|dupatta"),
-    ("Unstitched", r"unstitched|fabric"),
-    ("Kurta/Kameez Shalwar", r"kurta|kameez|shalwar|kurti"),
-    ("Trouser/Bottom", r"trouser|pant|bottom|culotte|jeans|lower|tight|capri"),
-    ("Shirt/Top", r"shirt|top|tee|blouse|tunic"),
-    ("Dress/Suit", r"dress|suit|2 ?piece|3 ?piece|2pc|3pc|co-?ord"),
-]
-
-
-def bucket_of(p):
-    t = ptype(p)
-    if t and t.upper() not in ("TRUE", "-"):
-        return t
-    title = (p.get("title") or "").lower()
-    for name, pat in KEYS:  # pehle sirf title (tags aapas mein mile hote hain)
-        if re.search(pat, title):
-            return f"(title-andaza) {name}"
-    tags = " ".join(tag_list(p)).lower()
-    for name, pat in KEYS:
-        if re.search(pat, tags):
-            return f"(tag-andaza) {name}"
-    return "(andaza nahi) Other"
-
-
-def report(brand, items):
-    groups = collections.defaultdict(list)
-    for p in items:
-        groups[(gender_of(brand, p), bucket_of(p))].append((p.get("title") or "").strip())
-    by_gender = collections.defaultdict(list)
-    for (g, b), titles in groups.items():
-        by_gender[g].append((b, titles))
-    for g in sorted(by_gender, key=lambda x: -sum(len(t) for _, t in by_gender[x])):
-        total = sum(len(t) for _, t in by_gender[g])
-        print(f"\n  ##### {g}  ({total})")
-        for b, titles in sorted(by_gender[g], key=lambda x: -len(x[1])):
-            print(f"\n   [{g}] {b}  ({len(titles)})")
-            seen = []
-            for t in titles:
-                if t not in seen:
-                    seen.append(t)
-                if len(seen) >= MAX_TITLES:
-                    break
-            for t in seen:
-                print(f"      - {t[:80]}")
-            if len(titles) > len(seen):
-                print(f"      ... +{len(titles) - len(seen)} aur")
+def report(items):
+    code = [p for p in items if is_code_title(p.get("title"))]
+    print(f"  discount wale: {len(items)} | sirf-code titles: {len(code)}")
+    groups = {}
+    for p in code:
+        tags = {t.lower() for t in tag_list(p)}
+        if "home" in tags:
+            key = "HOME tag"
+        elif "kids" in tags or "(kids)" in (p.get("title") or "").lower():
+            key = "KIDS"
+        elif any("unstitched" in t or t.startswith("fabric") for t in tags) or "fabric" in (p.get("product_type") or "").lower():
+            key = "unstitched/fabric ka ishara (tags/type)"
+        elif any(w in " ".join(tags) for w in ("shoe", "footwear", "sandal", "heel", "flat")):
+            key = "shoes ka ishara"
+        else:
+            key = "koi ishara nahi"
+        groups.setdefault(key, []).append(p)
+    for key, ps in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        print(f"\n  ##### {key}  ({len(ps)})")
+        for p in ps:
+            print("\n".join(describe(p)))
 
 
 if __name__ == "__main__":
-    for brand, (base, handles) in PLAN.items():
-        print("=" * 70)
-        print(brand, base)
-        by_id = {}
-        for h in handles:
-            try:
-                for p in products_of(base, h):
-                    if discounted(p):
-                        by_id[p["id"]] = p
-            except Exception as e:  # noqa: BLE001
-                print(f"  {h}: fail {type(e).__name__}: {str(e)[:90]}")
-            time.sleep(0.3)
-        print(f"  discount wale (collections {handles}): {len(by_id)}")
-        report(brand, list(by_id.values()))
+    print("=" * 70)
+    print("Sana Safinaz", BASE, COLLECTION)
+    report([p for p in fetch_all() if discounted(p)])
