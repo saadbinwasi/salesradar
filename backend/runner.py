@@ -348,6 +348,11 @@ def run_script(script):
     return False, message[-600:], output
 
 
+# Jin files ke liye brand scan ne "sale khatam" confirm kiya (step_script bharta hai).
+# Un ke gayab products foran removed hote hain aur 50% sanity rule un par nahi lagta.
+_SALE_ENDED_FILES = set()
+
+
 def track_products(outputs):
     """Sirf successful run ke baad: first_seen / last_seen / removed track karo."""
     now = utc_now()
@@ -421,7 +426,14 @@ def track_products(outputs):
         missing = [k for k in active_keys if k not in seen]
 
         # Sanity: agar achanak aadhe se zyada gayab, to ye scraper ki galti hogi.
-        if len(active_keys) >= 10 and len(seen) < len(active_keys) * 0.5:
+        sale_ended = name in _SALE_ENDED_FILES
+        if sale_ended and missing:
+            print(
+                f"[runner]   {name}: sale khatam (brand scan), "
+                f"{len(missing)} gayab products foran removed",
+                flush=True,
+            )
+        if not sale_ended and len(active_keys) >= 10 and len(seen) < len(active_keys) * 0.5:
             summary["skipped_files"].append(name)
             continue
 
@@ -429,7 +441,7 @@ def track_products(outputs):
             entry = items[key]
             entry["missing_runs"] = int(entry.get("missing_runs") or 0) + 1
 
-            if entry["missing_runs"] >= REMOVE_AFTER_MISSING_RUNS:
+            if entry["missing_runs"] >= (1 if sale_ended else REMOVE_AFTER_MISSING_RUNS):
                 entry["status"] = "removed"
                 entry["removed_at"] = now_iso
                 summary["removed"] += 1
@@ -574,6 +586,10 @@ def step_script(step_id, label, script, outputs):
                 and new_count is not None
                 and brands_all_no_sale(backups[name])
             )
+            if sale_ended:
+                _SALE_ENDED_FILES.add(name)
+            else:
+                _SALE_ENDED_FILES.discard(name)
             if sale_ended and old_count and new_count < old_count * MIN_KEEP_RATIO:
                 print(
                     f"[runner]   {name}: sale khatam (brand scan), "
