@@ -1,17 +1,23 @@
-"""Probe 5: har naye brand ki sale-jaisi collections, har ek mein asli discount wale products,
-aur kam se kam kitni collections se saare discount wale products aa jate hain (greedy).
-Sirf parhta hai. Kuch badalta nahi."""
+"""Probe 6: 5 candidate brands (Sana Safinaz, Beechtree, Diners, Amir Adnan, The Hijab Company).
+Har brand ka sahi domain dhoondta hai (Shopify collections.json), sale-jaisi collections ki ginti,
+discount wale products ke types/tags/titles/vendor. Sirf parhta hai. Kuch badalta nahi."""
+import collections
 import re
 import time
 
 import requests
 
-BRANDS = {
-    "Bonanza Satrangi": "https://bonanzasatrangi.com",
-    "Breakout": "https://breakout.com.pk",
-    "Maria B.": "https://mariab.pk",
-    "Edenrobe": "https://edenrobe.com",
-    "Alkaram": "https://www.alkaramstudio.com",
+CANDIDATES = {
+    "Sana Safinaz": ["https://pk.sanasafinaz.com", "https://www.sanasafinaz.com", "https://sanasafinaz.com"],
+    "Beechtree": ["https://beechtree.pk", "https://www.beechtree.pk"],
+    "Diners": ["https://diners.com.pk", "https://www.diners.com.pk"],
+    "Amir Adnan": ["https://amiradnan.com", "https://www.amiradnan.com"],
+    "The Hijab Company": [
+        "https://thehijabcompany.com",
+        "https://www.thehijabcompany.com",
+        "https://thehijabcompany.pk",
+        "https://www.thehijabcompany.pk",
+    ],
 }
 SALEISH = re.compile(r"sale|off|discount|clearance|flat|upto|deal|%|percent|loose|formals?-", re.I)
 JUNK = re.compile(r"copy|old|ghost|test|draft|hello2026", re.I)
@@ -24,6 +30,7 @@ s.headers.update({
 
 
 def get(url, params=None):
+    r = None
     for attempt in range(5):
         r = s.get(url, params=params, timeout=40)
         if r.status_code == 429:
@@ -33,7 +40,20 @@ def get(url, params=None):
     return r
 
 
-def collections(base):
+def find_base(urls):
+    for base in urls:
+        try:
+            r = get(f"{base}/collections.json", {"limit": 1})
+            ok = r.status_code == 200 and "collections" in r.json()
+            print(f"    try {base}: HTTP {r.status_code} shopify={ok}")
+            if ok:
+                return base
+        except Exception as e:  # noqa: BLE001
+            print(f"    try {base}: FAIL {type(e).__name__}: {str(e)[:90]}")
+    return None
+
+
+def collections_of(base):
     found = []
     for page in range(1, 6):
         r = get(f"{base}/collections.json", {"limit": 250, "page": page})
@@ -75,17 +95,26 @@ def products_of(base, handle):
     return items
 
 
-for brand, base in BRANDS.items():
+def tag_list(p):
+    t = p.get("tags") or []
+    if isinstance(t, str):
+        t = [x.strip() for x in t.split(",")]
+    return [str(x) for x in t]
+
+
+for brand, urls in CANDIDATES.items():
     print("=" * 70)
-    print(brand, base)
-    try:
-        cols = collections(base)
-    except Exception as e:  # noqa: BLE001
-        print("  collections.json fail:", e)
+    print(brand)
+    base = find_base(urls)
+    if not base:
+        print("  KOI DOMAIN SHOPIFY JSON NAHI DE RAHA (ya DNS/blocked)")
         continue
+    print("  BASE:", base)
+    cols = collections_of(base)
     cand = [c for c in cols if SALEISH.search(c.get("handle", "") + " " + c.get("title", ""))]
     print(f"  kul collections: {len(cols)} | sale-jaisi: {len(cand)}")
     data = {}
+    prod_by_id = {}
     for c in cand:
         h = c["handle"]
         try:
@@ -93,7 +122,11 @@ for brand, base in BRANDS.items():
         except Exception as e:  # noqa: BLE001
             print(f"  {h}: fail {e}")
             continue
-        ids = {str(p["id"]) for p in prods if discounted(p)}
+        ids = set()
+        for p in prods:
+            if discounted(p):
+                ids.add(str(p["id"]))
+                prod_by_id[str(p["id"])] = p
         data[h] = (c.get("title", ""), len(prods), ids)
         time.sleep(0.3)
 
@@ -105,7 +138,6 @@ for brand, base in BRANDS.items():
     allids = set().union(*[v[2] for v in data.values()]) if data else set()
     print(f"\n  UNION (sab sale-jaisi): {len(allids)} discount wale products")
 
-    print("  --- greedy: kam se kam collections jo sab cover karein (JUNK chhod kar) ---")
     covered, chosen = set(), []
     pool = {h: v for h, v in data.items() if not JUNK.search(h + " " + v[0])}
     while True:
@@ -116,6 +148,32 @@ for brand, base in BRANDS.items():
         covered |= best[1][2]
         chosen.append((best[0], gain))
         pool.pop(best[0])
+    print("  --- greedy minimal cover ---")
     for h, gain in chosen:
         print(f"   + {h:46} naye: {gain}")
     print(f"  covered {len(covered)} / union {len(allids)}")
+
+    items = [prod_by_id[i] for i in allids]
+    if not items:
+        continue
+    print("\n  --- discount wale products: product_type ginti (top 30) ---")
+    types = collections.Counter((p.get("product_type") or "-") for p in items)
+    for t, n in types.most_common(30):
+        sample = [p["title"] for p in items if (p.get("product_type") or "-") == t][:2]
+        print(f"   {n:5}  {t[:34]:34} | {' || '.join(x[:40] for x in sample)}")
+    print("\n  --- vendor ---")
+    print("  ", dict(collections.Counter((p.get("vendor") or "-") for p in items).most_common(8)))
+    print("\n  --- tags (top 40) ---")
+    tags = collections.Counter(t for p in items for t in tag_list(p))
+    print("  ", dict(tags.most_common(40)))
+    print("\n  --- title ke pehle lafz (top 25) ---")
+    first = collections.Counter((p.get("title") or "").split(" ")[0].upper() for p in items)
+    print("  ", dict(first.most_common(25)))
+    print("\n  --- gender ke ishare (men/women/kids/boys/girls/unisex) type+tags+title mein ---")
+    cues = collections.Counter()
+    for p in items:
+        blob = " ".join([p.get("title") or "", p.get("product_type") or ""] + tag_list(p)).lower()
+        for w in ("men", "women", "kids", "boys", "girls", "unisex", "ladies", "gents"):
+            if re.search(rf"\b{w}\b", blob):
+                cues[w] += 1
+    print("  ", dict(cues))
