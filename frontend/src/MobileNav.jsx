@@ -29,7 +29,7 @@ export default function MobileNav({ tree, onSelect, onGo, onClose }) {
           </svg>
         </button>
         <span className="mnav-logo">
-          <img src="/salesman-logo.png" alt="Salesman" className="site-logo-img" style={{ height: "clamp(26px, 7vw, 32px)", width: "auto", display: "block" }} />
+          <img src="/salesman-logo.png" alt="Salesman" className="site-logo-img" style={{ height: "clamp(32px, 9vw, 44px)", width: "auto", display: "block" }} />
         </span>
       </div>
 
