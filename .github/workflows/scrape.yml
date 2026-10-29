@@ -50,6 +50,17 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python runner.py --once --only "$RUN_ONLY" --scraper "$RUN_SCRAPER"
+      - name: Slack - brand scan report (subah ka run ya manual)
+        if: success()
+        working-directory: backend
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%H)" -lt 6 ]; then
+            python slack_daily_report.py
+          else
+            echo "Brand scan report sirf subah ke run mein jata hai."
+          fi
       - name: Slack - natija
         if: always()
         working-directory: backend

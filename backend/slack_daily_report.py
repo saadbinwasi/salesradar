@@ -1,5 +1,6 @@
 
 import json
+import os
 from pathlib import Path
 
 import requests
@@ -11,6 +12,10 @@ REPORT_FILE = BASE_DIR / "discovered_sales.json"
 
 
 def load_webhook():
+    env_value = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+    if env_value:
+        return env_value
+
     if not ENV_FILE.exists():
         raise RuntimeError(".env file not found.")
 
