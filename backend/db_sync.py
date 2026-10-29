@@ -22,6 +22,7 @@ SOURCES = [
     "gulahmed_products.json", "generation_products.json", "limelight_products.json", "sowears_products.json",
     "junaidjamshed_products.json", "image_products.json", "cocoon_products.json",
     "bonanza_satrangi_products.json", "breakout_products.json", "mariab_products.json", "edenrobe_products.json", "alkaram_products.json",
+    "sanasafinaz_products.json", "beechtree_products.json", "diners_products.json", "amiradnan_products.json", "thehijabcompany_products.json",
 ]
 TRACK_FIELDS = {"status", "first_seen", "last_seen", "missing_runs", "removed_at", "source_file"}
 MIN_KEEP_RATIO = 0.5

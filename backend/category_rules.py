@@ -596,3 +596,18 @@ def rtw_type_of(product):
         if found:
             return found
     return _rtw_type_before_new_brands(product)
+
+
+# ==========================================================
+# 5 NAYE BRANDS (Sana Safinaz, Beechtree, Diners, Amir Adnan, The Hijab Company):
+# scraper ne Ready To Wear ka jo "rtw_type" tay kiya, wahi type dikhao.
+# ==========================================================
+_rtw_type_before_ns_brands = rtw_type_of
+
+
+def rtw_type_of(product):
+    found = product.get("rtw_type")
+    if found and _clean(product.get("category")) == "ready to wear":
+        return found
+    return _rtw_type_before_ns_brands(product)
+

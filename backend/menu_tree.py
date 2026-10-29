@@ -17,7 +17,7 @@ MENU_GROUPS = {
         ("Bottoms", ["Trousers", "Jeans", "Shorts", "Chinos", "Jorts", "Cargos"]),
         ("Winter & Layers", ["Sweaters", "Jackets", "Sweatshirts", "Hoodies", "Blazers", "Shackets"]),
         ("Shoes", ["Footwear", "Sneakers", "Boots", "Lace-ups", "Sandals", "Slides"]),
-        ("Traditional", ["Men's Stitched", "Shalwar"]),
+        ("Traditional", ["Men's Stitched", "Shalwar", "Waist Coat"]),
         ("Accessories & More", ["Fragrances", "Innerwear", "Accessories"]),
     ],
     "women": [

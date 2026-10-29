@@ -453,6 +453,11 @@ def get_all_products():
         BASE_DIR / "mariab_products.json",
         BASE_DIR / "edenrobe_products.json",
         BASE_DIR / "alkaram_products.json",
+        BASE_DIR / "sanasafinaz_products.json",
+        BASE_DIR / "beechtree_products.json",
+        BASE_DIR / "diners_products.json",
+        BASE_DIR / "amiradnan_products.json",
+        BASE_DIR / "thehijabcompany_products.json",
         PRODUCTS_FILE,
     ]
 
@@ -734,6 +739,11 @@ KNOWN_BRANDS = {
     "mariab.pk": "Maria B.",
     "edenrobe.com": "Edenrobe",
     "alkaramstudio.com": "Alkaram",
+    "sanasafinaz.com": "Sana Safinaz",
+    "beechtree.pk": "Beechtree",
+    "diners.com.pk": "Diners",
+    "amiradnan.com": "Amir Adnan",
+    "thehijabcompany.pk": "The Hijab Company",
 }
 
 

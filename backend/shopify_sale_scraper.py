@@ -79,6 +79,31 @@ BRANDS = {
         "collections": ["sale"],
         "output_file": "alkaram_products.json",
     },
+    "Sana Safinaz": {
+        "base_url": "https://www.sanasafinaz.com",
+        "collections": ["sale"],
+        "output_file": "sanasafinaz_products.json",
+    },
+    "Beechtree": {
+        "base_url": "https://beechtree.pk",
+        "collections": ["summer-sale", "flat-50-off", "kids-sale"],
+        "output_file": "beechtree_products.json",
+    },
+    "Diners": {
+        "base_url": "https://diners.com.pk",
+        "collections": ["winter-clearance-sale"],
+        "output_file": "diners_products.json",
+    },
+    "Amir Adnan": {
+        "base_url": "https://amiradnan.com",
+        "collections": ["sale", "clearance-sale", "green-tag-sale", "bundle-sale"],
+        "output_file": "amiradnan_products.json",
+    },
+    "The Hijab Company": {
+        "base_url": "https://thehijabcompany.pk",
+        "collections": ["on-sale"],
+        "output_file": "thehijabcompany_products.json",
+    },
 }
 
 session = requests.Session()
@@ -1008,6 +1033,428 @@ def _flush_alerts(brand):
             f'[ALERT] {brand}: {len(unclassified)} products ki category samajh nahi aayi, '
             f'misaal: "{title}" -> {url}'
         )
+
+# ==========================================
+# 5 NAYE BRANDS: Sana Safinaz, Beechtree, Diners, Amir Adnan, The Hijab Company
+# Har product ki category aur gender uske apne data (type, vendor, tags, description) se
+# tay hoti hai. Jo samajh na aaye uska [ALERT] (title + URL) Slack par jata hai.
+# ==========================================
+NS_BRANDS = {"sana safinaz", "beechtree", "diners", "amir adnan", "the hijab company"}
+_NS_DROP = "drop"  # jaan-boojh kar nahi rakhna
+_NS_CTX = {"decision": None}
+
+
+def _is_ns_brand(brand):
+    return str(brand or "").strip().lower() in NS_BRANDS
+
+
+def _ns_tags(product):
+    raw = product.get("tags") or []
+    if isinstance(raw, str):
+        raw = raw.split(",")
+    return [str(t).strip().lower() for t in raw if str(t).strip()]
+
+
+def _ns_body(product):
+    return re.sub(r"\s+", " ", _plain_text(product.get("body_html"))).strip()
+
+
+def _ns_title(product):
+    # Amir Adnan ka rang "Tap Shoe" hai (PV Tap Shoe ... Kameez Shalwar); juta nahi.
+    return re.sub(r"\btap shoe\b", "tap", str(product.get("title") or ""), flags=re.I).strip()
+
+
+_NS_DROP_TITLE = re.compile(
+    r"\bcaps?\b(?!\s*[- ]?\s*sleeves?)|\bneck ?ties?\b|\bbow ?ties?\b"
+    r"|\bties?\b(?!\s*[- ]?\s*(?:dye|dyed|up|back|front|waist))"
+    r"|\bbeanies?\b|\bgloves?\b|\bshoe ?horn\b|\bcare wax\b",
+    re.I,
+)
+_NS_GARMENT = re.compile(
+    r"\b(shirts?|kurta|kurtas|kurti|kurtis|kameez|qameez|shalwar|salwar|trousers?|culottes?|cullotes?"
+    r"|bottoms?|pants?|dupatta|jacket|tops?|tunic|frock|dress|skirt|palazzo|sharara|gharara)\b"
+)
+
+
+def _ns_field(text, name):
+    """Description ki 'Cut: Culotte Slip: ...' jaisi line se ek field."""
+    match = re.search(
+        name + r":\s*(.*?)(?=\s+(?:Description|Color|Fabric|Cut|Slip|Dupatta|Trouser)\s*:|$)",
+        text, re.I,
+    )
+    return match.group(1).strip() if match else ""
+
+
+def _ns_included(value):
+    low = str(value or "").lower()
+    return "included" in low and "not included" not in low
+
+
+def _ns_shoe_type(low, gender):
+    if gender == "Men":
+        for cat, pat in (("Slides", r"\bslides?\b|\bslippers?\b"), ("Sandals", r"\bsandals?\b|peshawari|chappal"),
+                         ("Sneakers", r"sneakers?"), ("Boots", r"\bboots?\b")):
+            if re.search(pat, low):
+                return cat
+        return "Footwear"
+    if gender == "Kids":
+        return "Sandals" if re.search(r"sandal|slide", low) else "Footwear"
+    for cat, pat in (("Slingback", r"slingback"), ("Slides", r"\bslides?\b|\bslippers?\b"),
+                     ("Sandals", r"\bsandals?\b|peshawari|chappal"), ("Pumps", r"\bpumps?\b"),
+                     ("Wedges", r"\bwedges?\b"), ("Stilettos", r"stiletto"), ("Boots", r"\bboots?\b"),
+                     ("Kitten Heels", r"kitten")):
+        if re.search(pat, low):
+            return cat
+    return "Footwear"
+
+
+def _ns_rtw(rtw_type):
+    return {"category": "Ready To Wear", "rtw_type": rtw_type}
+
+
+def _ns_by_title(low, gender):
+    """Women/Kids ke title se: piece count, phir akeli cheez. Samajh na aaye to None."""
+    kids = gender == "Kids"
+    match = re.search(r"\b(\d)\s*[- ]?\s*(?:pieces?|pcs?)\b", low)
+    count = int(match.group(1)) if match else 0
+    parts_based = False
+    if not count:
+        text = re.sub(r"^stitched\s+", "", low)
+        parts = [p for p in re.split(r"\+|&|,|\bwith\b|\band\b", text) if _NS_GARMENT.search(p)]
+        if len(parts) >= 2:
+            count, parts_based = len(parts), True
+    if count >= 2:
+        if kids:
+            return {"category": "Suits"}
+        if count == 2:
+            has_shalwar = re.search(r"\b(shalwar|salwar)\b", low)
+            return _ns_rtw("Suits" if parts_based and has_shalwar else "2 Piece Suits")
+        return _ns_rtw("3 Piece Suits" if count == 3 else "4 Piece Suits")
+
+    if re.search(r"\bco[- ]?ords?\b|\bsets?\b", low):
+        return {"category": "Suits"} if kids else _ns_rtw("Co-ords & Sets")
+    if re.search(r"\bsuits?\b", low):
+        return {"category": "Suits"} if kids else _ns_rtw("Suits")
+    if re.search(r"\bkaftans?\b", low) and not kids:
+        return _ns_rtw("Kaftans")
+    if re.search(r"\b(dress|dresses|frocks?|gowns?|maxi|jumpsuit)\b", low):
+        return {"category": "Dresses"}
+    if re.search(r"\bskirts?\b", low):
+        return {"category": "Skirts"}
+    if re.search(r"\b(pants?|slacks?)\b", low):
+        return {"category": "Trousers" if kids else "Pants"}
+    if re.search(r"\b(culottes?|cullotes?)\b", low):
+        return {"category": "Trousers" if kids else "Culottes"}
+    if re.search(r"\b(shalwar|salwar)\b", low):
+        return {"category": "Shalwar"}
+    if re.search(r"\b(trousers?|bottoms?|tights?|leggings?|jeggings?|joggers?)\b", low):
+        return {"category": "Trousers"}
+    if re.search(r"\b(dupatta|dupattas|stoles?)\b", low) and not kids:
+        return {"category": "Dupatta"}
+    if re.search(r"\bt[- ]?shirts?\b|\btees?\b", low):
+        return {"category": "T-Shirts"}
+    if re.search(r"\b(kurti|kurtis|kurta|kurtas)\b", low):
+        return {"category": "Shirts"} if kids else _ns_rtw("Kurtas")
+    if re.search(r"\bhoodies?\b", low):
+        return {"category": "Hoodies"}
+    if re.search(r"\bsweat ?shirts?\b", low):
+        return {"category": "Sweatshirts"}
+    if re.search(r"\b(sweaters?|cardigans?)\b", low):
+        return {"category": "Sweaters"}
+    if re.search(r"\b(jackets?|coats?)\b", low):
+        return {"category": "Jackets"}
+    if re.search(r"\b(shirts?|tunics?|blouses?)\b", low):
+        return {"category": "Shirts"}
+    if re.search(r"\btops?\b", low):
+        return {"category": "Shirts"} if kids else {"category": "Tops"}
+    return None
+
+
+def _ns_men_by_title(low):
+    if re.search(r"\bsherwani\b", low):
+        return {"category": "Men's Stitched"}
+    if re.search(r"\b(kurta|kurtas|kameez|qameez|shalwar|salwar)\b", low):
+        return {"category": "Men's Stitched"}
+    if re.search(r"\b(pants?|pajama|pyjama)\b", low):
+        return {"category": "Trousers"}
+    if re.search(r"\bwaist ?coats?\b", low):
+        return {"category": "Waist Coat"}
+    if re.search(r"\bblazers?\b", low):
+        return {"category": "Blazers"}
+    if re.search(r"\b(jackets?|coats?)\b", low):
+        return {"category": "Jackets"}
+    if re.search(r"\b(sweaters?|cardigans?)\b", low):
+        return {"category": "Sweaters"}
+    if re.search(r"\bhoodies?\b", low):
+        return {"category": "Hoodies"}
+    if re.search(r"\bsweat ?shirts?\b", low):
+        return {"category": "Sweatshirts"}
+    if re.search(r"\bpolo\b", low):
+        return {"category": "Polo"}
+    if re.search(r"\bt[- ]?shirts?\b|\btees?\b|\bjersey\b", low):
+        return {"category": "T-Shirts"}
+    if re.search(r"\bshirts?\b", low):
+        return {"category": "Shirts"}
+    if re.search(r"\bjeans\b", low):
+        return {"category": "Jeans"}
+    if re.search(r"\bchinos?\b", low):
+        return {"category": "Chinos"}
+    if re.search(r"\b(trousers?|bottoms?)\b", low):
+        return {"category": "Trousers"}
+    if re.search(r"\b(shoes?|sandals?|peshawari|loafers?|moccasins?|sneakers?|slides?|khussa)\b", low):
+        return {"category": _ns_shoe_type(low, "Men")}
+    if re.search(r"\b(shawl|card ?holder|wallet|belt|cufflinks?|scarf|stole|socks?)\b", low):
+        return {"category": "Accessories"}
+    return None
+
+
+def _ns_kids_by_text(low, ptype=""):
+    """Diners kids: pehle sirf title, na samajh aaye to title + product type."""
+    return _ns_kids_rules(low) or _ns_kids_rules(f"{low} {ptype}")
+
+
+def _ns_kids_rules(text):
+    if re.search(r"\b(kurta|kurtas|kameez|qameez)\b", text):
+        return {"category": "Shalwar"}
+    if re.search(r"\bwaist ?coa?t\b|\bwaistcaot\b", text):
+        return {"category": "Waist Coat"}
+    if re.search(r"\b(hoodie|sweatshirts?)\b.*\bwith\b.*\b(trousers?|pants?|joggers?)\b", text):
+        return {"category": "Suits"}
+    if re.search(r"\b(combos?|co[- ]?ords?|suiting|suits?)\b|\b[23]\s*(?:pc|pcs|piece|pieces)\b", text):
+        return {"category": "Suits"}
+    if re.search(r"\b(frocks?|dress|dresses)\b", text):
+        return {"category": "Dresses"}
+    if re.search(r"\bsweat ?shirts?\b", text):
+        return {"category": "Sweatshirts"}
+    if re.search(r"\b(sweaters?|cardigans?)\b", text):
+        return {"category": "Sweaters"}
+    if re.search(r"\bhoodies?\b", text):
+        return {"category": "Hoodies"}
+    if re.search(r"\bjackets?\b", text):
+        return {"category": "Jackets"}
+    if re.search(r"\bt[- ]?shirts?\b|\bpolo\b|\btees?\b", text):
+        return {"category": "T-Shirts"}
+    if re.search(r"\b(jeans|denim)\b", text):
+        return {"category": "Jeans"}
+    if re.search(r"\b(chinos?|pants?|cargo|trousers?|tights?|bottoms?|jog)\b", text):
+        return {"category": "Trousers"}
+    if re.search(r"\b(shalwar|salwar)\b", text):
+        return {"category": "Shalwar"}
+    if re.search(r"\b(kurti|kurtis|shirts?|tops?)\b", text):
+        return {"category": "Shirts"}
+    return None
+
+
+def _ns_with(decision, gender):
+    if not decision:
+        return None
+    return {**decision, "gender": gender}
+
+
+# ---------------- Sana Safinaz ----------------
+_NS_CODE_TITLE = re.compile(r"^[a-z0-9][a-z0-9\-_./]*(\s*\(kids\))?$", re.I)
+
+
+def _ns_sana(product, low, ptype, tags, body):
+    kids = any(t.startswith("kids") or "-kids" in t for t in tags) or bool(re.search(r"\bkids?\b", low))
+    gender = "Kids" if kids else "Women"
+    bl = body.lower()
+
+    if "home" in tags or any(t.startswith("home-") for t in tags) or low.startswith("hm-"):
+        if re.search(r"\b(lounge|pajama|pyjama|robe|nightwear|sleepwear)\b|\bshirt\b", low):
+            return {"category": "Sleepwear", "gender": gender}
+        return _NS_DROP
+
+    if any(t.startswith("accessories-shoes") for t in tags) or ("shoes" in tags and "cut:" not in bl) \
+            or re.search(r"\b(slides?|sandals?|slingbacks?|pumps?|mules?|flats?|heels?|loafers?|sneakers?)\b", low):
+        return {"category": _ns_shoe_type(low, gender), "gender": gender}
+
+    if re.match(r"^unstitched\b", low) or any("unstitched" in t for t in tags):
+        return {"category": "Unstitched", "gender": gender}
+
+    if not (_NS_CODE_TITLE.match(low) and any(c.isdigit() for c in low)):
+        return _ns_with(_ns_by_title(low, gender), gender)
+
+    # sirf code wale titles: description ki "Cut:" aur "Dupatta/Trouser: Included" se
+    if not kids and any("pret-formals" in t or "pret/formal" in t for t in tags):
+        return {"category": "Luxury Wear", "gender": gender}
+    pieces = 1 + _ns_included(_ns_field(body, "Dupatta")) + _ns_included(_ns_field(body, "Trouser"))
+    if re.search(r"p3$", low):
+        pieces = max(pieces, 3)
+    if pieces >= 2 and not kids:
+        return {**_ns_rtw("3 Piece Suits" if pieces >= 3 else "2 Piece Suits"), "gender": gender}
+    if pieces >= 2 and kids:
+        return {"category": "Suits", "gender": gender}
+    cut = _ns_field(body, "Cut").lower()
+    if cut:
+        if re.search(r"culotte", cut):
+            return {"category": "Trousers" if kids else "Culottes", "gender": gender}
+        if re.search(r"trouser|bottom|pant", cut):
+            return {"category": "Trousers", "gender": gender}
+        if re.search(r"shalwar", cut):
+            return {"category": "Shalwar", "gender": gender}
+        if re.search(r"skirt", cut):
+            return {"category": "Skirts", "gender": gender}
+        if re.search(r"dress|maxi|gown|frock", cut):
+            return {"category": "Dresses", "gender": gender}
+        return {"category": "Shirts", "gender": gender}
+    if re.search(r"\bdress\b", bl):
+        return {"category": "Dresses", "gender": gender}
+    if re.search(r"\bskirt\b", bl):
+        return {"category": "Skirts", "gender": gender}
+    if re.search(r"\b(shirt|top|tunic|kurta)\b", bl):
+        return {"category": "Shirts", "gender": gender}
+    return None
+
+
+# ---------------- Beechtree ----------------
+def _ns_beechtree(product, low, ptype, tags, body):
+    kids = ptype.upper().startswith("BTK-")
+    gender = "Kids" if kids else "Women"
+    if "unstitched" in low or ptype.upper() == "BT-UNSTITCHED":
+        return {"category": "Unstitched", "gender": gender}
+    return _ns_with(_ns_by_title(low, gender), gender)
+
+
+# ---------------- Diners ----------------
+def _ns_diners(product, low, ptype, tags, body):
+    vendor = str(product.get("vendor") or "").strip().lower()
+    t = ptype.lower()
+
+    if vendor == "french emporio":
+        gender = "Men" if t.startswith("men") else "Women" if t.startswith("women") else None
+        if not gender:
+            return None
+        return {"category": _ns_shoe_type(low, gender), "gender": gender}
+
+    if vendor in ("d-juniors boys", "d-juniors girls"):
+        return _ns_with(_ns_kids_by_text(low, t), "Kids")
+
+    if vendor == "sohaye":
+        if re.search(r"\b(teens?|infant|girls?|boys?|kids?)\b", t):
+            return _ns_with(_ns_kids_by_text(low, t), "Kids")
+        if t in ("women shawl", "ladies sweater") or re.search(r"\bshawl\b", low):
+            return _NS_DROP  # Diners ke women shawls aur Ladies Sweater nahi rakhne
+        if t.startswith("unstitched"):
+            return {"category": "Unstitched", "gender": "Women"}
+        if t == "accessories":
+            if re.search(r"\b(bags?|tote|clutch|purse|handbag)\b", low):
+                return {"category": "Bags", "gender": "Women"}
+            return None
+        if t.startswith("stoles") or re.search(r"\bdupatta\b", low) and not re.search(r"\b(kurti|shirt|2 ?pc|3 ?pc)\b", low):
+            return {"category": "Dupatta", "gender": "Women"}
+        if t.startswith("2 piece"):
+            return {**_ns_rtw("2 Piece Suits"), "gender": "Women"}
+        if t.startswith("3 piece"):
+            return {**_ns_rtw("3 Piece Suits"), "gender": "Women"}
+        return _ns_with(_ns_by_title(low, "Women"), "Women")
+
+    if vendor == "d man":
+        if re.search(r"\bpocket squares?\b", low) and not re.search(r"\bbelt\b", low) and "tie" in low:
+            return _NS_DROP
+        table = {
+            "shirts": "Shirts", "jeans": "Jeans", "fabric": "Unstitched", "sweater": "Sweaters",
+            "sweatshirt": "Sweatshirts", "casual bottom": "Trousers", "suiting": "Blazers",
+            "blazer": "Blazers", "waist coat": "Waist Coat", "hoodies": "Hoodies",
+            "coats & jackets": "Jackets", "shalwar kameez": "Men's Stitched",
+            "shalwar kameez combo": "Men's Stitched",
+        }
+        if t in table:
+            return {"category": table[t], "gender": "Men"}
+        if t == "trouser":
+            return {"category": "Chinos" if re.search(r"\bchinos?\b", low) else "Trousers", "gender": "Men"}
+        if t in ("t-shirt", "full sleeves t-shirt"):
+            return {"category": "Polo" if re.search(r"\bpolo\b", low) else "T-Shirts", "gender": "Men"}
+        return _ns_with(_ns_men_by_title(low), "Men")
+
+    return None
+
+
+# ---------------- Amir Adnan ----------------
+def _ns_amir(product, low, ptype, tags, body):
+    if re.search(r"\b(fragrance|perfume|attar|cologne|body mist)\b", low):
+        gender = "Men" if re.search(r"\bfor him\b|\bmen\b", low) else "Women" if re.search(r"\bfor her\b|\bwomen\b", low) else "Unisex"
+        return {"category": "Fragrances", "gender": gender}
+    return _ns_with(_ns_men_by_title(low), "Men")
+
+
+# ---------------- The Hijab Company ----------------
+def _ns_hijab(product, low, ptype, tags, body):
+    return {"category": "Modest Wear", "gender": "Women"}
+
+
+_NS_HANDLERS = {
+    "sana safinaz": _ns_sana,
+    "beechtree": _ns_beechtree,
+    "diners": _ns_diners,
+    "amir adnan": _ns_amir,
+    "the hijab company": _ns_hijab,
+}
+
+
+def _ns_decide(brand_key, product):
+    """{'category', 'gender', ['rtw_type']} ya _NS_DROP (nahi rakhna) ya None (samajh nahi aaya)."""
+    title = _ns_title(product)
+    if not title:
+        return _NS_DROP
+    low = title.lower()
+    if _NS_DROP_TITLE.search(low):
+        return _NS_DROP
+    handler = _NS_HANDLERS[brand_key]
+    return handler(
+        product, low, str(product.get("product_type") or "").strip(), _ns_tags(product), _ns_body(product)
+    )
+
+
+_classify_before_ns = classify
+
+
+def classify(title, product_type="", tags="", brand=""):
+    decision = _NS_CTX["decision"]
+    if decision and _is_ns_brand(brand):
+        return decision["category"]
+    return _classify_before_ns(title, product_type, tags, brand)
+
+
+_normalize_before_ns = normalize_product
+
+
+def normalize_product(product, brand, config, collection=""):
+    if not _is_ns_brand(brand):
+        return _normalize_before_ns(product, brand, config, collection)
+    decision = _ns_decide(str(brand).strip().lower(), product)
+    if not isinstance(decision, dict):
+        return None
+    _NS_CTX["decision"] = decision
+    try:
+        item = _normalize_before_ns(product, brand, config, collection)
+    finally:
+        _NS_CTX["decision"] = None
+    if item:
+        item["category"] = decision["category"]
+        item["gender"] = decision["gender"]
+        if decision.get("rtw_type"):
+            item["rtw_type"] = decision["rtw_type"]
+    return item
+
+
+_note_unclassified_before_ns = _note_unclassified
+
+
+def _note_unclassified(brand, product, config):
+    if not _is_ns_brand(brand):
+        return _note_unclassified_before_ns(brand, product, config)
+    title = (product.get("title") or "").strip()
+    if not title or not _has_live_discount(product):
+        return
+    if _ns_decide(str(brand).strip().lower(), product) is not None:
+        return  # ya to category mil gayi ya jaan-boojh kar drop
+    product_type = (product.get("product_type") or "").strip()
+    url = urljoin(f"{config['base_url'].rstrip('/')}/", f"products/{product.get('handle') or ''}")
+    _add_alert(
+        brand,
+        f'[ALERT] {brand}: category samajh nahi aayi: "{title}" (type: {product_type or "-"}) -> {url}',
+    )
 
 if __name__ == "__main__":
     raise SystemExit(main())

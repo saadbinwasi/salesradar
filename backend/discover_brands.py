@@ -290,6 +290,26 @@ BRANDS = [
         "brand_name": "Alkaram",
         "homepage": "https://www.alkaramstudio.com",
     },
+    {
+        "brand_name": "Sana Safinaz",
+        "homepage": "https://www.sanasafinaz.com",
+    },
+    {
+        "brand_name": "Beechtree",
+        "homepage": "https://beechtree.pk",
+    },
+    {
+        "brand_name": "Diners",
+        "homepage": "https://diners.com.pk",
+    },
+    {
+        "brand_name": "Amir Adnan",
+        "homepage": "https://amiradnan.com",
+    },
+    {
+        "brand_name": "The Hijab Company",
+        "homepage": "https://thehijabcompany.pk",
+    },
 ]
 
 
