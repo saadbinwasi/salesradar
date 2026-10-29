@@ -28,14 +28,14 @@ MENU_GROUPS = {
         ("Winter & Layers", ["Jackets", "Sweaters", "Hoodies", "Blazers", "Pullovers"]),
         ("Shoes", ["Footwear", "Slides", "Sandals", "Slingback", "Mini Heels", "Pumps", "Wedges",
                    "Stilettos", "Boots", "Kitten Heels"]),
-        ("Accessories & More", ["Accessories", "Sleepwear"]),
+        ("Accessories & More", ["Accessories", "Fragrances", "Sleepwear"]),
     ],
     "kids": [
-        ("Shirts & Tops", ["Shirts", "T-Shirts", "Hoodies", "Sweaters"]),
+        ("Shirts & Tops", ["Shirts", "T-Shirts", "Polo"]),
         ("Bottoms", ["Trousers", "Jeans", "Shorts", "Skirts"]),
         ("Eastern", ["Shalwar", "Modest Wear"]),
         ("Shoes", ["Footwear", "Sandals"]),
-        ("Winter & Layers", ["Jackets"]),
+        ("Winter & Layers", ["Jackets", "Hoodies", "Sweaters", "Sweatshirts"]),
     ],
 }
 
@@ -95,7 +95,11 @@ def build_menu_tree(products, normalize_gender, normalize_category, rule_groups,
 
     genders = []
     for gender_id, gender_label in GENDERS:
-        subset = [record for record in records if record[1] == gender_id]
+        # Unisex products Men aur Women dono mein aate hain (Kids mein nahi).
+        subset = [
+            record for record in records
+            if record[1] == gender_id or (record[1] == "unisex" and gender_id in ("men", "women"))
+        ]
         categories = []
         for label in set(labels.values()):
             match = make_matcher(label)
