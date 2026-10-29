@@ -136,9 +136,11 @@ def test_kids_have_their_own_groups(monkeypatch):
     for name in ("Shirts & Tops", "Bottoms", "Eastern", "Shoes"):
         assert name in cats
     assert "Dresses" in cats  # kisi group mein nahi, alag row
-    assert "Jackets" in cats  # group mein sirf ek member hai, to alag rehta hai
-    assert "Winter & Layers" not in cats
-    for name in ("Shirts & Tops", "Bottoms", "Eastern", "Shoes"):
+    # Kids: Jackets + Hoodies ab "Winter & Layers" group mein hain
+    assert "Winter & Layers" in cats
+    assert "Jackets" not in cats
+    assert {"Hoodies", "Jackets"} <= {c["name"] for c in cats["Winter & Layers"]["children"]}
+    for name in ("Shirts & Tops", "Bottoms", "Eastern", "Shoes", "Winter & Layers"):
         assert total(client, gender="kids", category=name) == cats[name]["count"]
         for child in cats[name]["children"]:
             assert total(client, gender="kids", category=child["name"]) == child["count"]
