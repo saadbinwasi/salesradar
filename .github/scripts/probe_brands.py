@@ -1,85 +1,121 @@
-import re, time, requests
+"""Probe 5: har naye brand ki sale-jaisi collections, har ek mein asli discount wale products,
+aur kam se kam kitni collections se saare discount wale products aa jate hain (greedy).
+Sirf parhta hai. Kuch badalta nahi."""
+import re
+import time
 
-H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-     "Accept": "application/json"}
-HTML = {**H, "Accept": "text/html,application/xhtml+xml"}
+import requests
+
+BRANDS = {
+    "Bonanza Satrangi": "https://bonanzasatrangi.com",
+    "Breakout": "https://breakout.com.pk",
+    "Maria B.": "https://mariab.pk",
+    "Edenrobe": "https://edenrobe.com",
+    "Alkaram": "https://www.alkaramstudio.com",
+}
+SALEISH = re.compile(r"sale|off|discount|clearance|flat|upto|deal|%|percent|loose|formals?-", re.I)
+JUNK = re.compile(r"copy|old|ghost|test|draft|hello2026", re.I)
+
+s = requests.Session()
+s.headers.update({
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0 Safari/537.36",
+    "Accept": "application/json",
+})
 
 
-def fetch(url, headers=H):
-    r = None
-    for _ in range(4):
-        try:
-            r = requests.get(url, headers=headers, timeout=30)
-        except Exception as e:
-            print("   ERR", type(e).__name__, url)
-            time.sleep(5)
-            continue
+def get(url, params=None):
+    for attempt in range(5):
+        r = s.get(url, params=params, timeout=40)
         if r.status_code == 429:
-            time.sleep(min(int(r.headers.get("retry-after", "30") or 30), 65))
+            time.sleep(10 * (attempt + 1))
             continue
-        break
+        return r
     return r
 
 
-def collection(base, handle, pages=10):
-    out = {}
-    for page in range(1, pages + 1):
-        r = fetch(f"{base}/collections/{handle}/products.json?limit=250&page={page}")
-        if r is None or r.status_code != 200:
-            print("   HTTP", getattr(r, "status_code", None), handle)
+def collections(base):
+    found = []
+    for page in range(1, 6):
+        r = get(f"{base}/collections.json", {"limit": 250, "page": page})
+        if r.status_code != 200:
             break
-        items = r.json().get("products") or []
-        if not items:
+        batch = r.json().get("collections", [])
+        if not batch:
             break
-        for p in items:
-            out[p["id"]] = p
-        time.sleep(1.2)
-    return out
+        found += batch
+        if len(batch) < 250:
+            break
+        time.sleep(0.4)
+    return found
 
 
-def text_of(html):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html or ""))
+def discounted(p):
+    for v in p.get("variants") or []:
+        try:
+            price = float(v.get("price") or 0)
+            cmp_ = float(v.get("compare_at_price") or 0)
+        except ValueError:
+            continue
+        if v.get("available") is True and price > 0 and cmp_ > price:
+            return True
+    return False
 
 
-def tags(p):
-    t = p.get("tags") or []
-    if isinstance(t, str):
-        t = [x.strip() for x in t.split(",")]
-    return [str(x).lower() for x in t]
+def products_of(base, handle):
+    items = []
+    for page in range(1, 26):
+        r = get(f"{base}/collections/{handle}/products.json", {"limit": 250, "page": page})
+        if r.status_code != 200:
+            break
+        batch = r.json().get("products", [])
+        items += batch
+        if len(batch) < 250:
+            break
+        time.sleep(0.4)
+    return items
 
 
-print("=" * 70 + "\nPART A: Maria B. Loose Fabrics")
-seen = {}
-for h in ["flat-20", "flat-30", "flat-40"]:
-    seen.update(collection("https://mariab.pk", h))
-print("kul unique:", len(seen))
-for wanted, n in (("Loose Fabrics", 16), ("Unstitched Lawn", 1), ("Stitched Lawn", 1)):
-    rows = [p for p in seen.values() if (p.get("product_type") or "") == wanted]
-    print(f"\n=== {wanted}: {len(rows)} products (pehle {n})")
-    for p in rows[:n]:
-        v = p.get("variants") or []
-        print(f" * {p.get('title','')[:70]} | options={[o.get('name') for o in p.get('options', [])]} | variants={[x.get('title') for x in v][:3]}")
-        print(f"     tags: {', '.join(tags(p)[:12])}")
-        print(f"     body: {text_of(p.get('body_html'))[:320]}")
+for brand, base in BRANDS.items():
+    print("=" * 70)
+    print(brand, base)
+    try:
+        cols = collections(base)
+    except Exception as e:  # noqa: BLE001
+        print("  collections.json fail:", e)
+        continue
+    cand = [c for c in cols if SALEISH.search(c.get("handle", "") + " " + c.get("title", ""))]
+    print(f"  kul collections: {len(cols)} | sale-jaisi: {len(cand)}")
+    data = {}
+    for c in cand:
+        h = c["handle"]
+        try:
+            prods = products_of(base, h)
+        except Exception as e:  # noqa: BLE001
+            print(f"  {h}: fail {e}")
+            continue
+        ids = {str(p["id"]) for p in prods if discounted(p)}
+        data[h] = (c.get("title", ""), len(prods), ids)
+        time.sleep(0.3)
 
-print("\n" + "=" * 70 + "\nPART B: Bonanza Fragrance gender (description ya page se)")
-BASE = "https://bonanzasatrangi.com"
-GEN = re.compile(r"gender[\s:\-]*([a-z]+)", re.I)
-bz = collection(BASE, "azadi-sale-26-copy", pages=6)
-frag = [p for p in bz.values() if (p.get("product_type") or "") == "Fragrance"]
-print("Fragrance products:", len(frag))
-counts = {"body": 0, "page": 0, "none": 0}
-for p in frag:
-    m = GEN.search(text_of(p.get("body_html")))
-    src = "body"
-    if not m:
-        src = "page"
-        r = fetch(f"{BASE}/products/{p['handle']}", HTML)
-        m = GEN.search(text_of(r.text)) if r is not None and r.status_code == 200 else None
-        time.sleep(1.2)
-    if not m:
-        src = "none"
-    counts[src] += 1
-    cue = [t for t in tags(p) if re.search(r"\b(him|her|men|women|ladies|unisex)\b", t)]
-    print(f"  {p.get('title','')[:34]:34} | {src:4} | gender={m.group(1) if m else '-':8} | tag-cue={cue[:3]}")
-print("\nginti (kahan se mila):", counts)
+    print("\n  --- har collection: handle | title | products | discount wale ---")
+    for h, (t, n, ids) in sorted(data.items(), key=lambda kv: -len(kv[1][2])):
+        flag = "  [JUNK?]" if JUNK.search(h + " " + t) else ""
+        print(f"  {h:46} | {t[:34]:34} | {n:5} | {len(ids):5}{flag}")
+
+    allids = set().union(*[v[2] for v in data.values()]) if data else set()
+    print(f"\n  UNION (sab sale-jaisi): {len(allids)} discount wale products")
+
+    print("  --- greedy: kam se kam collections jo sab cover karein (JUNK chhod kar) ---")
+    covered, chosen = set(), []
+    pool = {h: v for h, v in data.items() if not JUNK.search(h + " " + v[0])}
+    while True:
+        best = max(pool.items(), key=lambda kv: len(kv[1][2] - covered), default=None)
+        if not best or not (best[1][2] - covered):
+            break
+        gain = len(best[1][2] - covered)
+        covered |= best[1][2]
+        chosen.append((best[0], gain))
+        pool.pop(best[0])
+    for h, gain in chosen:
+        print(f"   + {h:46} naye: {gain}")
+    print(f"  covered {len(covered)} / union {len(allids)}")
