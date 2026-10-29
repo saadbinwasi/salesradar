@@ -1661,7 +1661,7 @@ export default function App() {
             setPage("home");
           }}
         >
-          <img src="/salesman-logo.png" alt="Salesman" className="site-logo-img" />
+          <img src="/salesman-logo.png" alt="Salesman" className="site-logo-img" style={{ height: "clamp(26px, 7vw, 32px)", width: "auto", display: "block" }} />
         </a>
 
         <nav className="nav-links" aria-label="Main navigation">
