@@ -1730,16 +1730,17 @@ button {
 }
 
 /* Salesman logo image (navbar + mobile menu) */
-.site-logo-img {
-  height: 36px;
-  width: auto;
+img.site-logo-img {
+  height: 32px !important;
+  width: auto !important;
+  max-width: none !important;
   display: block;
 }
-.mnav-logo .site-logo-img {
-  height: 30px;
+.mnav-logo img.site-logo-img {
+  height: 28px !important;
 }
 @media (max-width: 640px) {
-  .site-logo-img {
-    height: 30px;
+  img.site-logo-img {
+    height: 28px !important;
   }
 }
