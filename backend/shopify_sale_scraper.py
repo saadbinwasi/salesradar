@@ -1456,5 +1456,51 @@ def _note_unclassified(brand, product, config):
         f'[ALERT] {brand}: category samajh nahi aayi: "{title}" (type: {product_type or "-"}) -> {url}',
     )
 
+# ==========================================
+# Sana Safinaz: fragrances (Women), cushions aur shorts nahi; Beechtree kids dupatta
+# ==========================================
+_NS_SANA_FRAGRANCE_HANDLES = {
+    "cafe-rose", "velvet-citrus", "pink-rush", "wild-flower",
+    "muse-pf26-mse-004", "echo-pf26-eho-005", "halo-pf26-hlo-003", "aura-pf26-ara-006",
+}
+_NS_SANA_FRAGRANCE_TITLES = {
+    "cafe rose", "velvet citrus", "pink rush", "wild flower", "muse", "echo", "halo", "aura",
+}
+_ns_sana_before_extras = _ns_sana
+
+
+def _ns_sana(product, low, ptype, tags, body):
+    handle = str(product.get("handle") or "").strip().lower()
+    bl = body.lower()
+    head = low + " " + " ".join(tags) + " " + bl[:400]
+    # cushion (ghar ka saaman) aur shorts: nahi rakhna
+    if re.search(r"\bcushions?\b", head) or re.search(r"-hm\d\d-", handle):
+        return _NS_DROP
+    if re.search(r"\bshorts\b", low):
+        return _NS_DROP
+    # fragrances: Women
+    if (
+        handle in _NS_SANA_FRAGRANCE_HANDLES
+        or (low in _NS_SANA_FRAGRANCE_TITLES and "cut:" not in bl)
+        or (re.search(r"-pf\d\d-", handle) and not _NS_CODE_TITLE.match(low))
+        or re.search(r"\b(eau de|parfum|perfume|fragrance|body mist|top notes?|base notes?)\b", head)
+    ):
+        return {"category": "Fragrances", "gender": "Women"}
+    return _ns_sana_before_extras(product, low, ptype, tags, body)
+
+
+_ns_beechtree_before_dupatta = _ns_beechtree
+
+
+def _ns_beechtree(product, low, ptype, tags, body):
+    if ptype.upper().startswith("BTK-") and re.search(r"\b(dupatta|stole)\b", low):
+        return {"category": "Dupatta", "gender": "Kids"}
+    return _ns_beechtree_before_dupatta(product, low, ptype, tags, body)
+
+
+_NS_HANDLERS["sana safinaz"] = _ns_sana
+_NS_HANDLERS["beechtree"] = _ns_beechtree
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
