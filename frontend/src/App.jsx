@@ -1661,7 +1661,7 @@ export default function App() {
             setPage("home");
           }}
         >
-          Sale<span>Radar</span>
+          <img src="/salesman-logo.png" alt="Salesman" className="site-logo-img" />
         </a>
 
         <nav className="nav-links" aria-label="Main navigation">

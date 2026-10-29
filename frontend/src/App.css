@@ -1728,3 +1728,18 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Salesman logo image (navbar + mobile menu) */
+.site-logo-img {
+  height: 36px;
+  width: auto;
+  display: block;
+}
+.mnav-logo .site-logo-img {
+  height: 30px;
+}
+@media (max-width: 640px) {
+  .site-logo-img {
+    height: 30px;
+  }
+}
