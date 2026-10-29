@@ -54,6 +54,31 @@ BRANDS = {
         "collections": ["11-11-sale-on-all-items", "birthday-sale", "clearance-sale"],
         "output_file": "sowears_products.json",
     },
+    "Bonanza Satrangi": {
+        "base_url": "https://bonanzasatrangi.com",
+        "collections": ["sale-26"],
+        "output_file": "bonanza_satrangi_products.json",
+    },
+    "Breakout": {
+        "base_url": "https://breakout.com.pk",
+        "collections": ["sale", "flat-30"],
+        "output_file": "breakout_products.json",
+    },
+    "Maria B.": {
+        "base_url": "https://mariab.pk",
+        "collections": ["sale-view-all", "all-sale"],
+        "output_file": "mariab_products.json",
+    },
+    "Edenrobe": {
+        "base_url": "https://edenrobe.com",
+        "collections": ["sale"],
+        "output_file": "edenrobe_products.json",
+    },
+    "Alkaram": {
+        "base_url": "https://www.alkaramstudio.com",
+        "collections": ["sale"],
+        "output_file": "alkaram_products.json",
+    },
 }
 
 session = requests.Session()
@@ -159,6 +184,7 @@ def _classify_core(title, product_type="", tags="", brand=""):
     ptoks = tokens(product_type)
     text = f"{title} {product_type}".casefold().replace("co-ord", "coord")
     text = text.replace("co ord", "coord")
+    text = text.replace("un stitched", "unstitched")
     toks = tokens(text)
 
     if "home" in ptoks:
@@ -636,7 +662,9 @@ def scrape_brand(brand, config):
             saved.append(item)
         else:
             skipped += 1
+            _note_unclassified(brand, product, config)
 
+    _flush_alerts(brand)
     saved.sort(key=lambda item: item["price"])
 
     try:
@@ -755,6 +783,231 @@ def normalize_product(product, brand, config, collection=""):
             item["gender"] = "Kids"
     return item
 
+
+# ==========================================
+# NAYE BRANDS (Bonanza Satrangi, Breakout, Maria B., Edenrobe, Alkaram)
+# + perfume ka gender + "category samajh nahi aayi" alerts
+# ==========================================
+NEW_BRANDS = {"bonanza satrangi", "breakout", "maria b.", "edenrobe", "alkaram"}
+
+_ALERTS = {}  # brand -> [line, ...]; scrape_brand ke baad print hoti hain
+
+
+def _is_new_brand(brand):
+    return str(brand or "").strip().lower() in NEW_BRANDS
+
+
+def _tags_string(tags):
+    if isinstance(tags, (list, tuple)):
+        return " ".join(str(t) for t in tags)
+    return str(tags or "")
+
+
+_NECKTIE = re.compile(r"\b(neck ?ties?|bow ?ties?)\b", re.I)
+_DROP_TYPE_TOKENS = {
+    "cap", "caps", "beanie", "beanies", "glove", "gloves", "charm", "charms",
+    "tie", "ties", "necktie", "neckties", "beauty", "makeup", "cosmetics",
+}
+_DROP_TITLE_TOKENS = {"beanie", "beanies", "glove", "gloves"}
+_DROP_TAG_TOKENS = {"beauty", "makeup", "cosmetics"}
+
+
+def _is_intentional_drop(title, product_type="", tags=""):
+    """Jo cheezein jaan-boojh kar nahi rakhni (caps, gloves, charms, ties, beauty)."""
+    ptoks = tokens(product_type)
+    if ptoks & _DROP_TYPE_TOKENS:
+        return True
+    if tokens(title) & _DROP_TITLE_TOKENS or _NECKTIE.search(str(title or "")):
+        return True
+    return bool(tokens(_tags_string(tags)) & _DROP_TAG_TOKENS)
+
+
+_classify_before_new_brands = classify
+
+
+def classify(title, product_type="", tags="", brand=""):
+    if not _is_new_brand(brand):
+        return _classify_before_new_brands(title, product_type, tags, brand)
+
+    brand_key = str(brand).strip().lower()
+    if _is_intentional_drop(title, product_type, tags):
+        return None
+
+    ptoks = tokens(product_type)
+    ttoks = tokens(title)
+    if (ptoks | ttoks) & {"abaya", "abayas", "burqa", "jilbab"}:
+        return "Modest Wear"
+    if "rts" in ttoks or "rts" in ptoks:  # Alkaram RTS = ready to stitch = kapra
+        return "Unstitched"
+    if brand_key == "maria b." and {"luxury", "formals"} <= ptoks:
+        return "Luxury Wear"
+
+    result = _classify_before_new_brands(title, product_type, tags, brand)
+    if result is None and "jumper" in ttoks:
+        return "Sweaters"
+    return result
+
+
+# ---------- perfume ka gender ----------
+_GENDER_MEN = {"men", "mens", "man", "male", "gents", "gentlemen", "him"}
+_GENDER_WOMEN = {"women", "womens", "woman", "ladies", "lady", "female", "her"}
+_GENDER_FIELD = re.compile(
+    r"\bgender\b\s*[:\-–]?\s*"
+    r"(unisex|men|women|male|female|for\s+him|for\s+her|for\s+men|for\s+women|him|her|ladies|gents)\b",
+    re.I,
+)
+MAX_PAGE_LOOKUPS = 40
+
+
+def _gender_from_words(text):
+    toks = tokens(text)
+    found = set()
+    if toks & _GENDER_MEN:
+        found.add("Men")
+    if toks & _GENDER_WOMEN:
+        found.add("Women")
+    if "unisex" in toks:
+        found.add("Unisex")
+    if "Unisex" in found or len(found) > 1:
+        return "Unisex"
+    return next(iter(found), None)
+
+
+def _plain_text(html):
+    import html as _html
+    return _html.unescape(re.sub(r"<[^>]+>", " ", str(html or "")))
+
+
+def _gender_from_field(html):
+    match = _GENDER_FIELD.search(_plain_text(html))
+    return _gender_from_words(match.group(1)) if match else None
+
+
+_page_lookups = {"count": 0}
+
+
+def _gender_from_page(url):
+    if not url or _page_lookups["count"] >= MAX_PAGE_LOOKUPS:
+        return None
+    _page_lookups["count"] += 1
+    try:
+        response = session.get(url, timeout=REQUEST_TIMEOUT, headers={"Accept": "text/html"})
+        time.sleep(1)
+        if response.status_code != 200:
+            return None
+        return _gender_from_field(response.text)
+    except requests.RequestException:
+        return None
+
+
+def fragrance_gender(product, product_url="", use_page=False):
+    """(gender, source). Pehle tags, phir description ki 'Gender:' line, phir product page."""
+    found = _gender_from_words(_tags_string(product.get("tags")))
+    if found:
+        return found, "tags"
+    found = _gender_from_field(product.get("body_html"))
+    if found:
+        return found, "description"
+    if use_page:
+        found = _gender_from_page(product_url)
+        if found:
+            return found, "page"
+    return None, "none"
+
+
+def _add_alert(brand, line):
+    _ALERTS.setdefault(brand, []).append(line)
+
+
+_normalize_before_fragrance = normalize_product
+
+_VENDOR_GENDER_FALLBACK = True
+
+
+def normalize_product(product, brand, config, collection=""):
+    item = _normalize_before_fragrance(product, brand, config, collection)
+    if not item:
+        return item
+
+    new_brand = _is_new_brand(brand)
+
+    # Bonanza jaise brands: tags/title mein gender nahi, vendor mein hota hai ("Summer '26 Women Pret")
+    if new_brand and item.get("gender") == "Women":
+        direct = detect_gender(
+            item["title"], item["product_type"], tag_text(product), collection, default=None
+        )
+        if direct is None:
+            by_vendor = detect_gender(str(product.get("vendor") or ""), default=None)
+            if by_vendor:
+                item["gender"] = by_vendor
+
+    if item.get("category") == "Fragrances" and item.get("gender") != "Kids":
+        gender, source = fragrance_gender(product, item["product_url"], use_page=new_brand)
+        if gender:
+            item["gender"] = gender
+        elif new_brand:
+            item["gender"] = "Unisex"  # Men aur Women dono mein dikhega
+            _add_alert(
+                brand,
+                f'[ALERT] {brand}: perfume ka gender nahi mila, dono mein daal diya: '
+                f'"{item["title"]}" -> {item["product_url"]}',
+            )
+    return item
+
+
+# ---------- "category samajh nahi aayi" ----------
+MAX_ALERTS_PER_BRAND = 15
+
+
+def _has_live_discount(product):
+    for variant in product.get("variants") or []:
+        if variant.get("available") is not True:
+            continue
+        price = money_to_number(variant.get("price"))
+        original = money_to_number(variant.get("compare_at_price"))
+        if price and original and original > price:
+            return True
+    return False
+
+
+def _note_unclassified(brand, product, config):
+    title = (product.get("title") or "").strip()
+    product_type = (product.get("product_type") or "").strip()
+    if not title or not _has_live_discount(product):
+        return
+    tags = tag_text(product)
+    if _is_intentional_drop(title, product_type, tags) or _is_home(title, product_type):
+        return
+    if classify(title, product_type, tags, brand):
+        return
+    url = urljoin(f"{config['base_url'].rstrip('/')}/", f"products/{product.get('handle') or ''}")
+    _ALERTS.setdefault(brand, []).append(("unclassified", title, product_type, url))
+
+
+def _flush_alerts(brand):
+    """Is brand ke alerts print karo; runner '[ALERT] ' wali lines Slack ko bhejta hai."""
+    items = _ALERTS.pop(brand, [])
+    plain = [i for i in items if isinstance(i, str)]
+    unclassified = [i for i in items if isinstance(i, tuple)]
+
+    for line in plain[:MAX_ALERTS_PER_BRAND]:
+        print(line)
+    if len(plain) > MAX_ALERTS_PER_BRAND:
+        print(f"[ALERT] {brand}: perfume gender ke {len(plain) - MAX_ALERTS_PER_BRAND} aur alerts (log dekho)")
+
+    if not unclassified:
+        return
+    if _is_new_brand(brand):
+        for _tag, title, ptype, url in unclassified[:MAX_ALERTS_PER_BRAND]:
+            print(f'[ALERT] {brand}: category samajh nahi aayi: "{title}" (type: {ptype or "-"}) -> {url}')
+        if len(unclassified) > MAX_ALERTS_PER_BRAND:
+            print(f"[ALERT] {brand}: aur {len(unclassified) - MAX_ALERTS_PER_BRAND} products ki category samajh nahi aayi (log dekho)")
+    else:
+        _tag, title, _ptype, url = unclassified[0]
+        print(
+            f'[ALERT] {brand}: {len(unclassified)} products ki category samajh nahi aayi, '
+            f'misaal: "{title}" -> {url}'
+        )
 
 if __name__ == "__main__":
     raise SystemExit(main())

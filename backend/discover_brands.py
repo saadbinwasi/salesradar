@@ -270,6 +270,26 @@ BRANDS = [
         "brand_name": "Wear Cocoon",
         "homepage": "https://www.cocoon.pk",
     },
+    {
+        "brand_name": "Bonanza Satrangi",
+        "homepage": "https://bonanzasatrangi.com",
+    },
+    {
+        "brand_name": "Breakout",
+        "homepage": "https://breakout.com.pk",
+    },
+    {
+        "brand_name": "Maria B.",
+        "homepage": "https://mariab.pk",
+    },
+    {
+        "brand_name": "Edenrobe",
+        "homepage": "https://edenrobe.com",
+    },
+    {
+        "brand_name": "Alkaram",
+        "homepage": "https://www.alkaramstudio.com",
+    },
 ]
 
 

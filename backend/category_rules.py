@@ -519,3 +519,80 @@ def rtw_type_of(product):
     if category == "modest wear":
         return modest_type_of(product)
     return _rtw_type_of_before_bags(product)
+
+
+# ==========================================================
+# NAYE BRANDS: Kids polo + Ready To Wear ke types (Alkaram, Bonanza, ...)
+# ==========================================================
+_NEW_BRAND_KEYS = {"bonanza satrangi", "breakout", "maria b.", "edenrobe", "alkaram"}
+_KIDS_GENDERS = {"kids", "kid", "boys", "girls"}
+
+_display_category_before_kids_polo = display_category
+
+
+def display_category(product):
+    """Kids ki 'Shirts' mein se jin ke TITLE mein polo ho, wo POLO. (Type ka naam nahi dekhte:
+    Edenrobe ke 'Boys Polo Shirts' type mein 'Check Shirt' bhi hota hai.)"""
+    result = _display_category_before_kids_polo(product)
+    if (
+        _clean(result) == "shirts"
+        and _clean(product.get("gender")) in _KIDS_GENDERS
+        and _APPAREL_POLO.search(str(product.get("title") or "").lower())
+    ):
+        return "POLO"
+    return result
+
+
+_NB_GARMENTS = {
+    "shirt", "kameez", "qameez", "kurta", "kurti", "trouser", "trousers", "shalwar",
+    "salwar", "dupatta", "pajama", "pyjama", "pants", "capri", "tights", "stole",
+    "shawl", "jacket", "waistcoat", "coat", "top", "tunic",
+}
+_NB_ONE_PIECE = _re.compile(r"\b(1|one)\s*[- ]?\s*(piece|pc|pcs)\b")
+
+
+def _nb_garments_in_title(title):
+    """'RTW | SHIRT, TROUSER & DUPATTA' -> (3, {shirt, trouser, dupatta}); samajh na aaye to (0, set())."""
+    text = _clean(title)
+    text = _re.sub(r"^(rtw|rts|ready to wear)\s*\|\s*", "", text)
+    text = text.split("|")[0]
+    parts = [part.strip() for part in _re.split(r",|&|\band\b|\+", text) if part.strip()]
+    words = set()
+    for part in parts:
+        found = set(_re.findall(r"[a-z]+", part))
+        if not found or not found <= _NB_GARMENTS:
+            return 0, set()
+        words |= found
+    return len(parts), words
+
+
+def _nb_rtw_type(product):
+    title = _clean(product.get("title"))
+    if _NB_ONE_PIECE.search(title):
+        return "Shirts & Tops"
+    count, words = _nb_garments_in_title(title)
+    if count == 2 and words & {"shalwar", "salwar"}:
+        return "Suits"
+    if count == 2:
+        return "2 Piece Suits"
+    if count == 3:
+        return "3 Piece Suits"
+    if count >= 4:
+        return "4 Piece Suits"
+    if count == 1:
+        return "Kurtas" if words & {"kurta", "kurti"} else "Shirts & Tops"
+    return None
+
+
+_rtw_type_before_new_brands = rtw_type_of
+
+
+def rtw_type_of(product):
+    if (
+        _clean(product.get("category")) == "ready to wear"
+        and _clean(product.get("brand")) in _NEW_BRAND_KEYS
+    ):
+        found = _nb_rtw_type(product)
+        if found:
+            return found
+    return _rtw_type_before_new_brands(product)

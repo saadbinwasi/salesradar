@@ -89,6 +89,11 @@ PRODUCT_SCRAPERS = [
             "limelight_products.json",
             "junaidjamshed_products.json",
             "sowears_products.json",
+            "bonanza_satrangi_products.json",
+            "breakout_products.json",
+            "mariab_products.json",
+            "edenrobe_products.json",
+            "alkaram_products.json",
         ],
     },
     # NOTE: Lulusar ke feed mein abhi compare_at_price nahi, isliye 0 products
@@ -261,6 +266,18 @@ def size_alerts(script, output):
             "KHAADI_SIZE_WORKERS kam karo (4-5)."
         )
 
+    return notes
+
+
+def marker_alerts(output):
+    """Scraper ki '[ALERT] ...' lines Slack ke liye (jaise perfume ka gender nahi mila)."""
+    notes = [
+        line.strip()[len("[ALERT] "):]
+        for line in str(output).splitlines()
+        if line.strip().startswith("[ALERT] ")
+    ]
+    if len(notes) > 25:
+        notes = notes[:25] + [f"... aur {len(notes) - 25} alerts (log dekho)"]
     return notes
 
 
@@ -526,7 +543,7 @@ def step_script(step_id, label, script, outputs):
 
     lowered = output.lower()
     warnings = [m for m in LIMIT_MARKERS if m in lowered]
-    alerts = size_alerts(script, output)
+    alerts = size_alerts(script, output) + marker_alerts(output)
 
     updated = False
     rejected = []

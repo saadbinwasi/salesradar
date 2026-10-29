@@ -448,6 +448,11 @@ def get_all_products():
         BASE_DIR / "junaidjamshed_products.json",
         BASE_DIR / "image_products.json",
         BASE_DIR / "cocoon_products.json",
+        BASE_DIR / "bonanza_satrangi_products.json",
+        BASE_DIR / "breakout_products.json",
+        BASE_DIR / "mariab_products.json",
+        BASE_DIR / "edenrobe_products.json",
+        BASE_DIR / "alkaram_products.json",
         PRODUCTS_FILE,
     ]
 
@@ -615,6 +620,13 @@ def normalize_gender(value):
     return aliases.get(value, value)
 
 
+def gender_matches(product_gender, wanted_gender):
+    """Unisex products Men aur Women dono ki list mein aate hain."""
+    if product_gender == wanted_gender:
+        return True
+    return product_gender == "unisex" and wanted_gender in ("men", "women")
+
+
 CATEGORY_ALIASES = {
     "jean": "jeans",
     "jeans": "jeans",
@@ -657,7 +669,13 @@ def product_matches_group(product, requested_category):
     wanted = str(requested_category or "").strip().lower().replace("\u2019", "'")
 
     # Menu ka group (jaise "Bottoms"): us ke kisi bhi member se match ho to chalega.
-    members = MENU_GROUP_MEMBERS.get((normalize_gender(product.get("gender")), wanted))
+    product_gender = normalize_gender(product.get("gender"))
+    if product_gender == "unisex":
+        members = (MENU_GROUP_MEMBERS.get(("men", wanted)) or []) + (
+            MENU_GROUP_MEMBERS.get(("women", wanted)) or []
+        )
+    else:
+        members = MENU_GROUP_MEMBERS.get((product_gender, wanted))
     if members:
         return any(product_matches_group(product, member) for member in members)
 
@@ -711,6 +729,11 @@ KNOWN_BRANDS = {
     "lulusar.com": "Lulusar",
     "cocoon.pk": "Wear Cocoon",
     "imagepakistan.net": "Image",
+    "bonanzasatrangi.com": "Bonanza Satrangi",
+    "breakout.com.pk": "Breakout",
+    "mariab.pk": "Maria B.",
+    "edenrobe.com": "Edenrobe",
+    "alkaramstudio.com": "Alkaram",
 }
 
 
@@ -1208,7 +1231,7 @@ def get_sale_products(
         wanted_gender = normalize_gender(gender)
         products = [
             product for product in products
-            if normalize_gender(product.get("gender")) == wanted_gender
+            if gender_matches(normalize_gender(product.get("gender")), wanted_gender)
         ]
 
     if category:
