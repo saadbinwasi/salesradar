@@ -1,0 +1,89 @@
+/* Salesman scooter loader. Needs the "Bricolage Grotesque" (800) and "Outfit" fonts,
+   or it falls back to the system font. */
+.sl-root {
+  --sl-cream: #fbf7ee;
+  --sl-purple: #2a1b5c;
+  --sl-coral: #ff6b3d;
+  --sl-muted: #6b6780;
+  --sl-sh: clamp(150px, 26vw, 290px);          /* scooter height */
+  --sl-sw: calc(var(--sl-sh) * 860 / 730);     /* scooter width */
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--sl-cream);
+  font-family: Outfit, system-ui, sans-serif;
+  transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1), visibility 0s linear 0.75s;
+}
+.sl-root.is-out { transform: translateY(-100%); visibility: hidden; }
+
+.sl-road { position: relative; width: 100%; height: var(--sl-sh); }
+.sl-road::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--sl-sh) * 0.03);
+  height: 3px;
+  background: radial-gradient(circle, #cfc4f2 1.5px, transparent 2px) 0 0 / 18px 3px repeat-x;
+}
+
+.sl-word {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -46%);
+  margin: 0;
+  white-space: nowrap;
+  font-family: "Bricolage Grotesque", Outfit, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: calc(var(--sl-sh) * 0.62);
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  color: var(--sl-purple);
+  clip-path: inset(-10% 100% -10% 0);
+}
+.sl-dot { color: var(--sl-coral); }
+
+.sl-scooter {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  width: var(--sl-sw);
+  height: var(--sl-sh);
+  will-change: transform;
+  transform: translateX(-120%);
+}
+.sl-scooter img { display: block; width: 100%; height: 100%; user-select: none; }
+
+.sl-tag {
+  margin: calc(var(--sl-sh) * 0.16) 0 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: clamp(16px, 2.2vw, 22px);
+  font-weight: 600;
+  color: var(--sl-muted);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.sl-tag b { color: var(--sl-purple); font-weight: 700; }
+.sl-root.show-tag .sl-tag { opacity: 1; transform: none; }
+.sl-root.fade .sl-word,
+.sl-root.fade .sl-tag { opacity: 0; transition: opacity 0.35s ease; }
+
+@media (max-width: 560px) {
+  .sl-root { --sl-sh: clamp(110px, 34vw, 160px); }
+  .sl-word { font-size: calc(var(--sl-sh) * 0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-word { clip-path: none !important; }
+  .sl-tag { opacity: 1; transform: none; }
+  .sl-scooter { display: none; }
+}

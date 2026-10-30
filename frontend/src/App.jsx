@@ -675,6 +675,8 @@ function RecentlyAdded({ brands, onPick }) {
 /*  App                                                                */
 /* ------------------------------------------------------------------ */
 
+import ScooterLoader from "./components/Scooter/ScooterLoader.jsx";
+
 export default function App() {
   const [page, setPage] = useState("home");
   const [isAdminRoute, setIsAdminRoute] = useState(
@@ -828,6 +830,41 @@ export default function App() {
 
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadingBrands, setLoadingBrands] = useState(true);
+
+  // Salesman scooter loader: pehli baar home ka data aur fonts aane tak dikhta hai,
+  // phir ek hi baar swipe-up. Baad ki loadings par dobara nahi aata.
+  const [fontsReady, setFontsReady] = useState(false);
+  const [bootDone, setBootDone] = useState(false);
+  const homeLoading = loadingTop || loadingProducts || loadingBrands;
+
+  useEffect(() => {
+    let alive = true;
+    const done = () => {
+      if (alive) setFontsReady(true);
+    };
+    const fonts = typeof document !== "undefined" ? document.fonts : null;
+    if (fonts && fonts.load) {
+      Promise.race([
+        Promise.all([fonts.load('800 40px "Bricolage Grotesque"'), fonts.load('600 16px "Outfit"')]),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]).then(done, done);
+    } else {
+      done();
+    }
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!homeLoading && fontsReady) setBootDone(true);
+  }, [homeLoading, fontsReady]);
+
+  useEffect(() => {
+    // backend atak jaye to bhi 10 second baad loader hat jaye
+    const t = setTimeout(() => setBootDone(true), 10000);
+    return () => clearTimeout(t);
+  }, []);
   const [productError, setProductError] = useState("");
   const [brandError, setBrandError] = useState("");
 
@@ -1725,6 +1762,8 @@ export default function App() {
       </header>
 
       {/* ============================ HOME ============================ */}
+      <ScooterLoader loading={!bootDone} />
+
       {page === "home" && (
         <>
           <section className="hero">
