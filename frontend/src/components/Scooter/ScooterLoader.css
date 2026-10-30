@@ -1,7 +1,7 @@
 /* Salesman scooter loader. Needs the "Bricolage Grotesque" (800) and "Outfit" fonts,
    or it falls back to the system font. */
 .sl-root {
-  --sl-cream: #fbf7ee;
+  --sl-cream: #ffffff;
   --sl-purple: #2a1b5c;
   --sl-coral: #ff6b3d;
   --sl-muted: #6b6780;
@@ -68,12 +68,16 @@
   font-size: clamp(16px, 2.2vw, 22px);
   font-weight: 600;
   color: var(--sl-muted);
+  align-self: center;
+  max-width: 100%;
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transform: translateY(14px);
+  clip-path: inset(-10% 100% -10% 0);
+  transition: opacity 0.5s ease, transform 0.9s cubic-bezier(0.2, 0.9, 0.3, 1),
+    clip-path 1s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 .sl-tag b { color: var(--sl-purple); font-weight: 700; }
-.sl-root.show-tag .sl-tag { opacity: 1; transform: none; }
+.sl-root.show-tag .sl-tag { opacity: 1; transform: none; clip-path: inset(-10% 0 -10% 0); }
 .sl-root.fade .sl-word,
 .sl-root.fade .sl-tag { opacity: 0; transition: opacity 0.35s ease; }
 
@@ -84,6 +88,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sl-word { clip-path: none !important; }
-  .sl-tag { opacity: 1; transform: none; }
+  .sl-tag { opacity: 1; transform: none; clip-path: none; }
   .sl-scooter { display: none; }
 }

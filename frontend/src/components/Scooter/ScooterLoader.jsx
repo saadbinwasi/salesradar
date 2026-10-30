@@ -14,7 +14,7 @@ import "./ScooterLoader.css";
  * - If data arrives in under 300 ms, the loader never appears (no flash).
  */
 const RIDE = 3000;
-const HOLD = 1500;
+const HOLD = 2200;
 const FADE = 450;
 const CYCLE = RIDE + HOLD + FADE;
 const SHOW_DELAY = 0;
