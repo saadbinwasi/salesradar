@@ -7,6 +7,7 @@ import BrandChips from "./BrandChips.jsx";
 import ImageGallery from "./Gallery";
 import { cancelPrefetch, schedulePrefetch } from "./galleryApi";
 import WishlistBrands from "./WishlistBrands";
+import WishlistLoader from "./components/WishlistLoader/WishlistLoader.jsx";
 import "./WishlistBrands.css";
 
 const PAGE_SIZE = 24;
@@ -2126,9 +2127,13 @@ export default function App() {
             )}
 
             {listLoading ? (
-              <div className="loading-state" style={{ marginTop: 20 }}>
-                Loading products…
-              </div>
+              wishlistOnly ? (
+                <WishlistLoader />
+              ) : (
+                <div className="loading-state" style={{ marginTop: 20 }}>
+                  Loading products…
+                </div>
+              )
             ) : listError ? (
               <div className="error-state" style={{ marginTop: 20 }}>
                 {listError}

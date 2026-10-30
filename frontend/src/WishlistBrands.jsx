@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import CombineOrder from "./components/CombineOrder/CombineOrder.jsx";
 
 function isShopifyUrl(url) {
   const value = String(url || "");
@@ -143,15 +145,21 @@ function SizePicker({ items, sizeFor, setSizes }) {
 }
 
 function CartBar({ group, apiBase }) {
-  const [busy, setBusy] = useState(false);
+  const [combining, setCombining] = useState(false);
   const [note, setNote] = useState("");
   const { setSizes, sizeFor, missing } = useSizePicks(group.items);
+  const cartUrlRef = useRef("");
+  const failNoteRef = useRef("");
+  const busy = combining;
 
-  async function openCart() {
+  function openCart() {
     if (busy || missing > 0) return;
-    setBusy(true);
     setNote("");
-    const tab = window.open("", "_blank");
+    setCombining(true);
+  }
+
+  // overlay yahi chalata hai: cart-link banao; fail hua to overlay "Try again" dikhata hai
+  async function addToCart() {
     try {
       const params = new URLSearchParams();
       group.items.forEach((p) => {
@@ -162,26 +170,42 @@ function CartBar({ group, apiBase }) {
       if (!res.ok) throw new Error("cart-link failed");
       const data = await res.json();
       if (!data.cart_url) {
-        if (tab) tab.close();
-        setNote("Sab items sold out hain, cart nahi ban saka.");
-        return;
+        const soldOut = new Error("sold out");
+        soldOut.soldOut = true;
+        throw soldOut;
       }
-      if (tab) tab.location.href = data.cart_url;
-      else window.location.href = data.cart_url;
-      const skipped = (data.skipped || []).length;
-      if (skipped > 0) {
-        setNote(`${data.added} items cart mein gaye, ${skipped} sold out ya available nahi the.`);
-      }
+      cartUrlRef.current = data.cart_url;
     } catch (error) {
-      if (tab) tab.close();
-      setNote("Cart nahi ban saka. Dobara koshish karo.");
-    } finally {
-      setBusy(false);
+      failNoteRef.current = error && error.soldOut
+        ? "Sab items sold out hain, cart nahi ban saka."
+        : "Cart nahi ban saka. Dobara koshish karo.";
+      throw error;
     }
+  }
+
+  function onCombineSuccess() {
+    window.location.href = cartUrlRef.current;
+  }
+
+  function onCombineClose() {
+    setCombining(false);
+    setNote(failNoteRef.current);
   }
 
   return (
     <div className="wl-bar">
+      {combining &&
+        createPortal(
+          <CombineOrder
+            open
+            brand={group.name}
+            count={group.items.length}
+            addToCart={addToCart}
+            onSuccess={onCombineSuccess}
+            onClose={onCombineClose}
+          />,
+          document.body
+        )}
       <div className="wl-totals">
         <span className="wl-total-label">Total</span>
         <div className="wl-total-row">
