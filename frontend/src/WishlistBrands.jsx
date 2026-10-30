@@ -231,11 +231,20 @@ function CartBar({ group, apiBase }) {
 
 // chhoti alag window: brand ki site yahan add-to-cart karti hai, asli page par overlay chalta hai
 function openHelperWindow(name) {
-  const w = 420;
-  const h = 260;
-  const left = Math.max(0, (window.screenX || 0) + (window.outerWidth || 1000) - w - 24);
-  const top = Math.max(0, (window.screenY || 0) + (window.outerHeight || 700) - h - 24);
-  return window.open("", name, `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+  const w = 120;
+  const h = 100;
+  const left = Math.max(0, (window.screenX || 0) + (window.outerWidth || 1000) - w - 4);
+  const top = Math.max(0, (window.screenY || 0) + (window.outerHeight || 700) - h - 4);
+  const win = window.open("", name, `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+  try {
+    if (win) {
+      win.blur();
+      window.focus();
+    }
+  } catch (error) {
+    // ignore
+  }
+  return win;
 }
 
 function closeHelper(ref) {
@@ -323,7 +332,7 @@ function SapphireBar({ group }) {
       setNote("Browser ne tab roka. Pop-ups allow karo aur dobara dabao.");
       return;
     }
-    writeWait(tab, "Sapphire cart mein items add ho rahe hain. Is window ko band mat karo.");
+    writeWait(tab, "Adding... band mat karo");
     tabRef.current = tab;
     planRef.current = { origin, steps, manual, next: 0 };
     failNoteRef.current = "";
@@ -411,7 +420,7 @@ function KhaadiBar({ group, apiBase }) {
       setNote("Browser ne tab roka. Pop-ups allow karo aur dobara dabao.");
       return;
     }
-    writeWait(tab, "Khaadi cart mein items add ho rahe hain. Is window ko band mat karo.");
+    writeWait(tab, "Adding... band mat karo");
     tabRef.current = tab;
     planRef.current = { origin, found: null, next: 0 };
     failNoteRef.current = "";
