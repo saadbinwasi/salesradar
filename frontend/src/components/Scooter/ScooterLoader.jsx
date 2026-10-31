@@ -84,29 +84,49 @@ export default function ScooterLoader({
     let raf = 0;
     const t0 = performance.now();
 
+    // Ek hi ride: jab tak data load ho raha hai scooter dheere aage badhta hai
+    // (90% tak, kabhi wapas shuru nahi hota). Data aate hi bachi hui doori
+    // jaldi poori karta hai, tagline dikhata hai, phir fade out.
+    const WAIT_MAX = 0.9;
+    const WAIT_TAU = 2400;
+    const FIN_MS = 750;
+    const FIN_HOLD = 1100;
+    let finishStart = null;
+    let p0 = 0;
+    let lastP = 0;
+
     const frame = (now) => {
-      const t = (now - t0) % CYCLE;
       const W = root.clientWidth;
       const sw = scooter.offsetWidth;
+      let p;
 
-      if (t < RIDE) {
-        root.classList.remove("show-tag", "fade");
-        const x = -sw * 1.1 + easeRide(t / RIDE) * (W + sw * 1.2);
-        scooter.style.transform = `translateX(${x}px)`;
-        const r = word.getBoundingClientRect();
-        const rear = x + sw * 0.2;
-        const shown = Math.max(0, Math.min(1, (rear - r.left) / r.width));
-        word.style.clipPath = `inset(-10% ${(1 - shown) * 100}% -10% 0)`;
+      if (!finishingRef.current) {
+        const t = now - t0;
+        const ramp = Math.min(1, t / 250);
+        p = WAIT_MAX * (1 - Math.exp(-t / WAIT_TAU)) * (ramp * ramp * (3 - 2 * ramp));
+        lastP = p;
       } else {
-        scooter.style.transform = `translateX(${W + 40}px)`;
-        word.style.clipPath = "inset(-10% 0 -10% 0)";
-        root.classList.add("show-tag");
-        if (finishingRef.current && t > RIDE + HOLD * 0.8) {
-          setPhase("out");
-          return;
+        if (finishStart === null) {
+          finishStart = now;
+          p0 = lastP;
         }
-        if (t > RIDE + HOLD) root.classList.add("fade");
+        const u = Math.min(1, (now - finishStart) / FIN_MS);
+        p = p0 + (1 - p0) * (1 - Math.pow(1 - u, 2));
+        if (u >= 1) {
+          root.classList.add("show-tag");
+          if (now - finishStart > FIN_MS + FIN_HOLD) {
+            setPhase("out");
+            return;
+          }
+        }
       }
+
+      const x = -sw * 1.1 + p * (W + sw * 1.2);
+      scooter.style.transform = `translateX(${x}px)`;
+      const r = word.getBoundingClientRect();
+      const rear = x + sw * 0.2;
+      const shown = Math.max(0, Math.min(1, (rear - r.left) / r.width));
+      word.style.clipPath = `inset(-10% ${(1 - shown) * 100}% -10% 0)`;
       raf = requestAnimationFrame(frame);
     };
 
