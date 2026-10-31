@@ -1325,7 +1325,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${page === "home" ? "" : " sticky-foot"}`}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -1692,6 +1692,9 @@ export default function App() {
         @keyframes shimmer{to{background-position:-200% 0}}
 
         .footer{background:var(--ink);color:#d0d5dd;padding:32px 0;margin-top:30px}
+        .app-shell.sticky-foot{display:flex;flex-direction:column;min-height:100vh}
+        .app-shell.sticky-foot>.footer{margin-top:auto}
+        .app-shell.sticky-foot>:has(+ .footer){margin-bottom:30px}
         .footer-inner{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:12px}
         .footer strong{color:#fff;font:800 18px 'Plus Jakarta Sans',sans-serif}
 
