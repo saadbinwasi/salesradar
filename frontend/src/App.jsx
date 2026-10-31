@@ -1035,12 +1035,13 @@ export default function App() {
   const priceRangeInvalid =
     query.min !== "" && query.max !== "" && Number(query.min) > Number(query.max);
 
-  function buildListParams(limit, offset) {
+  function buildListParams(limit, offset, ignoreFilters = false) {
     const params = new URLSearchParams({
       limit: String(limit),
       offset: String(offset),
       sort,
     });
+    if (ignoreFilters) return params;
     if (query.search.trim()) params.set("search", query.search.trim());
     if (gender !== "All") params.set("gender", gender);
     if (category !== "All") params.set("category", category);
@@ -1077,7 +1078,7 @@ export default function App() {
           let total = Infinity;
           while (offset < total) {
             const res = await fetch(
-              `${API_BASE}/api/sale-products?${buildListParams(500, offset)}`
+              `${API_BASE}/api/sale-products?${buildListParams(500, offset, true)}`
             );
             if (!res.ok) throw new Error(`Products API returned ${res.status}`);
             const data = await res.json();
@@ -1214,6 +1215,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function openWishlist() {
+    setNavOpen(false);
+    setWishlistOnly(true);
+    setPage("deals");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function resetFilters() {
     setSearch("");
     setGender("All");
@@ -1300,6 +1308,14 @@ export default function App() {
         .nav-btn.active{color:var(--accent);background:var(--accent-soft)}
         .nav-cta{border:0;color:#fff;background:var(--ink);border-radius:8px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;transition:background .15s}
         .nav-cta:hover{background:var(--accent)}
+        .nav-actions{display:flex;align-items:center;gap:10px}
+        .nav-wish{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--ink-2);cursor:pointer;transition:all .15s;padding:0}
+        .nav-wish svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+        .nav-wish:hover{border-color:#fecdca;background:var(--live-soft);color:var(--live)}
+        .nav-wish.on{border-color:#fecdca;background:var(--live-soft);color:var(--live)}
+        .nav-wish.on svg{fill:var(--live)}
+        .nav-wish-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--live);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}
+        .nav-wish-m{display:none}
 
         /* hero */
         .hero{background:linear-gradient(135deg,#eef0fc 0%,#f6f7fb 55%,#e8f1f8 100%);padding:76px 0 68px;border-bottom:1px solid var(--line)}
@@ -1518,6 +1534,9 @@ export default function App() {
           .navbar{flex-wrap:wrap}
           .nav-links{display:none}
           .navbar>.nav-cta{display:none}
+          .navbar>.nav-actions{display:none}
+          .nav-wish-m{display:inline-flex;margin-left:auto;width:44px;height:44px;border-radius:12px}
+          .nav-wish-m+.nav-burger{margin-left:0}
           .nav-burger{display:flex;margin-left:auto;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;color:var(--ink);cursor:pointer}
           .nav-drawer{display:flex;flex-direction:column;gap:6px;flex-basis:100%;order:5;padding-top:6px}
           .nav-drawer .nav-btn{text-align:left;width:100%}
@@ -1726,9 +1745,30 @@ export default function App() {
           </button>
         </nav>
 
-        <button className="nav-cta" onClick={() => setPage("brands")}>
-          Explore sales ↗
-        </button>
+        <div className="nav-actions">
+          <button className="nav-cta" onClick={() => setPage("brands")}>
+            Explore sales ↗
+          </button>
+          <button
+            type="button"
+            className={`nav-wish nav-wish-d ${page === "deals" && wishlistOnly ? "on" : ""}`}
+            aria-label={`Wishlist (${wishlist.length})`}
+            onClick={openWishlist}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></svg>
+            {wishlist.length > 0 && <span className="nav-wish-n">{wishlist.length}</span>}
+          </button>
+        </div>
+
+        <button
+            type="button"
+            className={`nav-wish nav-wish-m ${page === "deals" && wishlistOnly ? "on" : ""}`}
+            aria-label={`Wishlist (${wishlist.length})`}
+            onClick={openWishlist}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></svg>
+            {wishlist.length > 0 && <span className="nav-wish-n">{wishlist.length}</span>}
+          </button>
 
         <button
           type="button"
