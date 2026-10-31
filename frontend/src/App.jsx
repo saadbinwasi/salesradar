@@ -1014,6 +1014,10 @@ export default function App() {
   // ---- Server-side listing: backend se 24-24 products ----
   const [query, setQuery] = useState({ search: "", min: "", max: "" });
   const [listItems, setListItems] = useState([]);
+  const [wishItems, setWishItems] = useState([]);
+  const [wishLoading, setWishLoading] = useState(false);
+  const [wishError, setWishError] = useState("");
+  const savedScrollRef = useRef(0);
   const [listTotal, setListTotal] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
   const [listLoading, setListLoading] = useState(true);
@@ -1071,7 +1075,7 @@ export default function App() {
       setListError("");
 
       try {
-        if (wishlistOnly) {
+        if (false) {
           // wishlist local hai, isliye matching sab products laa kar filter karte hain
           let all = [];
           let offset = 0;
@@ -1121,14 +1125,65 @@ export default function App() {
 
     loadFirst();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, gender, category, rtwTypeParam, selectedBrand, selectedSizes, query, wishlistOnly]);
+  }, [sort, gender, category, rtwTypeParam, selectedBrand, selectedSizes, query]);
+
+  // wishlist: apna alag data laata hai, asli list aur scroll ko nahi chhedta
+  useEffect(() => {
+    if (!wishlistOnly) return undefined;
+    let cancelled = false;
+    async function loadWish() {
+      setWishLoading(true);
+      setWishError("");
+      try {
+        const wanted = new Set(wishlist);
+        let all = [];
+        let offset = 0;
+        let total = Infinity;
+        let hits = 0;
+        while (wanted.size > 0 && offset < total) {
+          const res = await fetch(
+            `${API_BASE}/api/sale-products?${buildListParams(500, offset, true)}`
+          );
+          if (!res.ok) throw new Error(`Products API returned ${res.status}`);
+          const data = await res.json();
+          if (cancelled) return;
+          const items = Array.isArray(data.products) ? data.products : [];
+          total = Number(data.total_products ?? items.length);
+          const mine = items.filter((item) => wanted.has(productKey(item)));
+          all = all.concat(mine);
+          hits += mine.length;
+          if (hits >= wanted.size || items.length === 0) break;
+          offset += items.length;
+        }
+        if (!cancelled) setWishItems(all);
+      } catch (error) {
+        console.error("Wishlist load failed:", error);
+        if (!cancelled) setWishError("Wishlist load nahi ho saki. Dobara koshish karo.");
+      } finally {
+        if (!cancelled) setWishLoading(false);
+      }
+    }
+    loadWish();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wishlistOnly]);
+
+  // wishlist se wapis aane par scroll wahin
+  useEffect(() => {
+    if (wishlistOnly) return;
+    const y = savedScrollRef.current;
+    savedScrollRef.current = 0;
+    if (y > 0) window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+  }, [wishlistOnly]);
 
   const displayedProducts = useMemo(
     () =>
       wishlistOnly
-        ? listItems.filter((product) => wishlist.includes(productKey(product)))
+        ? wishItems.filter((product) => wishlist.includes(productKey(product)))
         : listItems,
-    [listItems, wishlistOnly, wishlist]
+    [listItems, wishItems, wishlistOnly, wishlist]
   );
 
   const displayedTotal = wishlistOnly ? displayedProducts.length : listTotal;
@@ -1226,6 +1281,8 @@ export default function App() {
       setWishlistOnly(false);
       return;
     }
+    if (!wishlistOnly) savedScrollRef.current = page === "deals" ? window.scrollY : 0;
+    setWishLoading(true);
     setWishlistOnly(true);
     setPage("deals");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1805,6 +1862,7 @@ export default function App() {
               setCategory(nextCategory);
               setRtwType(nextType);
               setSelectedBrand("All");
+              savedScrollRef.current = 0;
               setWishlistOnly(false);
               setPage("deals");
               setNavOpen(false);
@@ -2166,7 +2224,7 @@ export default function App() {
               </div>
             )}
 
-            {listLoading ? (
+            {(wishlistOnly ? wishLoading : listLoading) ? (
               wishlistOnly ? (
                 <WishlistLoader />
               ) : (
@@ -2174,9 +2232,9 @@ export default function App() {
                   Loading products…
                 </div>
               )
-            ) : listError ? (
+            ) : (wishlistOnly ? wishError : listError) ? (
               <div className="error-state" style={{ marginTop: 20 }}>
-                {listError}
+                {wishlistOnly ? wishError : listError}
               </div>
             ) : priceRangeInvalid ? null : displayedProducts.length === 0 ? (
               <div className="empty-state" style={{ marginTop: 20 }}>
