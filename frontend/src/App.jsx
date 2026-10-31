@@ -1076,7 +1076,9 @@ export default function App() {
           let all = [];
           let offset = 0;
           let total = Infinity;
-          while (offset < total) {
+          const wanted = new Set(wishlist);
+          let hits = 0;
+          while (wanted.size > 0 && offset < total) {
             const res = await fetch(
               `${API_BASE}/api/sale-products?${buildListParams(500, offset, true)}`
             );
@@ -1085,6 +1087,9 @@ export default function App() {
             const items = Array.isArray(data.products) ? data.products : [];
             total = Number(data.total_products ?? items.length);
             all = [...all, ...items];
+            if (requestId !== requestIdRef.current) return;
+            for (const item of items) if (wanted.has(productKey(item))) hits += 1;
+            if (wanted.size > 0 && hits >= wanted.size) break;
             if (items.length === 0) break;
             offset += items.length;
           }
