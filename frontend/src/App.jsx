@@ -1015,6 +1015,22 @@ export default function App() {
   // ---- Server-side listing: backend se 24-24 products ----
   const [query, setQuery] = useState({ search: "", min: "", max: "" });
   const [listItems, setListItems] = useState([]);
+  // splash 12 ghante mein sirf ek baar (wapas aane wale ko seedha site)
+  const [skipSplash] = useState(() => {
+    try {
+      const last = Number(localStorage.getItem("salesman-splash-at"));
+      return Boolean(last) && Date.now() - last < 12 * 60 * 60 * 1000;
+    } catch (error) {
+      return false;
+    }
+  });
+  function markSplashSeen() {
+    try {
+      localStorage.setItem("salesman-splash-at", String(Date.now()));
+    } catch (error) {
+      // ignore
+    }
+  }
   const [wishItems, setWishItems] = useState([]);
   const [wishLoading, setWishLoading] = useState(false);
   const [wishError, setWishError] = useState("");
@@ -1883,7 +1899,7 @@ export default function App() {
       </header>
 
       {/* ============================ HOME ============================ */}
-      <ScooterLoader loading={!bootDone} />
+      <ScooterLoader loading={!bootDone && !skipSplash} onDone={markSplashSeen} />
 
       {page === "home" && (
         <>
