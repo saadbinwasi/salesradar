@@ -1217,6 +1217,10 @@ export default function App() {
 
   function openWishlist() {
     setNavOpen(false);
+    if (page === "deals" && wishlistOnly) {
+      setWishlistOnly(false);
+      return;
+    }
     setWishlistOnly(true);
     setPage("deals");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1732,6 +1736,7 @@ export default function App() {
             className={`nav-btn ${page === "deals" ? "active" : ""}`}
             onClick={() => {
               setSelectedBrand("All");
+              setWishlistOnly(false);
               setPage("deals");
             }}
           >
@@ -1795,6 +1800,7 @@ export default function App() {
               setCategory(nextCategory);
               setRtwType(nextType);
               setSelectedBrand("All");
+              setWishlistOnly(false);
               setPage("deals");
               setNavOpen(false);
             }}
@@ -2151,17 +2157,6 @@ export default function App() {
                     <option value="price-desc">Price: high to low</option>
                   </select>
 
-                  <span className="bar-divider" aria-hidden="true" />
-
-                  <button
-                    type="button"
-                    className={`wish-toggle ${wishlistOnly ? "active" : ""}`}
-                    aria-pressed={wishlistOnly}
-                    onClick={() => setWishlistOnly((value) => !value)}
-                  >
-                    <HeartIcon />
-                    Wishlist{wishlist.length > 0 ? ` (${wishlist.length})` : ""}
-                  </button>
                 </div>
               </div>
             )}
