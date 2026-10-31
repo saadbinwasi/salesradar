@@ -797,7 +797,8 @@ export default function App() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("discount-desc");
-  const [wishlistOnly, setWishlistOnly] = useState(false);
+  const wishlistOnly = page === "wishlist";
+  const setWishlistOnly = () => {};
   const [menuTree, setMenuTree] = useState(null);
 
   useEffect(() => {
@@ -1018,6 +1019,8 @@ export default function App() {
   const [wishLoading, setWishLoading] = useState(false);
   const [wishError, setWishError] = useState("");
   const savedScrollRef = useRef(0);
+  const backPageRef = useRef("deals");
+  const [wishSort, setWishSort] = useState("discount-desc");
   const [listTotal, setListTotal] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
   const [listLoading, setListLoading] = useState(true);
@@ -1039,13 +1042,16 @@ export default function App() {
   const priceRangeInvalid =
     query.min !== "" && query.max !== "" && Number(query.min) > Number(query.max);
 
-  function buildListParams(limit, offset, ignoreFilters = false) {
+  function buildListParams(limit, offset, ignoreFilters = false, sortOverride = "") {
     const params = new URLSearchParams({
       limit: String(limit),
       offset: String(offset),
       sort,
     });
-    if (ignoreFilters) return params;
+    if (ignoreFilters) {
+      if (sortOverride) params.set("sort", sortOverride);
+      return params;
+    }
     if (query.search.trim()) params.set("search", query.search.trim());
     if (gender !== "All") params.set("gender", gender);
     if (category !== "All") params.set("category", category);
@@ -1084,7 +1090,7 @@ export default function App() {
           let hits = 0;
           while (wanted.size > 0 && offset < total) {
             const res = await fetch(
-              `${API_BASE}/api/sale-products?${buildListParams(500, offset, true)}`
+              `${API_BASE}/api/sale-products?${buildListParams(500, offset, true, wishSort)}`
             );
             if (!res.ok) throw new Error(`Products API returned ${res.status}`);
             const data = await res.json();
@@ -1142,7 +1148,7 @@ export default function App() {
         let hits = 0;
         while (wanted.size > 0 && offset < total) {
           const res = await fetch(
-            `${API_BASE}/api/sale-products?${buildListParams(500, offset, true)}`
+            `${API_BASE}/api/sale-products?${buildListParams(500, offset, true, wishSort)}`
           );
           if (!res.ok) throw new Error(`Products API returned ${res.status}`);
           const data = await res.json();
@@ -1168,14 +1174,16 @@ export default function App() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wishlistOnly]);
+  }, [wishlistOnly, wishSort]);
 
   // wishlist se wapis aane par scroll wahin
   useEffect(() => {
     if (wishlistOnly) return;
     const y = savedScrollRef.current;
     savedScrollRef.current = 0;
-    if (y > 0) window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+    if (y > 0 && page === backPageRef.current) {
+      window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+    }
   }, [wishlistOnly]);
 
   const displayedProducts = useMemo(
@@ -1277,15 +1285,15 @@ export default function App() {
 
   function openWishlist() {
     setNavOpen(false);
-    if (page === "deals" && wishlistOnly) {
-      setWishlistOnly(false);
+    if (page === "wishlist") {
+      setPage(backPageRef.current || "deals");
       return;
     }
-    if (!wishlistOnly) savedScrollRef.current = page === "deals" ? window.scrollY : 0;
+    backPageRef.current = page;
+    savedScrollRef.current = window.scrollY;
     setWishLoading(true);
-    setWishlistOnly(true);
-    setPage("deals");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setPage("wishlist");
+    window.scrollTo({ top: 0 });
   }
 
   function resetFilters() {
@@ -1818,7 +1826,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={`nav-wish nav-wish-d ${page === "deals" && wishlistOnly ? "on" : ""}`}
+            className={`nav-wish nav-wish-d ${page === "wishlist" ? "on" : ""}`}
             aria-label={`Wishlist (${wishlist.length})`}
             onClick={openWishlist}
           >
@@ -1829,7 +1837,7 @@ export default function App() {
 
         <button
             type="button"
-            className={`nav-wish nav-wish-m ${page === "deals" && wishlistOnly ? "on" : ""}`}
+            className={`nav-wish nav-wish-m ${page === "wishlist" ? "on" : ""}`}
             aria-label={`Wishlist (${wishlist.length})`}
             onClick={openWishlist}
           >
@@ -2289,6 +2297,72 @@ export default function App() {
             )}
             </div>
             </div>
+          </div>
+        </main>
+      )}
+
+      {/* ============================ WISHLIST ============================ */}
+      {page === "wishlist" && (
+        <main className="section">
+          <div className="container container-wide">
+            <div className="section-heading">
+              <div>
+                <h2>Wishlist{wishlist.length > 0 ? ` (${wishlist.length})` : ""}</h2>
+                <p>Saved products from every brand, in one place.</p>
+              </div>
+              <button type="button" className="text-btn" onClick={openWishlist}>
+                ← Back
+              </button>
+            </div>
+
+            {!wishLoading && !wishError && displayedProducts.length > 0 && (
+              <div className="results-bar">
+                <p className="count">
+                  {displayedProducts.length} saved product{displayedProducts.length === 1 ? "" : "s"}
+                </p>
+                <div className="results-actions">
+                  <select
+                    className="sort-select"
+                    value={wishSort}
+                    onChange={(event) => setWishSort(event.target.value)}
+                    aria-label="Sort wishlist"
+                  >
+                    <option value="discount-desc">Biggest discount</option>
+                    <option value="price-asc">Price: low to high</option>
+                    <option value="price-desc">Price: high to low</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {wishLoading ? (
+              <WishlistLoader />
+            ) : wishError ? (
+              <div className="error-state" style={{ marginTop: 20 }}>
+                {wishError}
+              </div>
+            ) : displayedProducts.length === 0 ? (
+              <div className="empty-state" style={{ marginTop: 20 }}>
+                <p>Wishlist abhi khali hai. Kisi product par heart dabao.</p>
+                <button type="button" className="text-btn" onClick={() => setPage("deals")}>
+                  Browse sale products
+                </button>
+              </div>
+            ) : (
+              <WishlistBrands
+                products={displayedProducts}
+                apiBase={API_BASE}
+                renderCard={(product, index) => (
+                  <ProductCard
+                    key={`${product.brand}-${product.id ?? index}`}
+                    product={product}
+                    domain={brandDomains[String(product.brand || "").toLowerCase()]}
+                    saved={wishlist.includes(productKey(product))}
+                    onToggleSave={() => toggleWishlist(productKey(product))}
+                  />
+                )}
+              />
+            )}
           </div>
         </main>
       )}
