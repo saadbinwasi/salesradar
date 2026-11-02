@@ -271,8 +271,12 @@ function openCartTab(name) {
     try {
       tab.document.write(
         '<title>Salesman</title><meta name="viewport" content="width=device-width,initial-scale=1">' +
-          '<body style="font-family:sans-serif;text-align:center;padding:60px 20px;color:#222">' +
-          "<h3>Adding to your cart…</h3><p>Please wait, this tab will open the cart.</p></body>"
+          "<style>@keyframes ride{from{transform:translateX(-90px)}to{transform:translateX(90px)}}" +
+          ".bike{display:inline-block;font-size:64px;animation:ride 1.2s ease-in-out infinite alternate}" +
+          ".road{width:240px;margin:0 auto;border-bottom:3px dashed #ccc}</style>" +
+          '<body style="font-family:sans-serif;text-align:center;padding:90px 20px;color:#222;background:#fff">' +
+          '<div class="road"><span class="bike">🛵</span></div>' +
+          "<h3>Adding to your cart…</h3><p>Please wait, this tab will open your cart.</p></body>"
       );
     } catch (error) {
       /* ignore */
@@ -282,6 +286,7 @@ function openCartTab(name) {
 }
 
 const TAB_STEP_MS = 2200;
+const TAB_INTRO_MS = 2500; // pehle scooter dikhe, phir items add hon
 
 function BarShell({ group, items, sizeFor, setSizes, missing, combining, onClick, note, overlay }) {
   return (
@@ -360,12 +365,14 @@ function SapphireBar({ group }) {
     const plan = planRef.current;
     try {
       if (plan.popup) {
+        if (plan.next === 0) await sleep(TAB_INTRO_MS);
         while (plan.next < plan.steps.length) {
           if (plan.popup.closed) throw new Error("tab closed");
           plan.popup.location.href = plan.steps[plan.next];
           await sleep(TAB_STEP_MS);
           plan.next += 1;
         }
+        if (!plan.popup.closed) plan.popup.location.href = `${plan.origin}/cart`;
       } else {
         if (!frameRef.current) frameRef.current = makeHiddenFrame(`saleradar_sapphire_${Date.now()}`);
         while (plan.next < plan.steps.length) {
@@ -500,6 +507,7 @@ function KhaadiBar({ group, apiBase }) {
         fields[name] = input;
       });
       document.body.appendChild(form);
+      if (plan.popup && plan.next === 0) await sleep(TAB_INTRO_MS);
       while (plan.next < plan.found.length) {
         fields.pid.value = plan.found[plan.next].pid;
         if (plan.popup) {
@@ -514,6 +522,7 @@ function KhaadiBar({ group, apiBase }) {
         }
         plan.next += 1;
       }
+      if (plan.popup && !plan.popup.closed) plan.popup.location.href = `${plan.origin}/cart`;
     } catch (error) {
       if (!failNoteRef.current) {
         failNoteRef.current = "Khaadi cart mein add karte waqt masla aaya. Dobara koshish karo.";
