@@ -257,6 +257,32 @@ function waitFrameLoad(frame, maxMs = 6000) {
   });
 }
 
+// Phone par brand ki site iframe ke andar cookies nahi rakhti (cart khali rehta hai).
+// Isliye phone par asli nayi tab use hoti hai, jahan site normal (first-party) chalti hai.
+function isMobileBrowser() {
+  const ua = navigator.userAgent || "";
+  return /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ""));
+}
+
+// Click ke waqt hi khulni chahiye (warna browser popup rok deta hai)
+function openCartTab(name) {
+  const tab = window.open("about:blank", name);
+  if (tab) {
+    try {
+      tab.document.write(
+        '<title>Salesman</title><meta name="viewport" content="width=device-width,initial-scale=1">' +
+          '<body style="font-family:sans-serif;text-align:center;padding:60px 20px;color:#222">' +
+          "<h3>Adding to your cart…</h3><p>Please wait, this tab will open the cart.</p></body>"
+      );
+    } catch (error) {
+      /* ignore */
+    }
+  }
+  return tab;
+}
+
+const TAB_STEP_MS = 2200;
+
 function BarShell({ group, items, sizeFor, setSizes, missing, combining, onClick, note, overlay }) {
   return (
     <div className="wl-bar">
@@ -318,7 +344,13 @@ function SapphireBar({ group }) {
       setNote("Is size ke liye auto add nahi ho sakta. Product kholo aur khud add karo.");
       return;
     }
-    planRef.current = { origin, steps, manual, next: 0 };
+    const mobile = isMobileBrowser();
+    const popup = mobile ? openCartTab("saleradar_sapphire_tab") : null;
+    if (mobile && !popup) {
+      setNote("Naya tab khul nahi saka. Browser mein popups allow karo aur dobara dabao.");
+      return;
+    }
+    planRef.current = { origin, steps, manual, next: 0, popup };
     failNoteRef.current = "";
     setNote("");
     setCombining(true);
@@ -327,14 +359,23 @@ function SapphireBar({ group }) {
   async function addToCart() {
     const plan = planRef.current;
     try {
-      if (!frameRef.current) frameRef.current = makeHiddenFrame(`saleradar_sapphire_${Date.now()}`);
-      while (plan.next < plan.steps.length) {
-        const frame = frameRef.current;
-        const loaded = waitFrameLoad(frame);
-        frame.src = plan.steps[plan.next];
-        await loaded;
-        await sleep(250);
-        plan.next += 1;
+      if (plan.popup) {
+        while (plan.next < plan.steps.length) {
+          if (plan.popup.closed) throw new Error("tab closed");
+          plan.popup.location.href = plan.steps[plan.next];
+          await sleep(TAB_STEP_MS);
+          plan.next += 1;
+        }
+      } else {
+        if (!frameRef.current) frameRef.current = makeHiddenFrame(`saleradar_sapphire_${Date.now()}`);
+        while (plan.next < plan.steps.length) {
+          const frame = frameRef.current;
+          const loaded = waitFrameLoad(frame);
+          frame.src = plan.steps[plan.next];
+          await loaded;
+          await sleep(250);
+          plan.next += 1;
+        }
       }
     } catch (error) {
       failNoteRef.current = "Sapphire cart mein add karte waqt masla aaya. Dobara koshish karo.";
@@ -348,8 +389,14 @@ function SapphireBar({ group }) {
   }
 
   function onSuccess() {
-    const { origin } = planRef.current;
+    const { origin, popup } = planRef.current;
     removeFrame();
+    if (popup && !popup.closed) {
+      popup.location.href = `${origin}/cart`;
+      popup.focus();
+      setCombining(false);
+      return;
+    }
     window.location.href = `${origin}/cart`;
   }
 
@@ -398,7 +445,13 @@ function KhaadiBar({ group, apiBase }) {
       setNote("Link theek nahi hai. Products ek ek karke kholo.");
       return;
     }
-    planRef.current = { origin, found: null, next: 0 };
+    const mobile = isMobileBrowser();
+    const popup = mobile ? openCartTab("saleradar_khaadi_tab") : null;
+    if (mobile && !popup) {
+      setNote("Naya tab khul nahi saka. Browser mein popups allow karo aur dobara dabao.");
+      return;
+    }
+    planRef.current = { origin, found: null, next: 0, popup };
     failNoteRef.current = "";
     setNote("");
     setCombining(true);
@@ -430,12 +483,12 @@ function KhaadiBar({ group, apiBase }) {
         }
         plan.found = found;
       }
-      if (!frameRef.current) frameRef.current = makeHiddenFrame(`saleradar_khaadi_${Date.now()}`);
-      const frame = frameRef.current;
+      if (!plan.popup && !frameRef.current) frameRef.current = makeHiddenFrame(`saleradar_khaadi_${Date.now()}`);
+      const frame = plan.popup ? null : frameRef.current;
       form = document.createElement("form");
       form.method = "POST";
       form.action = `${plan.origin}/on/demandware.store/Sites-Khaadi_PK-Site/en_PK/Cart-AddProduct`;
-      form.target = frame.name;
+      form.target = plan.popup ? "saleradar_khaadi_tab" : frame.name;
       form.style.display = "none";
       const fields = {};
       [["pid", ""], ["quantity", "1"], ["options", "[]"]].forEach(([name, value]) => {
@@ -449,10 +502,16 @@ function KhaadiBar({ group, apiBase }) {
       document.body.appendChild(form);
       while (plan.next < plan.found.length) {
         fields.pid.value = plan.found[plan.next].pid;
-        const loaded = waitFrameLoad(frame);
-        form.submit();
-        await loaded;
-        await sleep(250);
+        if (plan.popup) {
+          if (plan.popup.closed) throw new Error("tab closed");
+          form.submit();
+          await sleep(TAB_STEP_MS);
+        } else {
+          const loaded = waitFrameLoad(frame);
+          form.submit();
+          await loaded;
+          await sleep(250);
+        }
         plan.next += 1;
       }
     } catch (error) {
@@ -471,8 +530,14 @@ function KhaadiBar({ group, apiBase }) {
   }
 
   function onSuccess() {
-    const { origin } = planRef.current;
+    const { origin, popup } = planRef.current;
     removeFrame();
+    if (popup && !popup.closed) {
+      popup.location.href = `${origin}/cart`;
+      popup.focus();
+      setCombining(false);
+      return;
+    }
     window.location.href = `${origin}/cart`;
   }
 
