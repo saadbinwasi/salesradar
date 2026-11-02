@@ -229,58 +229,32 @@ function CartBar({ group, apiBase }) {
   );
 }
 
-// chhoti alag window: brand ki site yahan add-to-cart karti hai, asli page par overlay chalta hai
-function openHelperWindow(name) {
-  const w = 120;
-  const h = 100;
-  const left = Math.max(0, (window.screenX || 0) + (window.outerWidth || 1000) - w - 4);
-  const top = Math.max(0, (window.screenY || 0) + (window.outerHeight || 700) - h - 4);
-  const win = window.open("", name, `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
-  try {
-    if (win) {
-      win.blur();
-      window.focus();
-    }
-  } catch (error) {
-    // ignore
-  }
-  return win;
+// Chhupa hua iframe: brand ki site ka add-to-cart yahan chalta hai.
+// Koi nayi tab / window nahi; user sirf scooter animation dekhta hai.
+function makeHiddenFrame(name) {
+  const frame = document.createElement("iframe");
+  frame.name = name;
+  frame.setAttribute("aria-hidden", "true");
+  frame.tabIndex = -1;
+  frame.style.cssText =
+    "position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
+  document.body.appendChild(frame);
+  return frame;
 }
 
-function closeHelper(ref) {
-  try {
-    if (ref.current && !ref.current.closed) ref.current.close();
-  } catch (error) {
-    // ignore
-  }
-  ref.current = null;
-}
-
-function writeWait(tab, text) {
-  try {
-    tab.document.write(
-      `<title>SaleRadar</title><body style='font-family:sans-serif;padding:24px'>${text}</body>`
-    );
-  } catch (error) {
-    // ignore
-  }
-}
-
-function writeWaitPage(tab, brand) {
-  const safe = String(brand || "your").replace(/[<>&"']/g, "");
-  try {
-    tab.document.write(
-      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Salesman · ${safe} cart</title>` +
-        `<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#2a1b5c;text-align:center;padding:24px;box-sizing:border-box">` +
-        `<div><div style="width:48px;height:48px;border:5px solid #e6e0ef;border-top-color:#ff6b3d;border-radius:50%;margin:0 auto 22px;animation:s 1s linear infinite"></div>` +
-        `<h2 style="margin:0 0 10px;font-size:26px">Please wait…</h2>` +
-        `<p style="margin:0;color:#6b6780;font-size:16px;line-height:1.5">We are adding your products to your ${safe} cart.<br>Please don't close this tab.</p></div>` +
-        `<style>@keyframes s{to{transform:rotate(360deg)}}</style></body>`
-    );
-    tab.document.close();
-  } catch (error) {
-    // ignore
-  }
+// frame ka load hone ka intezar (ya max time)
+function waitFrameLoad(frame, maxMs = 6000) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      frame.removeEventListener("load", finish);
+      resolve();
+    };
+    frame.addEventListener("load", finish);
+    setTimeout(finish, maxMs);
+  });
 }
 
 function BarShell({ group, items, sizeFor, setSizes, missing, combining, onClick, note, overlay }) {
@@ -315,9 +289,8 @@ function SapphireBar({ group }) {
   const [note, setNote] = useState("");
   const items = group.items.slice(0, SAPPHIRE_MAX_ITEMS);
   const { setSizes, sizeFor, missing } = useSizePicks(items);
-  const tabRef = useRef(null);
+  const frameRef = useRef(null);
   const planRef = useRef(null);
-  const waitRef = useRef(null);
   const failNoteRef = useRef("");
 
   function startCombine() {
@@ -345,24 +318,6 @@ function SapphireBar({ group }) {
       setNote("Is size ke liye auto add nahi ho sakta. Product kholo aur khud add karo.");
       return;
     }
-    const tab = openHelperWindow("");
-    if (!tab) {
-      setNote("Browser ne tab roka. Pop-ups allow karo aur dobara dabao.");
-      return;
-    }
-    writeWait(tab, "Adding... band mat karo");
-    tabRef.current = tab;
-    // user ko dikhne wali alag tab; browser dusri tab roke to purana tareeqa chalega
-    waitRef.current = null;
-    try {
-      const waitTab = window.open("", `saleradar_wait_${Date.now()}`);
-      if (waitTab) {
-        waitRef.current = waitTab;
-        writeWaitPage(waitTab, group.name);
-      }
-    } catch (error) {
-      // ignore
-    }
     planRef.current = { origin, steps, manual, next: 0 };
     failNoteRef.current = "";
     setNote("");
@@ -372,65 +327,34 @@ function SapphireBar({ group }) {
   async function addToCart() {
     const plan = planRef.current;
     try {
+      if (!frameRef.current) frameRef.current = makeHiddenFrame(`saleradar_sapphire_${Date.now()}`);
       while (plan.next < plan.steps.length) {
-        const tab = tabRef.current;
-        if (!tab || tab.closed) throw new Error("window closed");
-        tab.location.href = plan.steps[plan.next];
-        await sleep(SAPPHIRE_GAP_MS);
+        const frame = frameRef.current;
+        const loaded = waitFrameLoad(frame);
+        frame.src = plan.steps[plan.next];
+        await loaded;
+        await sleep(250);
         plan.next += 1;
       }
-      if (!tabRef.current || tabRef.current.closed) throw new Error("window closed");
     } catch (error) {
-      failNoteRef.current = "Add karne wali window beech mein band ho gayi. Sapphire cart check kar lo.";
+      failNoteRef.current = "Sapphire cart mein add karte waqt masla aaya. Dobara koshish karo.";
       throw error;
     }
   }
 
-  async function addToCartWait() {
-    try {
-      await addToCart();
-    } catch (error) {
-      closeHelper(waitRef); // overlay ka error / Try again dikhe
-      throw error;
-    }
-    const w = waitRef.current;
-    if (w && !w.closed) {
-      try {
-        w.location.href = `${planRef.current.origin}/cart`;
-        planRef.current.waitDone = true;
-        waitRef.current = null;
-        closeHelper(tabRef);
-      } catch (error) {
-        // ignore
-      }
-    }
+  function removeFrame() {
+    if (frameRef.current) frameRef.current.remove();
+    frameRef.current = null;
   }
 
   function onSuccess() {
-    const { origin, manual } = planRef.current;
-    if (planRef.current.waitDone) {
-      setCombining(false);
-      setNote(
-        manual.length > 0
-          ? `Cart nayi tab mein khul gaya. ${manual.length} item khud add karo (size auto add nahi hua).`
-          : "Cart nayi tab mein khul gaya. Ek baar check kar lo ke sab items hain."
-      );
-      return;
-    }
-    if (manual.length > 0) {
-      const tab = tabRef.current;
-      if (tab && !tab.closed) tab.location.href = `${origin}/cart`;
-      setCombining(false);
-      setNote(`Cart khul gaya. ${manual.length} item khud add karo (size auto add nahi hua). Cart check kar lo.`);
-      return;
-    }
-    closeHelper(tabRef);
+    const { origin } = planRef.current;
+    removeFrame();
     window.location.href = `${origin}/cart`;
   }
 
   function onClose() {
-    closeHelper(tabRef);
-    closeHelper(waitRef);
+    removeFrame();
     setCombining(false);
     setNote(failNoteRef.current);
   }
@@ -448,7 +372,7 @@ function SapphireBar({ group }) {
       overlay={
         combining &&
         createPortal(
-          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCartWait} onSuccess={onSuccess} onClose={onClose} />,
+          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCart} onSuccess={onSuccess} onClose={onClose} />,
           document.body
         )
       }
@@ -461,9 +385,8 @@ function KhaadiBar({ group, apiBase }) {
   const [note, setNote] = useState("");
   const items = group.items.slice(0, SAPPHIRE_MAX_ITEMS);
   const { setSizes, sizeFor, missing } = useSizePicks(items);
-  const tabRef = useRef(null);
+  const frameRef = useRef(null);
   const planRef = useRef(null);
-  const waitRef = useRef(null);
   const failNoteRef = useRef("");
 
   function startCombine() {
@@ -474,24 +397,6 @@ function KhaadiBar({ group, apiBase }) {
     } catch (error) {
       setNote("Link theek nahi hai. Products ek ek karke kholo.");
       return;
-    }
-    const tab = openHelperWindow("saleradar_khaadi");
-    if (!tab) {
-      setNote("Browser ne tab roka. Pop-ups allow karo aur dobara dabao.");
-      return;
-    }
-    writeWait(tab, "Adding... band mat karo");
-    tabRef.current = tab;
-    // user ko dikhne wali alag tab; browser dusri tab roke to purana tareeqa chalega
-    waitRef.current = null;
-    try {
-      const waitTab = window.open("", `saleradar_wait_${Date.now()}`);
-      if (waitTab) {
-        waitRef.current = waitTab;
-        writeWaitPage(waitTab, group.name);
-      }
-    } catch (error) {
-      // ignore
     }
     planRef.current = { origin, found: null, next: 0 };
     failNoteRef.current = "";
@@ -525,10 +430,12 @@ function KhaadiBar({ group, apiBase }) {
         }
         plan.found = found;
       }
+      if (!frameRef.current) frameRef.current = makeHiddenFrame(`saleradar_khaadi_${Date.now()}`);
+      const frame = frameRef.current;
       form = document.createElement("form");
       form.method = "POST";
       form.action = `${plan.origin}/on/demandware.store/Sites-Khaadi_PK-Site/en_PK/Cart-AddProduct`;
-      form.target = "saleradar_khaadi";
+      form.target = frame.name;
       form.style.display = "none";
       const fields = {};
       [["pid", ""], ["quantity", "1"], ["options", "[]"]].forEach(([name, value]) => {
@@ -541,17 +448,16 @@ function KhaadiBar({ group, apiBase }) {
       });
       document.body.appendChild(form);
       while (plan.next < plan.found.length) {
-        const tab = tabRef.current;
-        if (!tab || tab.closed) throw new Error("window closed");
         fields.pid.value = plan.found[plan.next].pid;
+        const loaded = waitFrameLoad(frame);
         form.submit();
-        await sleep(SAPPHIRE_GAP_MS);
+        await loaded;
+        await sleep(250);
         plan.next += 1;
       }
-      if (!tabRef.current || tabRef.current.closed) throw new Error("window closed");
     } catch (error) {
       if (!failNoteRef.current) {
-        failNoteRef.current = "Add karne wali window beech mein band ho gayi. Khaadi cart check kar lo.";
+        failNoteRef.current = "Khaadi cart mein add karte waqt masla aaya. Dobara koshish karo.";
       }
       throw error;
     } finally {
@@ -559,53 +465,19 @@ function KhaadiBar({ group, apiBase }) {
     }
   }
 
-  async function addToCartWait() {
-    try {
-      await addToCart();
-    } catch (error) {
-      closeHelper(waitRef); // overlay ka error / Try again dikhe
-      throw error;
-    }
-    const w = waitRef.current;
-    if (w && !w.closed) {
-      try {
-        w.location.href = `${planRef.current.origin}/cart`;
-        planRef.current.waitDone = true;
-        waitRef.current = null;
-        closeHelper(tabRef);
-      } catch (error) {
-        // ignore
-      }
-    }
+  function removeFrame() {
+    if (frameRef.current) frameRef.current.remove();
+    frameRef.current = null;
   }
 
   function onSuccess() {
-    const { origin, found } = planRef.current;
-    if (planRef.current.waitDone) {
-      const skippedN = items.length - found.length;
-      setCombining(false);
-      setNote(
-        skippedN > 0
-          ? `Cart nayi tab mein khul gaya. ${skippedN} item sold out ya size available nahi tha.`
-          : "Cart nayi tab mein khul gaya. Ek baar check kar lo ke sab items hain."
-      );
-      return;
-    }
-    const skipped = items.length - found.length;
-    if (skipped > 0) {
-      const tab = tabRef.current;
-      if (tab && !tab.closed) tab.location.href = `${origin}/cart`;
-      setCombining(false);
-      setNote(`Cart khul gaya. ${skipped} item sold out ya size available nahi tha. Cart check kar lo.`);
-      return;
-    }
-    closeHelper(tabRef);
+    const { origin } = planRef.current;
+    removeFrame();
     window.location.href = `${origin}/cart`;
   }
 
   function onClose() {
-    closeHelper(tabRef);
-    closeHelper(waitRef);
+    removeFrame();
     setCombining(false);
     setNote(failNoteRef.current);
   }
@@ -623,7 +495,7 @@ function KhaadiBar({ group, apiBase }) {
       overlay={
         combining &&
         createPortal(
-          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCartWait} onSuccess={onSuccess} onClose={onClose} />,
+          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCart} onSuccess={onSuccess} onClose={onClose} />,
           document.body
         )
       }
