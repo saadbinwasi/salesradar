@@ -266,6 +266,23 @@ function writeWait(tab, text) {
   }
 }
 
+function writeWaitPage(tab, brand) {
+  const safe = String(brand || "your").replace(/[<>&"']/g, "");
+  try {
+    tab.document.write(
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Salesman · ${safe} cart</title>` +
+        `<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#2a1b5c;text-align:center;padding:24px;box-sizing:border-box">` +
+        `<div><div style="width:48px;height:48px;border:5px solid #e6e0ef;border-top-color:#ff6b3d;border-radius:50%;margin:0 auto 22px;animation:s 1s linear infinite"></div>` +
+        `<h2 style="margin:0 0 10px;font-size:26px">Please wait…</h2>` +
+        `<p style="margin:0;color:#6b6780;font-size:16px;line-height:1.5">We are adding your products to your ${safe} cart.<br>Please don't close this tab.</p></div>` +
+        `<style>@keyframes s{to{transform:rotate(360deg)}}</style></body>`
+    );
+    tab.document.close();
+  } catch (error) {
+    // ignore
+  }
+}
+
 function BarShell({ group, items, sizeFor, setSizes, missing, combining, onClick, note, overlay }) {
   return (
     <div className="wl-bar">
@@ -300,6 +317,7 @@ function SapphireBar({ group }) {
   const { setSizes, sizeFor, missing } = useSizePicks(items);
   const tabRef = useRef(null);
   const planRef = useRef(null);
+  const waitRef = useRef(null);
   const failNoteRef = useRef("");
 
   function startCombine() {
@@ -334,6 +352,17 @@ function SapphireBar({ group }) {
     }
     writeWait(tab, "Adding... band mat karo");
     tabRef.current = tab;
+    // user ko dikhne wali alag tab; browser dusri tab roke to purana tareeqa chalega
+    waitRef.current = null;
+    try {
+      const waitTab = window.open("", `saleradar_wait_${Date.now()}`);
+      if (waitTab) {
+        waitRef.current = waitTab;
+        writeWaitPage(waitTab, group.name);
+      }
+    } catch (error) {
+      // ignore
+    }
     planRef.current = { origin, steps, manual, next: 0 };
     failNoteRef.current = "";
     setNote("");
@@ -357,8 +386,37 @@ function SapphireBar({ group }) {
     }
   }
 
+  async function addToCartWait() {
+    try {
+      await addToCart();
+    } catch (error) {
+      closeHelper(waitRef); // overlay ka error / Try again dikhe
+      throw error;
+    }
+    const w = waitRef.current;
+    if (w && !w.closed) {
+      try {
+        w.location.href = `${planRef.current.origin}/cart`;
+        planRef.current.waitDone = true;
+        waitRef.current = null;
+        closeHelper(tabRef);
+      } catch (error) {
+        // ignore
+      }
+    }
+  }
+
   function onSuccess() {
     const { origin, manual } = planRef.current;
+    if (planRef.current.waitDone) {
+      setCombining(false);
+      setNote(
+        manual.length > 0
+          ? `Cart nayi tab mein khul gaya. ${manual.length} item khud add karo (size auto add nahi hua).`
+          : "Cart nayi tab mein khul gaya. Ek baar check kar lo ke sab items hain."
+      );
+      return;
+    }
     if (manual.length > 0) {
       const tab = tabRef.current;
       if (tab && !tab.closed) tab.location.href = `${origin}/cart`;
@@ -372,6 +430,7 @@ function SapphireBar({ group }) {
 
   function onClose() {
     closeHelper(tabRef);
+    closeHelper(waitRef);
     setCombining(false);
     setNote(failNoteRef.current);
   }
@@ -389,7 +448,7 @@ function SapphireBar({ group }) {
       overlay={
         combining &&
         createPortal(
-          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCart} onSuccess={onSuccess} onClose={onClose} />,
+          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCartWait} onSuccess={onSuccess} onClose={onClose} />,
           document.body
         )
       }
@@ -404,6 +463,7 @@ function KhaadiBar({ group, apiBase }) {
   const { setSizes, sizeFor, missing } = useSizePicks(items);
   const tabRef = useRef(null);
   const planRef = useRef(null);
+  const waitRef = useRef(null);
   const failNoteRef = useRef("");
 
   function startCombine() {
@@ -422,6 +482,17 @@ function KhaadiBar({ group, apiBase }) {
     }
     writeWait(tab, "Adding... band mat karo");
     tabRef.current = tab;
+    // user ko dikhne wali alag tab; browser dusri tab roke to purana tareeqa chalega
+    waitRef.current = null;
+    try {
+      const waitTab = window.open("", `saleradar_wait_${Date.now()}`);
+      if (waitTab) {
+        waitRef.current = waitTab;
+        writeWaitPage(waitTab, group.name);
+      }
+    } catch (error) {
+      // ignore
+    }
     planRef.current = { origin, found: null, next: 0 };
     failNoteRef.current = "";
     setNote("");
@@ -488,8 +559,38 @@ function KhaadiBar({ group, apiBase }) {
     }
   }
 
+  async function addToCartWait() {
+    try {
+      await addToCart();
+    } catch (error) {
+      closeHelper(waitRef); // overlay ka error / Try again dikhe
+      throw error;
+    }
+    const w = waitRef.current;
+    if (w && !w.closed) {
+      try {
+        w.location.href = `${planRef.current.origin}/cart`;
+        planRef.current.waitDone = true;
+        waitRef.current = null;
+        closeHelper(tabRef);
+      } catch (error) {
+        // ignore
+      }
+    }
+  }
+
   function onSuccess() {
     const { origin, found } = planRef.current;
+    if (planRef.current.waitDone) {
+      const skippedN = items.length - found.length;
+      setCombining(false);
+      setNote(
+        skippedN > 0
+          ? `Cart nayi tab mein khul gaya. ${skippedN} item sold out ya size available nahi tha.`
+          : "Cart nayi tab mein khul gaya. Ek baar check kar lo ke sab items hain."
+      );
+      return;
+    }
     const skipped = items.length - found.length;
     if (skipped > 0) {
       const tab = tabRef.current;
@@ -504,6 +605,7 @@ function KhaadiBar({ group, apiBase }) {
 
   function onClose() {
     closeHelper(tabRef);
+    closeHelper(waitRef);
     setCombining(false);
     setNote(failNoteRef.current);
   }
@@ -521,7 +623,7 @@ function KhaadiBar({ group, apiBase }) {
       overlay={
         combining &&
         createPortal(
-          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCart} onSuccess={onSuccess} onClose={onClose} />,
+          <CombineOrder open brand={group.name} count={items.length} addToCart={addToCartWait} onSuccess={onSuccess} onClose={onClose} />,
           document.body
         )
       }
