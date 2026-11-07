@@ -205,8 +205,6 @@ LOGS_DIR = BASE_DIR / "logs"
 CURRENT_RUN = {"id": "manual"}
 PRODUCTS_STATE_FILE = BASE_DIR / "products_state.json"
 REMOVE_AFTER_MISSING_RUNS = 2
-# TEMP: in files ke liye bada drop maan lo aur foran remove karo (ek run ke baad hata dena)
-_TRUST_DROP_FILES = {"sapphire_products.json"}
 REMOVED_KEEP_DAYS = 30
 MAX_LOG_FILES = 300
 
@@ -440,15 +438,20 @@ def track_products(outputs):
                 f"{len(missing)} gayab products foran removed",
                 flush=True,
             )
-        if not sale_ended and name not in _TRUST_DROP_FILES and len(active_keys) >= 10 and len(seen) < len(active_keys) * 0.5:
+        # track_products sirf tab chalta hai jab scraper ka run poora "ok" raha (partial/failed nahi).
+        # Is liye bada drop asli maana jata hai. Sirf khali file (0 products) par kuch remove nahi karte.
+        if not seen:
             summary["skipped_files"].append(name)
             continue
+        big_drop = len(active_keys) >= 10 and len(seen) < len(active_keys) * 0.5
+        if big_drop:
+            print(f"[runner]   {name}: bada drop {len(active_keys)} -> {len(seen)}, scraper ok tha, manzoor", flush=True)
 
         for key in missing:
             entry = items[key]
             entry["missing_runs"] = int(entry.get("missing_runs") or 0) + 1
 
-            if entry["missing_runs"] >= (1 if (sale_ended or name in _TRUST_DROP_FILES) else REMOVE_AFTER_MISSING_RUNS):
+            if entry["missing_runs"] >= (1 if (sale_ended or big_drop) else REMOVE_AFTER_MISSING_RUNS):
                 entry["status"] = "removed"
                 entry["removed_at"] = now_iso
                 summary["removed"] += 1
