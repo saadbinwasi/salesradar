@@ -1,6 +1,6 @@
 {
-  "name": "Salesman",
-  "short_name": "Salesman",
+  "name": "SaleRadar",
+  "short_name": "SaleRadar",
   "description": "Sales from top Pakistani clothing brands, all in one place.",
   "start_url": "/",
   "scope": "/",

@@ -1,4 +1,4 @@
-// Salesman: "Install app" banner + service worker register
+// SaleRadar: "Install app" banner + service worker register
 (function () {
   try {
     if ("serviceWorker" in navigator && location.protocol === "https:") {
@@ -6,7 +6,7 @@
     }
   } catch (e) {}
 
-  var KEY = "salesman-install-dismissed";
+  var KEY = "saleradar-install-dismissed";
   var DAYS14 = 14 * 24 * 3600 * 1000;
   function dismissedRecently() {
     try {
@@ -21,9 +21,9 @@
 
   var deferred = null;
   function banner(text, actionLabel, onAction) {
-    if (document.getElementById("salesman-install")) return;
+    if (document.getElementById("saleradar-install")) return;
     var bar = document.createElement("div");
-    bar.id = "salesman-install";
+    bar.id = "saleradar-install";
     bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;" +
       "display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#1d1b19;color:#fff;" +
       "font:500 14px/1.35 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28)";
@@ -35,7 +35,7 @@
     if (actionLabel) {
       var go = document.createElement("button");
       go.textContent = actionLabel;
-      go.style.cssText = "border:0;border-radius:10px;padding:8px 12px;background:#ff6a2f;color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer";
+      go.style.cssText = "border:0;border-radius:10px;padding:8px 12px;background:#e4161f;color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer";
       go.onclick = function () { onAction(); bar.remove(); };
       bar.appendChild(go);
     }
@@ -55,12 +55,12 @@
     e.preventDefault();
     deferred = e;
     setTimeout(function () {
-      banner("Install Salesman on your phone", "Install", function () {
+      banner("Install SaleRadar on your phone", "Install", function () {
         if (!deferred) return;
         deferred.prompt();
         deferred = null;
       });
-    }, 8000);
+    }, 3000);
   });
 
   // iPhone Safari: install ka button nahi hota, sirf hint
@@ -70,6 +70,6 @@
   if (isIos && isSafari) {
     setTimeout(function () {
       banner("Install: tap Share, then Add to Home Screen", "", null);
-    }, 8000);
+    }, 3000);
   }
 })();
