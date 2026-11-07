@@ -188,7 +188,7 @@ export default function CombineOrder({ open, brand, count, addToCart, onSuccess,
 
         <div ref={boxRef} className={`co-box${boxState ? ` is-${boxState}` : ""}${boxState === "tagged" ? " is-closed" : ""}`}>
           <svg viewBox="0 0 120 112" aria-hidden="true">
-            <g stroke="#2A1B5C" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
+            <g stroke="#6a0d13" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
               <g className="flap-l"><path d="M10 44 h50 l-6 -30 h-40 z" fill="#F2B866" /></g>
               <g className="flap-r"><path d="M110 44 h-50 l6 -30 h40 z" fill="#F2B866" /></g>
               <path d="M10 44 h100 v62 h-100 z" fill="#F6C886" />
@@ -199,8 +199,8 @@ export default function CombineOrder({ open, brand, count, addToCart, onSuccess,
               <g className="tag">
                 <path d="M86 52 v8" fill="none" strokeWidth="2.5" />
                 <rect x="66" y="60" width="44" height="30" rx="6" fill="#fff" />
-                <circle cx="88" cy="65" r="2.2" fill="#2A1B5C" stroke="none" />
-                <text x="88" y="78" textAnchor="middle" stroke="none" fill="#2A1B5C"
+                <circle cx="88" cy="65" r="2.2" fill="#6a0d13" stroke="none" />
+                <text x="88" y="78" textAnchor="middle" stroke="none" fill="#6a0d13"
                   fontFamily="Outfit, system-ui, sans-serif" fontWeight="800" fontSize="10">{brand}</text>
                 <text x="88" y="87" textAnchor="middle" stroke="none" fill="#6B6780"
                   fontFamily="Outfit, system-ui, sans-serif" fontWeight="600" fontSize="7">{items}</text>

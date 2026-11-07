@@ -96,7 +96,7 @@ export default function MobileNav({ tree, onSelect, onGo, onClose }) {
                           alignItems: "center",
                           justifyContent: "center",
                           width: 22,
-                          color: "var(--accent, #3b4bc8)",
+                          color: "var(--accent, #e3202d)",
                           fontSize: 26,
                           fontWeight: 600,
                           lineHeight: 1,

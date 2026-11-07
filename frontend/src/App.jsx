@@ -1353,8 +1353,8 @@ export default function App() {
           --line-2: #eef0f4;
           --paper: #f6f7fb;
           --card: #ffffff;
-          --accent: #3545b5;
-          --accent-dark: #28358f;
+          --accent: #d01a26;
+          --accent-dark: #a3141e;
           --accent-soft: #eef0fc;
           --live: #d92d20;
           --live-soft: #fef3f2;
@@ -1423,7 +1423,7 @@ export default function App() {
         .stat-pill{border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:#fff;color:var(--muted);font-size:13px;box-shadow:var(--shadow-sm)}
         .stat-pill strong{color:var(--ink)}
         .hero-art{min-height:270px;display:grid;place-items:center;position:relative}
-        .sale-orb{width:min(270px,70vw);aspect-ratio:1;border-radius:28% 72% 60% 40%/42% 38% 62% 58%;background:linear-gradient(145deg,#4f5fd6,#1e2a78);box-shadow:0 28px 60px rgba(40,53,143,.28);display:grid;place-items:center;transform:rotate(-6deg);color:#fff;text-align:center}
+        .sale-orb{width:min(270px,70vw);aspect-ratio:1;border-radius:28% 72% 60% 40%/42% 38% 62% 58%;background:linear-gradient(145deg,#e73e49,#861018);box-shadow:0 28px 60px rgba(163,20,30,.28);display:grid;place-items:center;transform:rotate(-6deg);color:#fff;text-align:center}
         .sale-orb div{transform:rotate(6deg)}
         .sale-orb strong{display:block;font:800 58px 'Plus Jakarta Sans',sans-serif;letter-spacing:-2px}
         .sale-orb span{font-size:12px;letter-spacing:2px;font-weight:600;opacity:.85}
@@ -1536,9 +1536,9 @@ export default function App() {
 
         .tab-row{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin-bottom:8px;scrollbar-width:thin}
         .tab{flex-shrink:0;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;transition:all .15s}
-        .tab:hover{border-color:#b8bfd9;background:#fafbff}
+        .tab:hover{border-color:#d9b8ba;background:#fafbff}
         .tab .count{font-size:11px;font-weight:700;color:var(--muted);background:var(--line-2);border-radius:999px;padding:2px 7px}
-        .tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 14px -6px rgba(53,69,181,.55)}
+        .tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 14px -6px rgba(208,26,38,.55)}
         .tab.active .count{background:rgba(255,255,255,.22);color:#fff}
         .tab-divider{flex-shrink:0;width:1px;height:26px;background:var(--line);margin:0 6px}
         .clear-btn{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;padding:9px 10px;border-radius:8px}
@@ -1577,7 +1577,7 @@ export default function App() {
         .status-sep{opacity:.6}
         .brand-card.is-recent{position:relative;border-color:var(--accent);background:#fff;box-shadow:var(--shadow-sm)}
         .brand-card.is-recent .logo-tile{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-        .recent-ribbon{position:absolute;top:-13px;right:16px;display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;box-shadow:0 4px 12px rgba(59,76,202,.35)}
+        .recent-ribbon{position:absolute;top:-13px;right:16px;display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;box-shadow:0 4px 12px rgba(228,33,46,.35)}
         .recent-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
         .recent-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700}
         .recent-ago{font-size:12px;color:var(--muted)}
@@ -1682,7 +1682,7 @@ export default function App() {
         .brand-card .chip:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
         .brand-card .chip-more{background:#fff;border:1px dashed var(--line);color:var(--muted)}
         .view-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;transition:all .15s}
-        .view-btn:hover{background:var(--accent);color:#fff;box-shadow:0 8px 16px -8px rgba(53,69,181,.6)}
+        .view-btn:hover{background:var(--accent);color:#fff;box-shadow:0 8px 16px -8px rgba(208,26,38,.6)}
         .products-link{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:2px;text-align:center}
         .products-link:hover{color:var(--accent)}
 

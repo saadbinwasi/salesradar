@@ -8,7 +8,7 @@
   padding: 18px;
 }
 .wl-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
-.wl-head h2 { margin: 0; font-size: 20px; color: var(--text, #292440); font-family: "Manrope", sans-serif; }
+.wl-head h2 { margin: 0; font-size: 20px; color: var(--text, #590b10); font-family: "Manrope", sans-serif; }
 .wl-count { font-size: 14px; color: var(--muted, #777389); }
 .wl-bar {
   display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px;
@@ -16,17 +16,17 @@
 }
 .wl-totals { display: flex; flex-direction: column; }
 .wl-total-label { font-size: 12px; color: var(--muted, #777389); }
-.wl-total { font-size: 20px; color: var(--text, #292440); }
+.wl-total { font-size: 20px; color: var(--text, #590b10); }
 .wl-save {
-  background: var(--purple-light, #eee9ff); color: var(--purple, #30245b);
+  background: var(--purple-light, #eee9ff); color: var(--purple, #710e15);
   font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px;
 }
 .wl-cart-btn {
   margin-left: auto; min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px;
-  background: var(--purple, #30245b); color: #ffffff; cursor: pointer;
+  background: var(--purple, #710e15); color: #ffffff; cursor: pointer;
   font: 600 15px "DM Sans", sans-serif;
 }
-.wl-cart-btn:hover { background: var(--purple-dark, #241943); }
+.wl-cart-btn:hover { background: var(--purple-dark, #520a0f); }
 .wl-cart-btn:disabled { opacity: 0.6; cursor: wait; }
 .wl-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted, #777389); }
 
@@ -39,7 +39,7 @@
 .wl-link {
   display: block; padding: 0 14px; line-height: 44px; border-radius: 12px;
   border: 1px solid var(--border, #ebe7f3); background: var(--lavender-bg, #f7f5fc);
-  color: var(--purple, #30245b); font-weight: 600; font-size: 14px; text-decoration: none;
+  color: var(--purple, #710e15); font-weight: 600; font-size: 14px; text-decoration: none;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .wl-link:hover { background: var(--purple-light, #eee9ff); }
@@ -51,16 +51,16 @@
 .wl-row:hover { background: var(--purple-light, #eee9ff); }
 .wl-row-img { width: 40px; height: 50px; object-fit: cover; border-radius: 6px; flex: none; background: #ffffff; }
 .wl-row-title {
-  flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text, #292440);
+  flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text, #590b10);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.wl-row-price { font-size: 14px; font-weight: 700; color: var(--text, #292440); }
-.wl-row-go { font-size: 16px; font-weight: 700; color: var(--purple, #30245b); }
+.wl-row-price { font-size: 14px; font-weight: 700; color: var(--text, #590b10); }
+.wl-row-go { font-size: 16px; font-weight: 700; color: var(--purple, #710e15); }
 .wl-link-actions { display: flex; flex-direction: column; gap: 8px; }
 .wl-cart-btn-wide { width: 100%; margin-left: 0; }
 .wl-outline-btn {
-  min-height: 44px; border-radius: 12px; border: 1px solid var(--purple, #30245b);
-  background: #ffffff; color: var(--purple, #30245b); cursor: pointer; font: 600 14px "DM Sans", sans-serif;
+  min-height: 44px; border-radius: 12px; border: 1px solid var(--purple, #710e15);
+  background: #ffffff; color: var(--purple, #710e15); cursor: pointer; font: 600 14px "DM Sans", sans-serif;
 }
 .wl-outline-btn:hover { background: var(--purple-light, #eee9ff); }
 
@@ -73,12 +73,12 @@
 .wl-sizes { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; }
 .wl-size-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .wl-size-title {
-  flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text, #292440);
+  flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text, #590b10);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .wl-size-select {
   min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border, #ebe7f3);
-  background: var(--lavender-bg, #f7f5fc); color: var(--text, #292440); font: 600 14px "DM Sans", sans-serif;
+  background: var(--lavender-bg, #f7f5fc); color: var(--text, #590b10); font: 600 14px "DM Sans", sans-serif;
 }
 .wl-size-na { font-size: 12px; color: var(--muted, #777389); }
 .wl-beta { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted, #777389); }
@@ -88,7 +88,7 @@
   border-radius: 14px; background: var(--lavender-bg, #f7f5fc); border: 1px solid var(--border, #ebe7f3);
 }
 .wl-sizes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.wl-sizes-head strong { font-size: 14px; color: var(--text, #292440); }
+.wl-sizes-head strong { font-size: 14px; color: var(--text, #590b10); }
 .wl-sizes-head span { font-size: 12px; font-weight: 600; color: var(--muted, #777389); }
 .wl-size-item { display: flex; align-items: center; gap: 12px; }
 .wl-size-item + .wl-size-item { padding-top: 12px; border-top: 1px solid var(--border, #ebe7f3); }
@@ -99,12 +99,12 @@
 .wl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .wl-chip {
   min-width: 44px; min-height: 40px; padding: 0 14px; border-radius: 999px;
-  border: 1px solid var(--border, #ebe7f3); background: #ffffff; color: var(--text, #292440);
+  border: 1px solid var(--border, #ebe7f3); background: #ffffff; color: var(--text, #590b10);
   font: 600 14px "DM Sans", sans-serif; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.wl-chip:hover { border-color: var(--purple, #30245b); }
-.wl-chip:focus-visible { outline: 2px solid var(--purple, #30245b); outline-offset: 2px; }
-.wl-chip.on { background: var(--purple, #30245b); border-color: var(--purple, #30245b); color: #ffffff; }
+.wl-chip:hover { border-color: var(--purple, #710e15); }
+.wl-chip:focus-visible { outline: 2px solid var(--purple, #710e15); outline-offset: 2px; }
+.wl-chip.on { background: var(--purple, #710e15); border-color: var(--purple, #710e15); color: #ffffff; }
 .wl-cart-btn:disabled { cursor: not-allowed; }
 
 /* wl-mobile */

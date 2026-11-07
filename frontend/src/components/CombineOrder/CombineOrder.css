@@ -96,7 +96,7 @@
   transform: translateY(8px);
   transition: opacity 0.3s ease, transform 0.35s ease;
 }
-.co-caption p b { color: #2a1b5c; }
+.co-caption p b { color: #6a0d13; }
 .co-caption p.on { opacity: 1; transform: none; }
 .co-caption .err b { color: #c2321a; }
 
@@ -107,13 +107,13 @@
   min-height: 46px;
   padding: 0 20px;
   border-radius: 999px;
-  border: 2px solid #2a1b5c;
+  border: 2px solid #6a0d13;
   font: 700 15px Outfit, system-ui, sans-serif;
   white-space: nowrap;
   cursor: pointer;
 }
-.co-retry .primary { background: #2a1b5c; color: #fff; }
-.co-retry .ghost { background: transparent; color: #2a1b5c; }
+.co-retry .primary { background: #6a0d13; color: #fff; }
+.co-retry .ghost { background: transparent; color: #6a0d13; }
 
 @media (prefers-reduced-motion: reduce) {
   .co * { transition: none !important; animation: none !important; }

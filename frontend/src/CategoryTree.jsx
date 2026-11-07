@@ -256,7 +256,7 @@ export default function CategoryTree({ apiBase, headers }) {
                       node.kind === "display"
                         ? STATE_COLOR[node.state]
                         : node.kind === "brand"
-                        ? { fill: "#eaf1ff", stroke: "#5b8def" }
+                        ? { fill: "#eaf1ff", stroke: "#ef5b65" }
                         : { fill: "#f3f5f8", stroke: "#b8c1cc" };
                     const dim = (connected && !connected.has(node.id)) || !matches(node);
                     const isSel = selected && selected.id === node.id;
@@ -273,7 +273,7 @@ export default function CategoryTree({ apiBase, headers }) {
                       >
                         <rect
                           width={node.w} height={node.h} rx="9"
-                          fill={color.fill} stroke={isSel ? "#1b6ec2" : color.stroke}
+                          fill={color.fill} stroke={isSel ? "#c51824" : color.stroke}
                           strokeWidth={isSel ? 2.5 : 1.2}
                         />
                         <text x="12" y={node.h / 2 + 4.5} fontSize="13" fontWeight={node.kind === "raw" ? 500 : 600} fill="#1d2733">

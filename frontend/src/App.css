@@ -3,23 +3,23 @@
 
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #292440;
+  color: #590b10;
   background: #ffffff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --purple: #30245b;
-  --purple-dark: #241943;
+  --purple: #710e15;
+  --purple-dark: #520a0f;
   --purple-light: #eee9ff;
   --lavender-bg: #f7f5fc;
   --coral: #ff7657;
-  --text: #292440;
+  --text: #590b10;
   --muted: #777389;
   --border: #ebe7f3;
   --white: #ffffff;
-  --shadow: 0 14px 38px rgba(48, 36, 91, 0.07);
+  --shadow: 0 14px 38px rgba(113,14,21,0.07);
 }
 
 * {
@@ -207,8 +207,8 @@ button {
 .header-cta:hover,
 .primary-button:hover {
   transform: translateY(-2px);
-  background: #403174;
-  box-shadow: 0 8px 20px rgba(48, 36, 91, 0.17);
+  background: #93121b;
+  box-shadow: 0 8px 20px rgba(113,14,21,0.17);
 }
 
 .mobile-menu-toggle {
@@ -248,7 +248,7 @@ button {
   right: 22%;
   width: 280px;
   height: 280px;
-  border: 1px solid rgba(111, 87, 177, 0.11);
+  border: 1px solid rgba(228,36,49,0.11);
   border-radius: 50%;
   content: "";
 }
@@ -264,7 +264,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #6b53a7;
+  color: #df1b28;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.35px;
@@ -272,7 +272,7 @@ button {
 
 .hero-eyebrow {
   padding: 9px 12px;
-  border: 1px solid rgba(106, 82, 166, 0.14);
+  border: 1px solid rgba(221,27,40,0.14);
   border-radius: 100px;
   background: rgba(255, 255, 255, 0.7);
 }
@@ -316,7 +316,7 @@ button {
 .secondary-button:hover {
   transform: translateY(-2px);
   background: #ffffff;
-  box-shadow: 0 8px 20px rgba(48, 36, 91, 0.07);
+  box-shadow: 0 8px 20px rgba(113,14,21,0.07);
 }
 
 .hero-trust-row {
@@ -355,15 +355,15 @@ button {
   height: 280px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgba(96, 72, 159, 0.16);
+  border: 1px solid rgba(206,25,37,0.16);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(222, 212, 255, 0.54));
-  box-shadow: 0 20px 60px rgba(68, 45, 126, 0.1);
+  box-shadow: 0 20px 60px rgba(152,19,28,0.1);
 }
 
 .radar-ring {
   position: absolute;
-  border: 1px solid rgba(105, 81, 167, 0.23);
+  border: 1px solid rgba(221,27,40,0.23);
   border-radius: 50%;
 }
 
@@ -386,7 +386,7 @@ button {
 .radar-visual::after {
   position: absolute;
   z-index: 1;
-  background: rgba(105, 81, 167, 0.18);
+  background: rgba(221,27,40,0.18);
   content: "";
 }
 
@@ -405,7 +405,7 @@ button {
   z-index: 2;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 10deg, transparent 0deg, rgba(103, 75, 177, 0.2) 75deg, transparent 110deg);
+  background: conic-gradient(from 10deg, transparent 0deg, rgba(224,28,41,0.2) 75deg, transparent 110deg);
   animation: radar-spin 8s linear infinite;
 }
 
@@ -420,7 +420,7 @@ button {
   border-radius: 23px;
   background: var(--purple);
   color: #ffffff;
-  box-shadow: 0 8px 23px rgba(48, 36, 91, 0.25);
+  box-shadow: 0 8px 23px rgba(113,14,21,0.25);
 }
 
 .radar-point,
@@ -459,7 +459,7 @@ button {
 
 .visual-orbit {
   position: absolute;
-  border: 1px solid rgba(91, 67, 151, 0.1);
+  border: 1px solid rgba(194,24,35,0.1);
   border-radius: 50%;
 }
 
@@ -483,7 +483,7 @@ button {
   border: 1px solid rgba(235, 231, 243, 0.9);
   border-radius: 15px;
   background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 12px 32px rgba(48, 36, 91, 0.11);
+  box-shadow: 0 12px 32px rgba(113,14,21,0.11);
   backdrop-filter: blur(10px);
 }
 
@@ -548,7 +548,7 @@ button {
   border: 1px solid var(--border);
   border-radius: 19px;
   background: #ffffff;
-  box-shadow: 0 8px 25px rgba(48, 36, 91, 0.035);
+  box-shadow: 0 8px 25px rgba(113,14,21,0.035);
 }
 
 .benefit-strip > div {
@@ -662,8 +662,8 @@ button {
 }
 
 .search-box:focus-within {
-  border-color: #a89bd1;
-  box-shadow: 0 0 0 4px rgba(105, 81, 167, 0.08);
+  border-color: #d19b9f;
+  box-shadow: 0 0 0 4px rgba(221,27,40,0.08);
 }
 
 .search-box input {
@@ -828,7 +828,7 @@ button {
 
 .product-brand {
   display: inline-block;
-  color: #7c65b5;
+  color: #e63440;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.05px;
@@ -885,7 +885,7 @@ button {
 
 .sale-end svg {
   flex-shrink: 0;
-  color: #8c7abb;
+  color: #e94c57;
 }
 
 .product-button {
@@ -952,7 +952,7 @@ button {
 .directory-brand-card:hover {
   transform: translateY(-3px);
   border-color: #d7cbed;
-  box-shadow: 0 12px 27px rgba(48, 36, 91, 0.07);
+  box-shadow: 0 12px 27px rgba(113,14,21,0.07);
 }
 
 .brand-logo-box {
@@ -1298,7 +1298,7 @@ button {
     border: 1px solid var(--border);
     border-radius: 0 0 17px 17px;
     background: #ffffff;
-    box-shadow: 0 16px 30px rgba(48, 36, 91, 0.1);
+    box-shadow: 0 16px 30px rgba(113,14,21,0.1);
   }
 
   .main-nav.nav-open {

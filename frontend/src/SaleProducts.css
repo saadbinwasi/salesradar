@@ -31,8 +31,8 @@ select {
   text-align: center;
   color: white;
   background:
-    radial-gradient(ellipse at top right, #333a67 0%, transparent 48%),
-    linear-gradient(135deg, #10121d, #202642);
+    radial-gradient(ellipse at top right, #891119 0%, transparent 48%),
+    linear-gradient(135deg, #10121d, #570b10);
 }
 
 .eyebrow {
@@ -121,8 +121,8 @@ select {
 
 .sale-filters input:focus,
 .sale-filters select:focus {
-  border-color: #505fd4;
-  box-shadow: 0 0 0 3px #505fd41a;
+  border-color: #e73d48;
+  box-shadow: 0 0 0 3px #e73d481a;
 }
 
 .reset-button {
@@ -132,7 +132,7 @@ select {
   border: 0;
   border-radius: 10px;
   background: #eceefa;
-  color: #303d9e;
+  color: #b71721;
   font-weight: 700;
   cursor: pointer;
 }
@@ -195,7 +195,7 @@ select {
 
 .product-brand {
   margin: 0 0 7px;
-  color: #565fca;
+  color: #e73945;
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -248,7 +248,7 @@ select {
   min-height: 44px;
   padding: 10px;
   border-radius: 10px;
-  background: #1d2340;
+  background: #530a0f;
   color: white;
   font-size: 13px;
   font-weight: 700;
@@ -258,7 +258,7 @@ select {
 }
 
 .shop-button:hover {
-  background: #343f75;
+  background: #96131b;
 }
 
 .empty-message,

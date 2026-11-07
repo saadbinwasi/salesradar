@@ -384,7 +384,7 @@ const styles = {
     marginBottom: 28,
   },
   eyebrow: {
-    color: "#2563eb",
+    color: "#eb2532",
     fontWeight: 800,
     letterSpacing: 2,
     fontSize: 12,
@@ -406,7 +406,7 @@ const styles = {
     marginBottom: 10,
     border: 0,
     background: "transparent",
-    color: "#2563eb",
+    color: "#eb2532",
     cursor: "pointer",
   },
   refreshButton: {
@@ -512,7 +512,7 @@ const styles = {
     padding: 15,
   },
   brand: {
-    color: "#2563eb",
+    color: "#eb2532",
     fontSize: 12,
     fontWeight: 800,
     textTransform: "uppercase",
@@ -551,7 +551,7 @@ const styles = {
     textAlign: "center",
     padding: "11px 12px",
     borderRadius: 8,
-    background: "#2563eb",
+    background: "#eb2532",
     color: "#fff",
     textDecoration: "none",
     fontWeight: 700,

@@ -2,7 +2,7 @@
    or it falls back to the system font. */
 .sl-root {
   --sl-cream: #ffffff;
-  --sl-purple: #2a1b5c;
+  --sl-purple: #6a0d13;
   --sl-coral: #ff6b3d;
   --sl-muted: #6b6780;
   --sl-sh: clamp(150px, 26vw, 290px);          /* scooter height */

@@ -939,8 +939,8 @@ function CoverageSection({ reports }) {
 function AdminStyles() {
   return (
     <style>{`
-      .adm-shell{--bg:#f6f7f9;--card:#fff;--ink:#101828;--muted:#667085;--line:#e4e7ec;--accent:#3b4a6b;
-        --good:#067647;--good-bg:#ecfdf3;--warn:#b54708;--warn-bg:#fffaeb;--bad:#b42318;--bad-bg:#fef3f2;--info:#175cd3;--info-bg:#eff8ff;
+      .adm-shell{--bg:#f6f7f9;--card:#fff;--ink:#101828;--muted:#667085;--line:#e4e7ec;--accent:#94121b;
+        --good:#067647;--good-bg:#ecfdf3;--warn:#b54708;--warn-bg:#fffaeb;--bad:#b42318;--bad-bg:#fef3f2;--info:#d31724;--info-bg:#eff8ff;
         min-height:100vh;background:var(--bg);color:var(--ink);padding:28px 20px 60px;
         font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1100px;margin:0 auto}
       .adm-shell *{box-sizing:border-box}
