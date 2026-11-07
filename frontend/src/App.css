@@ -1786,3 +1786,8 @@ html body .mnav-logo img.site-logo-img { height: 44px !important; max-height: 44
 .sr-logo { width: 119px; min-width: 119px; height: 44px; aspect-ratio: auto; display: block; flex: none; background: url(/saleradar-logo.png) left center / contain no-repeat; }
 .mnav-logo .sr-logo { width: 97px; min-width: 97px; height: 36px; }
 @media (max-width: 640px) { .sr-logo { width: 97px; min-width: 97px; height: 36px; } }
+
+/* sr-logo: beat any .logo span rules */
+html body .navbar .logo .sr-logo { display: block !important; width: 119px !important; min-width: 119px !important; height: 44px !important; background: url(/saleradar-logo.png) left center / contain no-repeat !important; font-size: 0 !important; overflow: visible !important; }
+html body .mnav-logo .sr-logo { display: block !important; width: 97px !important; min-width: 97px !important; height: 36px !important; background: url(/saleradar-logo.png) left center / contain no-repeat !important; }
+@media (max-width: 640px) { html body .navbar .logo .sr-logo { width: 97px !important; min-width: 97px !important; height: 36px !important; } }
