@@ -1744,3 +1744,20 @@ img.site-logo-img {
     height: 28px !important;
   }
 }
+
+
+/* SaleRadar logo (radar mark + wordmark) */
+img.site-logo-img {
+  height: 46px !important;
+  width: auto !important;
+  max-width: none !important;
+  display: block;
+}
+.mnav-logo img.site-logo-img {
+  height: 40px !important;
+}
+@media (max-width: 640px) {
+  img.site-logo-img {
+    height: 38px !important;
+  }
+}
