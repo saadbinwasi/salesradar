@@ -1796,3 +1796,14 @@ html body .mnav-logo .sr-logo { display: block !important; width: 97px !importan
 html body .brand-marquee { background: #111 !important; color: #fff !important; }
 html body .brand-marquee .marquee-item, html body .brand-marquee .marquee-label { color: #fff !important; }
 html body .brand-marquee .marquee-item::before { background: #fff !important; }
+
+/* Home hero: models photo on the right, cream panel on the left */
+html body .hero { background-color: #fff !important; background-image: linear-gradient(90deg, #ffffff 0%, #fbf9f2 45%, #f7f3e8 100%) !important; }
+html body .hero-collage, html body .hero-art { display: none !important; }
+@media (min-width: 901px) {
+  html body .hero { background-image: url(/hero-models.jpg), linear-gradient(90deg, #ffffff 0%, #fbf9f2 45%, #f7f3e8 100%) !important; background-repeat: no-repeat, no-repeat !important; background-position: right center, 0 0 !important; background-size: auto 100%, 100% 100% !important; min-height: 560px; display: flex; align-items: center; }
+  html body .hero .hero-inner { width: 100%; }
+}
+@media (max-width: 900px) {
+  html body .hero-inner::after { content: ""; display: block; min-height: 300px; background: url(/hero-models.jpg) center / contain no-repeat; }
+}
