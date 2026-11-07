@@ -773,31 +773,48 @@ export default function App() {
       shirt: (t) => /shirt/.test(t) && !TSHIRT.test(t),
       sk: (t) => /shalwa+r|kameez|kurta/.test(t),
     };
-    const pickTop = (list, want) => {
-      const isWomen = String(want).toLowerCase().startsWith("w");
-      const plan = isWomen ? ["2pc", "2pc", "3pc", "3pc"] : ["shirt", "tshirt", "sk", "sk"];
-      const clothes = list.filter(
+    const brandKey = (i) => String(i.brand || "").toLowerCase();
+    const itemKey = (i) => i.product_url || i.title;
+    // Har slot ki candidate list se aise chuno ke 4 alag brand ke product aayen
+    const pickDistinct = (slotLists, spare) => {
+      const out = [];
+      const used = new Set();
+      const brands = new Set();
+      const take = (item) => {
+        used.add(itemKey(item));
+        brands.add(brandKey(item));
+        out.push(item);
+      };
+      slotLists.forEach((cands) => {
+        const hit =
+          cands.find((i) => !used.has(itemKey(i)) && !brands.has(brandKey(i))) ||
+          cands.find((i) => !used.has(itemKey(i)));
+        if (hit) take(hit);
+      });
+      const rest = spare || [];
+      while (out.length < 4) {
+        const hit =
+          rest.find((i) => !used.has(itemKey(i)) && !brands.has(brandKey(i))) ||
+          rest.find((i) => !used.has(itemKey(i)));
+        if (!hit) break;
+        take(hit);
+      }
+      return out.slice(0, 4);
+    };
+    const clothesOf = (list, want) =>
+      list.filter(
         (item) =>
           item.image_url &&
           normalizeGender(item.gender) === want &&
           !NOT_CLOTHES.test(itemText(item))
       );
-      const used = new Set();
-      const out = [];
-      plan.forEach((slot) => {
-        const hit = clothes.find((item) => !used.has(item) && SLOT[slot](itemText(item)));
-        if (hit) {
-          used.add(hit);
-          out.push(hit);
-        }
-      });
-      clothes.forEach((item) => {
-        if (out.length < 4 && !used.has(item)) {
-          used.add(item);
-          out.push(item);
-        }
-      });
-      return out.slice(0, 4);
+    const pickTop = (list, want) => {
+      const clothes = clothesOf(list, want);
+      const plan = ["shirt", "tshirt", "sk", "sk"];
+      return pickDistinct(
+        plan.map((slot) => clothes.filter((item) => SLOT[slot](itemText(item)))),
+        clothes
+      );
     };
 
     const load = (genderName, want) => {
@@ -808,40 +825,24 @@ export default function App() {
           .then((res) => (res.ok ? res.json() : { products: [] }))
           .then((data) => (Array.isArray(data.products) ? data.products : []))
           .catch(() => []);
-      const generic = () =>
-        fetch(base(100))
-          .then((res) => (res.ok ? res : fetch(base(40))))
+      const getAll = () =>
+        fetch(base(300))
+          .then((res) => (res.ok ? res : fetch(base(100))))
           .then((res) => (res.ok ? res.json() : { products: [] }))
-          .then((data) => pickTop(Array.isArray(data.products) ? data.products : [], want))
+          .then((data) => (Array.isArray(data.products) ? data.products : []))
           .catch(() => []);
 
       const isWomen = String(want).toLowerCase().startsWith("w");
-      if (!isWomen) return generic();
+      if (!isWomen) return getAll().then((list) => pickTop(list, want));
 
-      // Women: Ready To Wear se 2 x "2 Piece Suits" + 2 x "3 Piece Suits"
+      // Women: Ready To Wear se 2 x "2 Piece Suits" + 2 x "3 Piece Suits", 4 alag brand
       const piece = (type) =>
-        getList(base(20, `&rtw_type=${encodeURIComponent(type)}`)).then((list) =>
-          list
-            .filter((item) => item.image_url && normalizeGender(item.gender) === want)
-            .slice(0, 2)
+        getList(base(60, `&rtw_type=${encodeURIComponent(type)}`)).then((list) =>
+          clothesOf(list, want)
         );
-      return Promise.all([piece("2 Piece Suits"), piece("3 Piece Suits")])
-        .then(([two, three]) => {
-          const out = [...two, ...three];
-          if (out.length >= 4) return out;
-          return generic().then((extra) => {
-            const key = (i) => i.product_url || i.title;
-            const seen = new Set(out.map(key));
-            extra.forEach((i) => {
-              if (out.length < 4 && !seen.has(key(i))) {
-                seen.add(key(i));
-                out.push(i);
-              }
-            });
-            return out;
-          });
-        })
-        .catch(() => generic());
+      return Promise.all([piece("2 Piece Suits"), piece("3 Piece Suits"), getAll()])
+        .then(([two, three, all]) => pickDistinct([two, two, three, three], clothesOf(all, want)))
+        .catch(() => []);
     };
 
     async function loadTop() {
