@@ -1761,3 +1761,8 @@ img.site-logo-img {
     height: 38px !important;
   }
 }
+
+/* SaleRadar logo bigger */
+img.site-logo-img { height: 68px !important; width: auto !important; }
+.mnav-logo img.site-logo-img { height: 52px !important; }
+@media (max-width: 640px) { img.site-logo-img { height: 52px !important; } }
