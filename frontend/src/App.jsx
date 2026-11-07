@@ -1440,7 +1440,7 @@ export default function App() {
         .stat-item strong{display:block;font:800 26px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.6px;color:var(--ink)}
         .stat-item span{font-size:12px;color:var(--muted)}
 
-        .hero-collage,.hero-art{display:none !important}@media (min-width:901px){.hero{background:url(/hero-models.jpg) right center/auto 100% no-repeat,linear-gradient(90deg,#fff 0%,#fbf9f2 45%,#f7f3e8 100%);min-height:560px;display:flex;align-items:center}.hero .hero-inner{width:100%}}@media (max-width:900px){.hero-inner::after{content:"";display:block;min-height:300px;background:url(/hero-models.jpg) center/contain no-repeat}}
+        .hero-collage,.hero-art{display:none !important}@media (min-width:901px){.hero{background:url(/hero-models.jpg) right 8%/min(46%,860px) auto no-repeat,linear-gradient(90deg,#fff 0%,#fbf9f2 45%,#f7f3e8 100%);min-height:600px;display:grid;align-content:center}}@media (max-width:900px){.hero-inner::after{content:"";display:block;min-height:300px;background:url(/hero-models.jpg) center/contain no-repeat}}
         .collage-card{position:absolute;display:block;width:50%;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#fff;border:4px solid #fff;box-shadow:0 24px 50px -18px rgba(16,24,40,.35);transition:transform .25s}
         .collage-card img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
         .collage-card.c0{left:0;top:0;transform:rotate(-4deg);z-index:1}
