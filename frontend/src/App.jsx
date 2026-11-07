@@ -1899,7 +1899,7 @@ export default function App() {
       </header>
 
       {/* ============================ HOME ============================ */}
-      <SplashLoader loading={!bootDone && !skipSplash} onDone={markSplashSeen} />
+      <SplashLoader loading={!bootDone && (import.meta.env.DEV || !skipSplash)} onDone={markSplashSeen} />
 
       {page === "home" && (
         <>
