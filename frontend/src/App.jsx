@@ -676,7 +676,7 @@ function RecentlyAdded({ brands, onPick }) {
 /*  App                                                                */
 /* ------------------------------------------------------------------ */
 
-import ScooterLoader from "./components/Scooter/ScooterLoader.jsx";
+import SplashLoader from "./components/SplashLoader/SplashLoader";
 
 export default function App() {
   const [page, setPage] = useState("home");
@@ -1899,7 +1899,7 @@ export default function App() {
       </header>
 
       {/* ============================ HOME ============================ */}
-      <ScooterLoader loading={!bootDone && !skipSplash} onDone={markSplashSeen} />
+      <SplashLoader loading={!bootDone && !skipSplash} onDone={markSplashSeen} />
 
       {page === "home" && (
         <>
