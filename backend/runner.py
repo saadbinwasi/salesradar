@@ -369,7 +369,7 @@ def track_products(outputs):
     if not isinstance(items, dict):
         items = {}
 
-    summary = {"new": 0, "removed": 0, "returned": 0, "skipped_files": []}
+    summary = {"new": 0, "removed": 0, "returned": 0, "skipped_files": [], "big_drops": []}
 
     for name in outputs:
         raw = read_json(BASE_DIR / name, None)
@@ -446,6 +446,7 @@ def track_products(outputs):
         big_drop = len(active_keys) >= 10 and len(seen) < len(active_keys) * 0.5
         if big_drop:
             print(f"[runner]   {name}: bada drop {len(active_keys)} -> {len(seen)}, scraper ok tha, manzoor", flush=True)
+            summary["big_drops"].append(f"{name}: {len(active_keys)} -> {len(seen)} products (bada drop, scraper ok tha, purane hata diye). Galat lage to check karo")
 
         for key in missing:
             entry = items[key]
@@ -641,6 +642,10 @@ def step_script(step_id, label, script, outputs):
     if status == "ok" and step_id != "catalog":
         try:
             tracking = track_products(outputs)
+            for _d in tracking.get("big_drops", []):
+                alerts.append(_d)
+            for _f in tracking.get("skipped_files", []):
+                alerts.append(f"{_f}: 0 products mile, kuch remove nahi kiya")
         except Exception as exc:
             tracking = {"error": str(exc)[:200]}
 
