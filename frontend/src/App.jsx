@@ -1377,7 +1377,7 @@ export default function App() {
         .container{width:min(1160px,90%);margin:auto}
 
         /* brand marquee (announcement bar ke upar) */
-        .brand-marquee{overflow:hidden;background:var(--accent);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+        .brand-marquee{overflow:hidden;background:#111;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
         .marquee-track{display:flex;width:max-content;animation:marquee linear infinite}
         .brand-marquee:hover .marquee-track{animation-play-state:paused}
         .marquee-group{display:flex;align-items:center;gap:28px;padding:8px 28px 8px 0}
