@@ -1906,11 +1906,7 @@ export default function App() {
           <section className="hero">
             <div className="container hero-inner">
               <div>
-                <h1>
-                  Good style.
-                  <br />
-                  <em>Better prices.</em>
-                </h1>
+                <h1>All Pakistani Brands.<br /><em>One Platform.</em></h1>
                 <p className="hero-copy">
                   Live discounts from Pakistan's top fashion brands, tracked
                   in one place and refreshed every day.
