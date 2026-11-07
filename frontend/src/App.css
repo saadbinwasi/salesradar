@@ -1776,3 +1776,8 @@ html body .mnav-logo img.site-logo-img { height: 44px !important; min-height: 44
 html body img.site-logo-img { height: 56px !important; min-height: 0 !important; max-height: 56px !important; width: auto !important; max-width: none !important; }
 html body .mnav-logo img.site-logo-img { height: 44px !important; max-height: 44px !important; }
 @media (max-width: 640px) { html body img.site-logo-img { height: 44px !important; max-height: 44px !important; } }
+
+/* SaleRadar logo: fixed-size box (replaces the img) */
+.sr-logo { display: block; height: 44px; aspect-ratio: 2.7 / 1; background: url(/saleradar-logo.png) left center / contain no-repeat; flex: none; }
+.mnav-logo .sr-logo { height: 36px; }
+@media (max-width: 640px) { .sr-logo { height: 36px; } }
