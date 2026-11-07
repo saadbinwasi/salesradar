@@ -47,10 +47,10 @@ def count(state_file, status):
     return sum(1 for s in states(state_file).values() if s == status)
 
 
-def test_big_drop_without_sale_ended_is_still_skipped(tmp_path, monkeypatch):
+def test_big_drop_with_ok_scraper_removes_missing(tmp_path, monkeypatch):
     sf = setup(tmp_path, monkeypatch, active=20, seen=2, ended=False)
     runner.track_products([NAME])
-    assert count(sf, "active") == 20
+    assert count(sf, "active") == 2  # scraper ok tha: bada drop manzoor, purane hat gaye
     assert count(sf, "removed") == 0
 
 
@@ -76,3 +76,9 @@ def test_normal_missing_still_needs_two_runs(tmp_path, monkeypatch):
     runner.track_products([NAME])
     assert count(sf, "removed") == 2
     assert count(sf, "active") == 18
+
+
+def test_empty_file_removes_nothing(tmp_path, monkeypatch):
+    sf = setup(tmp_path, monkeypatch, active=20, seen=0, ended=False)
+    runner.track_products([NAME])
+    assert count(sf, "active") == 20
