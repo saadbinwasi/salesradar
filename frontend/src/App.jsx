@@ -1811,7 +1811,7 @@ export default function App() {
             setPage("home");
           }}
         >
-          <span role="img" aria-label="SaleRadar" className="sr-logo" />
+          <img src="/saleradar-logo.png" alt="SaleRadar" style={{ display: "block", height: 44, width: "auto" }} />
         </a>
 
         <nav className="nav-links" aria-label="Main navigation">
