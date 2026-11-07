@@ -1791,3 +1791,8 @@ html body .mnav-logo img.site-logo-img { height: 44px !important; max-height: 44
 html body .navbar .logo .sr-logo { display: block !important; width: 119px !important; min-width: 119px !important; height: 44px !important; background: url(/saleradar-logo.png) left center / contain no-repeat !important; font-size: 0 !important; overflow: visible !important; }
 html body .mnav-logo .sr-logo { display: block !important; width: 97px !important; min-width: 97px !important; height: 36px !important; background: url(/saleradar-logo.png) left center / contain no-repeat !important; }
 @media (max-width: 640px) { html body .navbar .logo .sr-logo { width: 97px !important; min-width: 97px !important; height: 36px !important; } }
+
+/* Top brand marquee: black bar, white text */
+html body .brand-marquee { background: #111 !important; color: #fff !important; }
+html body .brand-marquee .marquee-item, html body .brand-marquee .marquee-label { color: #fff !important; }
+html body .brand-marquee .marquee-item::before { background: #fff !important; }
