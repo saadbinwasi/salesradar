@@ -17,6 +17,10 @@
   function standalone() {
     return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
   }
+  // Banner sirf phone/tablet par (desktop par nahi)
+  var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse) and (max-width: 900px)").matches);
+  if (!isMobile) return;
   if (standalone() || dismissedRecently()) return;
 
   var deferred = null;
