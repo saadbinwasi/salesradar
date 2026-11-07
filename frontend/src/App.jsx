@@ -755,17 +755,60 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
-    const load = (genderName, want) =>
-      fetch(
-        `${API_BASE}/api/sale-products?limit=40&offset=0&sort=discount-desc&gender=${genderName}`
-      )
+    // Top picks: sirf kapre (accessories nahi). Women: 2 x 2-piece + 2 x 3-piece.
+    // Men: shirt, t-shirt, shalwar kameez x2. Kam mile to baqi jagah kapron se bhar jati hai.
+    const itemText = (item) =>
+      Object.keys(item)
+        .filter((k) => k !== "image_url" && k !== "images")
+        .map((k) => (typeof item[k] === "string" ? item[k] : ""))
+        .join(" ")
+        .toLowerCase();
+    const NOT_CLOTHES =
+      /\b(accessor\w*|scrunch\w*|hair|clip|headband|bags?|jewel\w*|earrings?|bracelet|necklace|watch|socks?|wallet|belt|perfume|fragrance|cap|hat|mask|pouch|keychain|sunglasses?|bottle|towel)\b/;
+    const TSHIRT = /t[\s-]?shirt|\btees?\b/;
+    const SLOT = {
+      "2pc": (t) => /\b(2|two)[\s-]*(piece|pcs?)\b|\b2pc\b/.test(t),
+      "3pc": (t) => /\b(3|three)[\s-]*(piece|pcs?)\b|\b3pc\b/.test(t),
+      tshirt: (t) => TSHIRT.test(t),
+      shirt: (t) => /shirt/.test(t) && !TSHIRT.test(t),
+      sk: (t) => /shalwa+r|kameez|kurta/.test(t),
+    };
+    const pickTop = (list, want) => {
+      const isWomen = String(want).toLowerCase().startsWith("w");
+      const plan = isWomen ? ["2pc", "2pc", "3pc", "3pc"] : ["shirt", "tshirt", "sk", "sk"];
+      const clothes = list.filter(
+        (item) =>
+          item.image_url &&
+          normalizeGender(item.gender) === want &&
+          !NOT_CLOTHES.test(itemText(item))
+      );
+      const used = new Set();
+      const out = [];
+      plan.forEach((slot) => {
+        const hit = clothes.find((item) => !used.has(item) && SLOT[slot](itemText(item)));
+        if (hit) {
+          used.add(hit);
+          out.push(hit);
+        }
+      });
+      clothes.forEach((item) => {
+        if (out.length < 4 && !used.has(item)) {
+          used.add(item);
+          out.push(item);
+        }
+      });
+      return out.slice(0, 4);
+    };
+
+    const load = (genderName, want) => {
+      const url = (n) =>
+        `${API_BASE}/api/sale-products?limit=${n}&offset=0&sort=discount-desc&gender=${genderName}`;
+      return fetch(url(100))
+        .then((res) => (res.ok ? res : fetch(url(40))))
         .then((res) => (res.ok ? res.json() : { products: [] }))
-        .then((data) =>
-          (Array.isArray(data.products) ? data.products : [])
-            .filter((item) => item.image_url && normalizeGender(item.gender) === want)
-            .slice(0, 4)
-        )
+        .then((data) => pickTop(Array.isArray(data.products) ? data.products : [], want))
         .catch(() => []);
+    };
 
     async function loadTop() {
       const [men, women] = await Promise.all([
@@ -1395,7 +1438,7 @@ export default function App() {
         .nav-links{display:flex;align-items:center;gap:4px}
         .nav-btn{border:0;background:transparent;padding:9px 14px;border-radius:8px;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;transition:background .15s,color .15s}
         .nav-btn:hover{color:var(--ink);background:var(--line-2)}
-        .nav-btn.active{color:var(--accent);background:var(--accent-soft)}
+        .nav-btn.active{color:#e4161f;background:#fde7e8}
         .nav-cta{border:0;color:#fff;background:var(--ink);border-radius:8px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;transition:background .15s}
         .nav-cta:hover{background:var(--accent)}
         .nav-actions{display:flex;align-items:center;gap:10px}
