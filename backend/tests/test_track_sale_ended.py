@@ -51,7 +51,7 @@ def test_big_drop_with_ok_scraper_removes_missing(tmp_path, monkeypatch):
     sf = setup(tmp_path, monkeypatch, active=20, seen=2, ended=False)
     runner.track_products([NAME])
     assert count(sf, "active") == 2  # scraper ok tha: bada drop manzoor, purane hat gaye
-    assert count(sf, "removed") == 0
+    assert count(sf, "removed") == 18
 
 
 def test_sale_ended_big_drop_removes_missing_in_one_run(tmp_path, monkeypatch):
