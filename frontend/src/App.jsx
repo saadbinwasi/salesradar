@@ -1955,11 +1955,7 @@ export default function App() {
                     <strong>{maxDiscount ? `${maxDiscount}%` : "—"}</strong>
                     <span>Biggest discount</span>
                   </div>
-                  <div className="stat-item">
-                    <strong>2×</strong>
-                    <span>Updates a day</span>
                   </div>
-                </div>
               </div>
 
               {heroDeals.length > 0 ? (
