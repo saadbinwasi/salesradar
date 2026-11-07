@@ -1380,7 +1380,7 @@ export default function App() {
         .brand-marquee{overflow:hidden;background:#111;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
         .marquee-track{display:flex;width:max-content;animation:marquee linear infinite}
         .brand-marquee:hover .marquee-track{animation-play-state:paused}
-        .marquee-group{display:flex;align-items:center;gap:28px;padding:8px 28px 8px 0}
+        .marquee-group{display:flex;align-items:center;gap:28px;padding:5px 28px 5px 0}
         .marquee-label{opacity:.8;text-transform:uppercase;letter-spacing:1px;font-size:11px}
         .marquee-item{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#fff;font:inherit;cursor:pointer;padding:0}
         .marquee-item::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
