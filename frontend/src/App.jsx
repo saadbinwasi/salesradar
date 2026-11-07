@@ -801,13 +801,47 @@ export default function App() {
     };
 
     const load = (genderName, want) => {
-      const url = (n) =>
-        `${API_BASE}/api/sale-products?limit=${n}&offset=0&sort=discount-desc&gender=${genderName}`;
-      return fetch(url(100))
-        .then((res) => (res.ok ? res : fetch(url(40))))
-        .then((res) => (res.ok ? res.json() : { products: [] }))
-        .then((data) => pickTop(Array.isArray(data.products) ? data.products : [], want))
-        .catch(() => []);
+      const base = (n, extra) =>
+        `${API_BASE}/api/sale-products?limit=${n}&offset=0&sort=discount-desc&gender=${genderName}${extra || ""}`;
+      const getList = (u) =>
+        fetch(u)
+          .then((res) => (res.ok ? res.json() : { products: [] }))
+          .then((data) => (Array.isArray(data.products) ? data.products : []))
+          .catch(() => []);
+      const generic = () =>
+        fetch(base(100))
+          .then((res) => (res.ok ? res : fetch(base(40))))
+          .then((res) => (res.ok ? res.json() : { products: [] }))
+          .then((data) => pickTop(Array.isArray(data.products) ? data.products : [], want))
+          .catch(() => []);
+
+      const isWomen = String(want).toLowerCase().startsWith("w");
+      if (!isWomen) return generic();
+
+      // Women: Ready To Wear se 2 x "2 Piece Suits" + 2 x "3 Piece Suits"
+      const piece = (type) =>
+        getList(base(20, `&rtw_type=${encodeURIComponent(type)}`)).then((list) =>
+          list
+            .filter((item) => item.image_url && normalizeGender(item.gender) === want)
+            .slice(0, 2)
+        );
+      return Promise.all([piece("2 Piece Suits"), piece("3 Piece Suits")])
+        .then(([two, three]) => {
+          const out = [...two, ...three];
+          if (out.length >= 4) return out;
+          return generic().then((extra) => {
+            const key = (i) => i.product_url || i.title;
+            const seen = new Set(out.map(key));
+            extra.forEach((i) => {
+              if (out.length < 4 && !seen.has(key(i))) {
+                seen.add(key(i));
+                out.push(i);
+              }
+            });
+            return out;
+          });
+        })
+        .catch(() => generic());
     };
 
     async function loadTop() {
@@ -2044,8 +2078,8 @@ export default function App() {
           </section>
 
           {[
-            { key: "men", title: "Top sale products for Men", items: topMen },
             { key: "women", title: "Top sale products for Women", items: topWomen },
+            { key: "men", title: "Top sale products for Men", items: topMen },
           ].map((group) => (
             <section className="section" key={group.key}>
               <div className="container">
