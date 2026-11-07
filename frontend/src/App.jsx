@@ -1408,7 +1408,7 @@ export default function App() {
         .nav-wish-m{display:none}
 
         /* hero */
-        .hero{background:linear-gradient(135deg,#eef0fc 0%,#f6f7fb 55%,#e8f1f8 100%);padding:76px 0 68px;border-bottom:1px solid var(--line)}
+        .hero{background:linear-gradient(90deg,#fff 0%,#fbf9f2 45%,#f7f3e8 100%);padding:76px 0 68px;border-bottom:1px solid var(--line)}
         .hero-inner{display:grid;grid-template-columns:1.2fr .8fr;gap:42px;align-items:center}
         h1{font:800 clamp(36px,5vw,58px)/1.08 'Plus Jakarta Sans',sans-serif;letter-spacing:-2px;margin:0 0 18px;color:var(--ink)}
         h1 em{color:var(--accent);font-style:normal}
@@ -1440,7 +1440,7 @@ export default function App() {
         .stat-item strong{display:block;font:800 26px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.6px;color:var(--ink)}
         .stat-item span{font-size:12px;color:var(--muted)}
 
-        .hero-collage{position:relative;min-height:470px}
+        .hero-collage,.hero-art{display:none !important}@media (min-width:901px){.hero{background:url(/hero-models.jpg) right center/auto 100% no-repeat,linear-gradient(90deg,#fff 0%,#fbf9f2 45%,#f7f3e8 100%);min-height:560px;display:flex;align-items:center}.hero .hero-inner{width:100%}}@media (max-width:900px){.hero-inner::after{content:"";display:block;min-height:300px;background:url(/hero-models.jpg) center/contain no-repeat}}
         .collage-card{position:absolute;display:block;width:50%;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#fff;border:4px solid #fff;box-shadow:0 24px 50px -18px rgba(16,24,40,.35);transition:transform .25s}
         .collage-card img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
         .collage-card.c0{left:0;top:0;transform:rotate(-4deg);z-index:1}
