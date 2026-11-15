@@ -4,6 +4,7 @@ import AdminPage from "./AdminPage.jsx";
 import MenuTree from "./MenuTree.jsx";
 import MobileNav from "./MobileNav.jsx";
 import CategoryBar from "./CategoryBar.jsx";
+import { MobileCategories, CategoryStrip, CatHeader, MobileFilterBar } from "./MobileCategories.jsx";
 import SidebarCategory, { FilterSection, Crumbs } from "./SidebarCategory.jsx";
 import NavCategories from "./NavCategories.jsx";
 import BrandChips from "./BrandChips.jsx";
@@ -896,6 +897,7 @@ export default function App() {
   const rtwTypeParam = rtwActive ? rtwType : "All";
   const [selectedBrand, setSelectedBrand] = useState("All");
   const [selectedSizes, setSelectedSizes] = useState("All");
+  const [gridOpen, setGridOpen] = useState(false);
   const [navSearch, setNavSearch] = useState("");
   useEffect(() => {
     setNavSearch(search);
@@ -1725,7 +1727,64 @@ export default function App() {
         .navcats{display:none}
         .nav-wish.nav-wish-d{width:auto;padding:0 16px;gap:8px}
         .nav-wish-t{font-size:14px;font-weight:700;color:var(--ink)}
+        .cg,.cstrip{display:none}
+        @media(max-width:900px){
+          /* mobile-grid */
+          .cg{display:flex;flex-direction:column;position:fixed;inset:0;z-index:3500;background:#fff}
+          .cg-top{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:17px}
+          .cg-back{border:0;background:transparent;font-size:30px;line-height:1;color:var(--ink);padding:0 6px;cursor:pointer}
+          .cg-tabs{display:flex;gap:26px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+          .cg-tabs button{flex:none;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--muted);padding:13px 0 10px;border-bottom:3px solid transparent;cursor:pointer}
+          .cg-tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+          .cg-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 4px;padding:16px 8px 40px;align-content:start}
+          .cg-item{border:0;background:transparent;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:var(--ink);font-size:12px;font-weight:600;text-align:center;min-width:0;padding:0 2px}
+          .cg-item span:last-child{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+          .cg-c{width:100%;max-width:92px;aspect-ratio:1;height:auto;border-radius:50%;overflow:hidden;background:linear-gradient(#f2f4f7,#d6dce8);display:grid;place-items:center;flex:none}
+          .cg-c.sm{width:100%;max-width:84px;height:auto;aspect-ratio:1}
+          .cg-c img{width:100%;height:100%;object-fit:cover;display:block}
+          .cg-ph{font-size:28px;font-weight:800;color:var(--muted)}
+          .cstrip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 2px 8px;margin:0 0 6px}
+          .cstrip::-webkit-scrollbar{display:none}
+          .cs-item{flex:none;width:calc((100% - 24px) / 4);border:0;background:transparent;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:var(--ink);font-size:12px;font-weight:600;text-align:center;padding:4px 2px}
+          .cs-item span:last-child{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+          .cs-item.on .cg-c{outline:3px solid var(--ink);outline-offset:2px}
+          .cbar-cats{display:none}
+          .cbar:not(:has(.cbar-subs)){display:none}
+        }
         .navcats-arrow{display:none}
+        .cath,.mfb,.mfs{display:none}
+        @media(max-width:900px){
+          /* mobile-catpage */
+          .cath{display:flex;align-items:center;gap:14px;padding:8px 2px 10px;margin:0 0 4px}
+          .cath-back{border:0;background:transparent;font-size:34px;line-height:1;color:var(--ink);padding:0 6px 4px 0;cursor:pointer}
+          .cath b{display:block;font-size:19px;color:var(--ink)}
+          .cath small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+          .cath + .section-heading{display:none}
+          .mbar,.side-filters.mobile-filters,.side-filters.mobile-filters.open{display:none!important}
+          .cbar{margin:0;border:0;background:transparent;border-radius:0;overflow:visible}
+          .cbar-tabs,.cbar-cats{display:none!important}
+          .cbar{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+          .cbar-row{padding:0!important}
+          .cbar-subs{padding:0 0 10px!important}
+          .toolbar{display:none!important}
+          .cbar-subs{padding:0 0 8px}
+          .toolbar input[type="search"]{background:#eef1f6;border-color:transparent;border-radius:12px}
+          .cstrip{gap:10px;padding:10px 0 8px}
+          .cs-item{width:64px;font-size:11px;padding:0;gap:5px}
+          .cg-c.sm{width:58px;max-width:58px}
+          .mfb{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 0 12px}
+          .mfb::-webkit-scrollbar{display:none}
+          .mfb-chip{flex:none;border:1px solid #d0d5dd;background:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+          .mfb-chip.on{border-color:var(--ink);background:var(--ink);color:#fff}
+          .mfb-chip.reset{border-color:transparent;background:transparent;color:var(--accent)}
+          .mfs{display:block;position:fixed;inset:0;z-index:4000}
+          .mfs-bg{position:absolute;inset:0;background:rgba(16,24,40,.45)}
+          .mfs-card{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;max-height:80vh;display:flex;flex-direction:column}
+          .mfs-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line);font-size:17px}
+          .mfs-head button{border:0;background:transparent;font-size:20px;color:var(--ink);cursor:pointer}
+          .mfs-body{padding:16px 18px;overflow-y:auto}
+          .mfs-done{margin:8px 18px 18px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:inherit;font-size:16px;font-weight:700;padding:14px;cursor:pointer}
+        }
         @media(max-width:900px){
           /* mobile-navbar */
           .navbar.has-cats{position:static;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 4% 0}
@@ -2186,6 +2245,7 @@ export default function App() {
         )}
         <NavCategories
           tree={menuTree}
+          onOpenGrid={() => setGridOpen(true)}
           active={page === "deals" ? gender : null}
           page={page}
           onGo={(target) => {
@@ -2204,6 +2264,26 @@ export default function App() {
           }}
         />
       </header>
+
+      {gridOpen && (
+        <MobileCategories
+          tree={menuTree}
+          api={API_BASE}
+          gender={gender}
+          onClose={() => setGridOpen(false)}
+          onSelect={(nextGender, nextCategory, nextType) => {
+            setGender(nextGender);
+            setCategory(nextCategory);
+            setRtwType(nextType);
+            setSelectedBrand("All");
+            savedScrollRef.current = 0;
+            setWishlistOnly(false);
+            setPage("deals");
+            setGridOpen(false);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      )}
 
       {/* ============================ HOME ============================ */}
       <SplashLoader loading={!bootDone && (import.meta.env.DEV || !skipSplash)} onDone={markSplashSeen} />
@@ -2395,6 +2475,12 @@ export default function App() {
       {page === "deals" && (
         <main className="section">
           <div className="container container-wide">
+            <CatHeader
+              title={rtwType !== "All" ? rtwType : category !== "All" ? category : gender !== "All" ? gender : "All Sale"}
+              count={displayedTotal}
+              onBack={() => setGridOpen(true)}
+            />
+
             <div className="section-heading">
               <div>
                 <h2>Sale products</h2>
@@ -2407,6 +2493,19 @@ export default function App() {
               gender={gender}
               category={category}
               rtwType={rtwType}
+              onSelect={(nextGender, nextCategory, nextType) => {
+                setGender(nextGender);
+                setCategory(nextCategory);
+                setRtwType(nextType);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+
+            <CategoryStrip
+              tree={menuTree}
+              api={API_BASE}
+              gender={gender}
+              category={category}
               onSelect={(nextGender, nextCategory, nextType) => {
                 setGender(nextGender);
                 setCategory(nextCategory);
@@ -2504,6 +2603,52 @@ export default function App() {
               />
 
             </div>
+
+            <MobileFilterBar
+              onReset={() => {
+                setSelectedBrand("All");
+                setSelectedSizes("All");
+                setMinPrice("");
+                setMaxPrice("");
+              }}
+              chips={[
+                { key: "brand", label: selectedBrand !== "All" ? `Brand · ${selectedBrand.split(",").length}` : "Brand", active: selectedBrand !== "All" },
+                { key: "size", label: selectedSizes !== "All" ? `Size · ${selectedSizes.split(",").length}` : "Size", active: selectedSizes !== "All" },
+                { key: "price", label: "Price", active: minPrice !== "" || maxPrice !== "" },
+              ]}
+              sheets={{
+                brand: (
+                  <BrandChips
+                    brands={productBrands.filter((item) => item !== "All")}
+                    value={selectedBrand}
+                    onChange={setSelectedBrand}
+                    limit={60}
+                  />
+                ),
+                size: (
+                  <BrandChips
+                    brands={sizeChipsFor(gender, category)}
+                    value={selectedSizes}
+                    onChange={setSelectedSizes}
+                    allLabel="All sizes"
+                    label={isShoeCategory(category) ? "Filter by shoe size (EU)" : "Filter by size"}
+                    limit={60}
+                  />
+                ),
+                price: (
+                  <div className="price-filters">
+                    <label>
+                      Minimum price (PKR)
+                      <input type="number" min="0" placeholder="e.g. 1000" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} />
+                    </label>
+                    <label>
+                      Maximum price (PKR)
+                      <input type="number" min="0" placeholder="e.g. 5000" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
+                    </label>
+                  </div>
+                ),
+              }}
+            />
 
             <div className="mbar">
               <div className="mbar-row">

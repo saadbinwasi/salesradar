@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 const fmt = (n) => Number(n || 0).toLocaleString();
 
-export default function NavCategories({ tree, active, page, onSelect, onGo }) {
+export default function NavCategories({ tree, active, page, onSelect, onGo, onOpenGrid }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const rowRef = useRef(null);
@@ -39,7 +39,7 @@ export default function NavCategories({ tree, active, page, onSelect, onGo }) {
     <div className="navcats" ref={ref}>
       <div className="navcats-wrap">
       <div className="navcats-row" ref={rowRef}>
-        <button type="button" className={`navcats-btn ${open ? "open" : ""}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className={`navcats-btn ${open ? "open" : ""}`} aria-expanded={open} onClick={() => (onOpenGrid && window.matchMedia("(max-width:900px)").matches ? onOpenGrid() : setOpen((v) => !v))}>
           Categories <span aria-hidden="true">▾</span>
         </button>
         <button type="button" className={`navcats-btn ${page === "home" ? "on" : ""}`} onClick={() => { setOpen(false); onGo("home"); }}>
