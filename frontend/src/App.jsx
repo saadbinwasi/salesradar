@@ -3,6 +3,8 @@ import AdminPage from "./AdminPage.jsx";
 
 import MenuTree from "./MenuTree.jsx";
 import MobileNav from "./MobileNav.jsx";
+import CategoryBar from "./CategoryBar.jsx";
+import NavCategories from "./NavCategories.jsx";
 import BrandChips from "./BrandChips.jsx";
 import ImageGallery from "./Gallery";
 import { cancelPrefetch, schedulePrefetch } from "./galleryApi";
@@ -1138,7 +1140,6 @@ export default function App() {
   const [wishSort, setWishSort] = useState("discount-desc");
   const [listTotal, setListTotal] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
-  const [browseOpen, setBrowseOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [listLoadingMore, setListLoadingMore] = useState(false);
@@ -1716,6 +1717,51 @@ export default function App() {
         .side-filters .reset-btn{width:100%}
         .side-filters.mobile-filters{display:none}
         .mbar{display:none}
+        .navcats{display:none}
+        @media(min-width:901px){
+          .navbar.has-cats{flex-wrap:wrap;padding-bottom:0}
+          .navcats{display:block;position:relative;flex-basis:100%;order:10;border-top:1px solid var(--line);margin-top:12px}
+          .navcats-row{display:flex;align-items:center;gap:26px}
+          .navcats-btn{border:0;background:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--ink);padding:13px 0 11px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+          .navcats-btn:hover{color:var(--accent)}
+          .navcats-btn.on,.navcats-btn.open{border-bottom-color:var(--ink)}
+          .navcats-mega{position:absolute;left:0;right:0;top:100%;z-index:30;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;box-shadow:0 18px 40px rgba(16,24,40,.14);padding:22px 26px;max-height:70vh;overflow:auto}
+          .navcats-head{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;font:inherit;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 0 10px;border-bottom:1px solid var(--line);cursor:pointer}
+          .navcats-head span{font-weight:600;letter-spacing:0}
+          .navcats-head:hover{color:var(--accent)}
+          .navcats-list{padding-top:8px}
+          .navcats-link{display:block;width:100%;text-align:left;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:var(--ink);padding:6px 0;cursor:pointer}
+          .navcats-link.sub{font-weight:500;color:var(--ink-2);padding:3px 0 3px 12px}
+          .navcats-link:hover{color:var(--accent)}
+        }
+        .cbar{margin:18px 0 0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+        .cbar-rowwrap{position:relative;display:flex;align-items:center}
+        .cbar-row{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 16px}
+        .cbar-row::-webkit-scrollbar{display:none}
+        .cbar-arrow{display:none}
+        .cbar-tabs{border-bottom:1px solid var(--line)}
+        .cbar-tabs .cbar-row{gap:26px}
+        .cbar-tab{flex:none;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--muted);padding:14px 0 11px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+        .cbar-tab:hover{color:var(--ink)}
+        .cbar-tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+        .cbar-cats{padding:11px 0}
+        .cbar-subs{padding:0 0 11px}
+        .cbar-pill{flex:none;white-space:nowrap;border:1px solid var(--line);background:#f4f6fa;color:var(--ink-2);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:8px 14px;cursor:pointer;transition:all .15s}
+        .cbar-pill:hover{border-color:var(--ink);color:var(--ink)}
+        .cbar-pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
+        .cbar-pill.sub{background:#fff}
+        .cbar-pill.sub.on{background:var(--accent);border-color:var(--accent)}
+        @media(min-width:901px){
+          .menu-side>.menu-nav{display:none}
+          .cbar-tabs{display:none}
+          .cbar:not(:has(.cbar-cats)){display:none}
+          .cbar-arrow{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;background:transparent;font-size:22px;line-height:1;color:var(--ink);cursor:pointer}
+          .cbar-arrow:hover{color:var(--accent)}
+        }
+        @media(max-width:900px){
+          .cbar{margin:12px 0 0;border-radius:14px}
+          .cbar-tab{font-size:15px}
+        }
         @media(max-width:900px){
           .side-filters.mobile-filters.open{display:grid;margin:0 0 14px}
           .mbar{display:block;margin:0 0 12px}
@@ -1943,7 +1989,7 @@ export default function App() {
       )}
 
 
-      <header className="navbar">
+      <header className="navbar has-cats">
         <a
           href="#home"
           className="logo"
@@ -2037,6 +2083,20 @@ export default function App() {
             }}
           />
         )}
+        <NavCategories
+          tree={menuTree}
+          active={page === "deals" ? gender : null}
+          onSelect={(nextGender, nextCategory, nextType) => {
+            setGender(nextGender);
+            setCategory(nextCategory);
+            setRtwType(nextType);
+            setSelectedBrand("All");
+            savedScrollRef.current = 0;
+            setWishlistOnly(false);
+            setPage("deals");
+            window.scrollTo({ top: 0 });
+          }}
+        />
       </header>
 
       {/* ============================ HOME ============================ */}
@@ -2236,6 +2296,19 @@ export default function App() {
               </div>
             </div>
 
+            <CategoryBar
+              tree={menuTree}
+              gender={gender}
+              category={category}
+              rtwType={rtwType}
+              onSelect={(nextGender, nextCategory, nextType) => {
+                setGender(nextGender);
+                setCategory(nextCategory);
+                setRtwType(nextType);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+
             <div className="deals-layout">
               <aside className="menu-side">
                 <MenuTree
@@ -2308,22 +2381,6 @@ export default function App() {
             </div>
 
             <div className="mbar">
-              <div className="mbar-crumb">
-                <div className="mbar-path">
-                  {(() => {
-                    const parts = [gender, category, rtwType].filter((x) => x && x !== "All");
-                    if (!parts.length) return "All products";
-                    return parts.map((part, i) => (
-                      <span key={i} style={i === parts.length - 1 ? { color: "inherit", fontWeight: 800 } : undefined}>
-                        {i > 0 ? " › " : ""}{part}
-                      </span>
-                    ));
-                  })()}
-                </div>
-                <button type="button" className="mbar-change" onClick={() => setBrowseOpen(true)}>
-                  Change ▾
-                </button>
-              </div>
               <div className="mbar-row">
                 <button
                   type="button"
@@ -2340,27 +2397,6 @@ export default function App() {
                 ))}
               </div>
             </div>
-
-            {browseOpen && (
-              <MobileNav
-                tree={menuTree}
-                onClose={() => setBrowseOpen(false)}
-                onGo={(target) => {
-                  setPage(target);
-                  setBrowseOpen(false);
-                }}
-                onSelect={(nextGender, nextCategory, nextType) => {
-                  setGender(nextGender);
-                  setCategory(nextCategory);
-                  setRtwType(nextType);
-                  setSelectedBrand("All");
-                  setSelectedSizes("All");
-                  setBrowseOpen(false);
-                  setFiltersOpen(false);
-                  window.scrollTo({ top: 0 });
-                }}
-              />
-            )}
 
             <div className={`side-filters mobile-filters${filtersOpen ? " open" : ""}`}>
             <BrandChips
