@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from "react";
 
 const fmt = (n) => Number(n || 0).toLocaleString();
 
-export default function NavCategories({ tree, active, onSelect }) {
+export default function NavCategories({ tree, active, page, onSelect, onGo }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const rowRef = useRef(null);
+  const slide = (dx) => rowRef.current && rowRef.current.scrollBy({ left: dx, behavior: "smooth" });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -35,9 +37,13 @@ export default function NavCategories({ tree, active, onSelect }) {
 
   return (
     <div className="navcats" ref={ref}>
-      <div className="navcats-row">
+      <div className="navcats-wrap">
+      <div className="navcats-row" ref={rowRef}>
         <button type="button" className={`navcats-btn ${open ? "open" : ""}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           Categories <span aria-hidden="true">▾</span>
+        </button>
+        <button type="button" className={`navcats-btn ${page === "home" ? "on" : ""}`} onClick={() => { setOpen(false); onGo("home"); }}>
+          Home
         </button>
         <button type="button" className={`navcats-btn ${active === "All" ? "on" : ""}`} onClick={() => pick("All", "All", "All")}>
           All Sale
@@ -47,6 +53,12 @@ export default function NavCategories({ tree, active, onSelect }) {
             {g.label}
           </button>
         ))}
+        <button type="button" className={`navcats-btn ${page === "brands" ? "on" : ""}`} onClick={() => { setOpen(false); onGo("brands"); }}>
+          Live Sale Brands
+        </button>
+      </div>
+      <button type="button" className="navcats-arrow" aria-label="Scroll left" onClick={() => slide(-200)}>‹</button>
+      <button type="button" className="navcats-arrow" aria-label="Scroll right" onClick={() => slide(200)}>›</button>
       </div>
 
       {open && (

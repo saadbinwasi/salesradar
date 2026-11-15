@@ -4,6 +4,7 @@ import AdminPage from "./AdminPage.jsx";
 import MenuTree from "./MenuTree.jsx";
 import MobileNav from "./MobileNav.jsx";
 import CategoryBar from "./CategoryBar.jsx";
+import SidebarCategory, { FilterSection, Crumbs } from "./SidebarCategory.jsx";
 import NavCategories from "./NavCategories.jsx";
 import BrandChips from "./BrandChips.jsx";
 import ImageGallery from "./Gallery";
@@ -895,6 +896,10 @@ export default function App() {
   const rtwTypeParam = rtwActive ? rtwType : "All";
   const [selectedBrand, setSelectedBrand] = useState("All");
   const [selectedSizes, setSelectedSizes] = useState("All");
+  const [navSearch, setNavSearch] = useState("");
+  useEffect(() => {
+    setNavSearch(search);
+  }, [search]);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("discount-desc");
@@ -1718,6 +1723,49 @@ export default function App() {
         .side-filters.mobile-filters{display:none}
         .mbar{display:none}
         .navcats{display:none}
+        .nav-wish.nav-wish-d{width:auto;padding:0 16px;gap:8px}
+        .nav-wish-t{font-size:14px;font-weight:700;color:var(--ink)}
+        .navcats-arrow{display:none}
+        @media(max-width:900px){
+          /* mobile-navbar */
+          .navbar.has-cats{position:static;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 4% 0}
+          .navbar.has-cats .logo{order:1;margin-right:auto}
+          .navbar.has-cats .nav-wish-m{order:2;margin-left:0}
+          .navbar.has-cats .nav-burger{order:3;margin-left:0}
+          .navbar.has-cats .nav-search{display:flex;order:4;flex-basis:100%}
+          .navbar.has-cats .nav-search input{flex:1;min-width:0;height:42px;border:2px solid var(--ink);border-right:0;border-radius:10px 0 0 10px;padding:0 14px;font:inherit;font-size:14px;background:#fff;color:var(--ink);outline:none}
+          .navbar.has-cats .nav-search button{width:52px;height:42px;border:2px solid var(--ink);border-radius:0 10px 10px 0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
+          .navbar.has-cats .navcats{display:block;position:relative;order:10;flex:0 0 auto;min-width:0;width:calc(100% + 8%);margin:0 -4%;border-top:1px solid var(--line)}
+          .navcats-wrap{display:flex;align-items:center}
+          .navcats-row{flex:1;min-width:0;display:flex;align-items:center;gap:22px;overflow-x:auto;scrollbar-width:none;padding:0 4%}
+          .navcats-row::-webkit-scrollbar{display:none}
+          .navcats-btn{flex:none;border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--ink);padding:12px 0 9px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+          .navcats-btn.on,.navcats-btn.open{border-bottom-color:var(--ink)}
+          .navcats-arrow{display:grid;place-items:center;flex:none;width:28px;height:36px;border:0;background:#fff;font-size:22px;line-height:1;color:var(--ink);cursor:pointer}
+          .navcats-mega{position:absolute;left:0;right:0;top:100%;z-index:30;display:grid;grid-template-columns:1fr;gap:18px;background:#fff;border-top:1px solid var(--line);box-shadow:0 18px 40px rgba(16,24,40,.16);padding:16px 5%;max-height:65vh;overflow:auto}
+          .navcats-head{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;font:inherit;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 0 8px;border-bottom:1px solid var(--line);cursor:pointer}
+          .navcats-head span{font-weight:600;letter-spacing:0}
+          .navcats-list{padding-top:6px}
+          .navcats-link{display:block;width:100%;text-align:left;border:0;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--ink);padding:8px 0;cursor:pointer}
+          .navcats-link.sub{font-weight:500;color:var(--ink-2);padding:6px 0 6px 14px}
+          .cbar-tabs{display:none}
+        }
+        .nav-search{display:none}
+        @media(min-width:901px){
+          /* navbar-light */
+          .navbar.has-cats{justify-content:flex-start;gap:0 28px;padding-top:12px}
+          .navbar.has-cats .logo{order:1;display:flex;align-items:center}
+          .navbar.has-cats .nav-links{display:none}
+          .navbar.has-cats .nav-cta{display:none}
+          .navbar.has-cats .nav-search{display:flex;order:2;flex:1 1 auto;max-width:620px;margin:0 auto}
+          .navbar.has-cats .nav-search input{flex:1;min-width:0;height:44px;border:2px solid var(--ink);border-right:0;border-radius:10px 0 0 10px;padding:0 16px;font:inherit;font-size:14px;background:#fff;color:var(--ink);outline:none}
+          .navbar.has-cats .nav-search input:focus{border-color:var(--accent)}
+          .navbar.has-cats .nav-search button{width:56px;height:44px;border:2px solid var(--ink);border-radius:0 10px 10px 0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
+          .navbar.has-cats .nav-search button:hover{background:var(--accent);border-color:var(--accent)}
+          .navbar.has-cats .nav-actions{order:3}
+          .menu-side{background:transparent;border:0;padding:0;box-shadow:none}
+          .menu-side .side-filters{margin-top:0}
+        }
         @media(min-width:901px){
           .navbar.has-cats{flex-wrap:wrap;padding-bottom:0}
           .navcats{display:block;position:relative;flex-basis:100%;order:10;border-top:1px solid var(--line);margin-top:12px}
@@ -1751,8 +1799,34 @@ export default function App() {
         .cbar-pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
         .cbar-pill.sub{background:#fff}
         .cbar-pill.sub.on{background:var(--accent);border-color:var(--accent)}
+        .crumbs,.side-title{display:none}
+        .fsec{border-bottom:1px solid var(--line)}
+        .fsec-head{width:100%;display:flex;align-items:center;justify-content:space-between;border:0;background:transparent;font:inherit;font-size:15px;font-weight:800;color:var(--ink);padding:16px 2px;cursor:pointer;text-align:left}
+        .fsec-ico{font-size:20px;font-weight:400;line-height:1;color:var(--ink)}
+        .fsec-body{padding:0 2px 16px}
+        .sc-row{display:flex;align-items:center;justify-content:space-between}
+        .sc-pick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;font:inherit;font-size:14px;color:var(--ink-2);padding:8px 0;cursor:pointer;text-align:left}
+        .sc-pick:hover{color:var(--ink)}
+        .sc-radio{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid #b9bfca;background:#fff;display:inline-block}
+        .sc-row.on .sc-radio{border:5px solid var(--ink)}
+        .sc-row.on .sc-pick{color:var(--ink);font-weight:800}
+        .sc-label{flex:1;min-width:0}
+        .sc-count{font-size:12px;color:var(--muted)}
+        .sc-row.sub{padding-left:26px}
+        .sc-row.sub .sc-pick{font-size:13px}
+        .sc-exp{flex:none;width:28px;height:28px;border:0;background:transparent;font-size:20px;line-height:1;color:var(--ink);cursor:pointer}
+        .sc-list{display:grid}
         @media(min-width:901px){
           .menu-side>.menu-nav{display:none}
+          .cbar{display:none!important}
+          .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:18px 0 6px;font-size:13px;color:var(--muted)}
+          .crumb-item{display:inline-flex;align-items:center;gap:6px}
+          .crumb-item button{border:0;background:transparent;font:inherit;color:var(--muted);cursor:pointer;padding:0}
+          .crumb-item button:hover{color:var(--ink);text-decoration:underline}
+          .crumb-cur{color:var(--ink);font-weight:700}
+          .side-title{display:block;font-size:20px;font-weight:800;color:var(--ink);padding:4px 2px 10px;border-bottom:1px solid var(--line)}
+          .menu-side .side-filters{display:block;background:transparent;border:0;box-shadow:none;padding:0;gap:0}
+          .menu-side .side-filters .reset-btn{margin-top:16px}
           .cbar-tabs{display:none}
           .cbar:not(:has(.cbar-cats)){display:none}
           .cbar-arrow{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;background:transparent;font-size:22px;line-height:1;color:var(--ink);cursor:pointer}
@@ -2001,6 +2075,32 @@ export default function App() {
           <img src="/saleradar-logo.png" alt="SaleRadar" style={{ display: "block", height: 44, width: "auto" }} />
         </a>
 
+        <form
+          className="nav-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSearch(navSearch.trim());
+            setSelectedBrand("All");
+            setPage("deals");
+            window.scrollTo({ top: 0 });
+          }}
+        >
+          <input
+            type="search"
+            value={navSearch}
+            onChange={(event) => setNavSearch(event.target.value)}
+            placeholder="Search shirts, kurta, brand…"
+            aria-label="Search sale products"
+          />
+          <button type="submit" aria-label="Search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+          </button>
+        </form>
+
         <nav className="nav-links" aria-label="Main navigation">
           <button
             className={`nav-btn ${page === "home" ? "active" : ""}`}
@@ -2037,6 +2137,7 @@ export default function App() {
             onClick={openWishlist}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></svg>
+            <span className="nav-wish-t">Saved</span>
             {wishlist.length > 0 && <span className="nav-wish-n">{wishlist.length}</span>}
           </button>
         </div>
@@ -2086,6 +2187,11 @@ export default function App() {
         <NavCategories
           tree={menuTree}
           active={page === "deals" ? gender : null}
+          page={page}
+          onGo={(target) => {
+            setPage(target);
+            window.scrollTo({ top: 0 });
+          }}
           onSelect={(nextGender, nextCategory, nextType) => {
             setGender(nextGender);
             setCategory(nextCategory);
@@ -2296,6 +2402,19 @@ export default function App() {
               </div>
             </div>
 
+            <Crumbs
+              tree={menuTree}
+              gender={gender}
+              category={category}
+              rtwType={rtwType}
+              onSelect={(nextGender, nextCategory, nextType) => {
+                setGender(nextGender);
+                setCategory(nextCategory);
+                setRtwType(nextType);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+
             <CategoryBar
               tree={menuTree}
               gender={gender}
@@ -2311,9 +2430,9 @@ export default function App() {
 
             <div className="deals-layout">
               <aside className="menu-side">
-                <MenuTree
+                <div className="side-title">Filter</div>
+                <SidebarCategory
                   tree={menuTree}
-                  resultCount={displayedTotal}
                   gender={gender}
                   category={category}
                   rtwType={rtwType}
@@ -2324,12 +2443,15 @@ export default function App() {
                   }}
                 />
                 <div className="side-filters">
+            <FilterSection title="Brand">
             <BrandChips
               brands={productBrands.filter((item) => item !== "All")}
               value={selectedBrand}
               onChange={setSelectedBrand}
             />
+            </FilterSection>
 
+            <FilterSection title="Size">
             <BrandChips
               brands={sizeChipsFor(gender, category)}
               value={selectedSizes}
@@ -2338,7 +2460,9 @@ export default function App() {
               label={isShoeCategory(category) ? "Filter by shoe size (EU)" : "Filter by size"}
               limit={40}
             />
+            </FilterSection>
 
+            <FilterSection title="Price">
             <div className="price-filters">
               <label>
                 Minimum price (PKR)
@@ -2362,6 +2486,7 @@ export default function App() {
                 />
               </label>
             </div>
+            </FilterSection>
 
             <button className="reset-btn" onClick={resetFilters}>
               Reset all filters
