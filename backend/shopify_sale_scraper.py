@@ -1502,5 +1502,154 @@ _NS_HANDLERS["sana safinaz"] = _ns_sana
 _NS_HANDLERS["beechtree"] = _ns_beechtree
 
 
+# ==========================================
+# MANUAL OVERRIDES (Saad ke rules: jo products "category samajh nahi aayi" mein aate the)
+# ==========================================
+# Fallback rules: sirf tab lagte hain jab purana classify kuch na de.
+# "force" wale rules hamesha lagte hain (nail polish, Bonanza perfume gender).
+_MANUAL_CTX = {"handle": ""}
+_MO_KIDS_TITLE = re.compile(r"^(girls?|boys?|kids?|baby|infant|toddler)\b", re.I)
+
+
+def manual_override(brand, title, product_type="", tags="", handle=""):
+    """{'category', 'gender', ['rtw_type'], ['force'], ['quiet']} ya {'drop': True} ya None."""
+    b = str(brand or "").strip().lower()
+    t = str(title or "").strip().lower()
+    ptype = str(product_type or "").strip().lower()
+    low = " ".join(
+        [t, ptype, _tags_string(tags).lower(), str(handle or "").lower().replace("-", " ")]
+    )
+
+    # Breakout nail polish: hamesha Women > Accessories (beauty tag se drop nahi hona chahiye)
+    if b == "breakout" and (ptype == "nail polish" or re.search(r"\bnail ?polish\b|\blacquer\b", low)):
+        return {"category": "Accessories", "gender": "Women", "force": True}
+
+    if b == "gul ahmed" and re.search(r"\bco[- ]?ords?\b", low):
+        return {"category": "Ready To Wear", "rtw_type": "Co-ords & Sets", "gender": "Women"}
+
+    if b == "generation" and re.search(r"\bpotlis?\b", low):
+        return {"category": "Bags", "gender": "Women"}
+
+    if b == "limelight" and re.search(r"\b(slides?|slippers?|sandals?|flip ?flops?|footwear|shoes?)\b", low):
+        return {"category": "Footwear", "gender": "Women"}
+
+    if b == "j." and re.match(r"^jt[a-z]*-", t):
+        return {"category": "Unstitched", "gender": "Men"}
+
+    if b == "sowears" and re.search(
+        r"\bcuff ?links?\b|\bbrooch(es)?\b|\blapel\b|\btie ?(pin|clip|bar)s?\b|\bpocket squares?\b", low
+    ):
+        return {"category": "Accessories", "gender": "Women"}
+
+    if b == "bonanza satrangi" and re.search(r"\btwo of a kind\b", low):
+        return {"category": "Fragrances", "gender": "Unisex", "force": True, "quiet": True}
+
+    if b == "edenrobe" and re.search(r"\bhigh ?neck\b", low):
+        return {"category": "Sweaters", "gender": "Men"}
+
+    if b == "alkaram" and re.search(r"\bdupatta\b", t) and ptype == "stitched":
+        return {"drop": True}
+
+    if b == "breakout":
+        kids = bool(_MO_KIDS_TITLE.match(t))
+        if ptype == "glasses" or re.search(r"\bglasses\b", t):
+            return {"category": "Accessories", "gender": "Kids" if kids else "Women"}
+        if kids:
+            if re.search(r"\b(playsuit|romper|dress|frock|jumpsuit)\b", t):
+                return {"category": "Dresses", "gender": "Kids"}
+            if re.search(r"\bhood(ie|ed|y)?\b", t):
+                return {"category": "Hoodies", "gender": "Kids"}
+            if re.search(r"\bmock ?neck\b|\bzipper\b|\bzip\b", t):
+                return {"category": "Sweatshirts", "gender": "Kids"}
+            if re.search(r"\bhigh ?neck\b|\bturtle ?neck\b", t):
+                return {"category": "Sweaters", "gender": "Kids"}
+            if ptype == "upper":
+                return {"category": "Sweatshirts", "gender": "Kids"}
+    return None
+
+
+_classify_before_manual = classify
+
+
+def classify(title, product_type="", tags="", brand=""):
+    rule = manual_override(brand, title, product_type, tags, _MANUAL_CTX["handle"])
+    if rule:
+        if rule.get("drop"):
+            return None
+        base = _classify_before_manual(title, product_type, tags, brand)
+        return rule["category"] if (base is None or rule.get("force")) else base
+    return _classify_before_manual(title, product_type, tags, brand)
+
+
+_is_intentional_drop_before_manual = _is_intentional_drop
+
+
+def _is_intentional_drop(title, product_type="", tags=""):
+    # nail polish (beauty tag ke bawajood) rakhna hai
+    if re.search(r"\bnail ?polish\b|\blacquer\b", f"{title} {product_type}", re.I):
+        return False
+    return _is_intentional_drop_before_manual(title, product_type, tags)
+
+
+_normalize_before_manual = normalize_product
+
+
+def normalize_product(product, brand, config, collection=""):
+    title = product.get("title") or ""
+    ptype = product.get("product_type") or ""
+    tags = tag_text(product)
+    handle = product.get("handle") or ""
+    rule = manual_override(brand, title, ptype, tags, handle)
+    if rule and rule.get("drop"):
+        return None
+    _MANUAL_CTX["handle"] = handle
+    try:
+        item = _normalize_before_manual(product, brand, config, collection)
+        base_none = bool(rule) and _classify_before_manual(title, ptype, tags, brand) is None
+    finally:
+        _MANUAL_CTX["handle"] = ""
+    if not item or not rule or not (rule.get("force") or base_none):
+        return item
+    item["category"] = rule["category"]
+    if rule.get("gender"):
+        item["gender"] = rule["gender"]
+    if rule.get("rtw_type"):
+        item["rtw_type"] = rule["rtw_type"]
+    if rule.get("quiet") and _ALERTS.get(brand):
+        url = str(item.get("product_url") or "")
+        _ALERTS[brand] = [a for a in _ALERTS[brand] if not (isinstance(a, str) and url and url in a)]
+    return item
+
+
+_note_unclassified_before_manual = _note_unclassified
+
+
+def _note_unclassified(brand, product, config):
+    title = product.get("title") or ""
+    ptype = product.get("product_type") or ""
+    rule = manual_override(brand, title, ptype, tag_text(product), product.get("handle") or "")
+    if rule and rule.get("drop"):
+        return None
+    _MANUAL_CTX["handle"] = product.get("handle") or ""
+    try:
+        return _note_unclassified_before_manual(brand, product, config)
+    finally:
+        _MANUAL_CTX["handle"] = ""
+
+
+# Beechtree scarf -> Women > Modest Wear (Hijab)
+_ns_beechtree_before_manual = _NS_HANDLERS["beechtree"]
+
+
+def _ns_beechtree_manual(product, low, ptype, tags, body):
+    result = _ns_beechtree_before_manual(product, low, ptype, tags, body)
+    if result is None and (re.search(r"\b(scarf|scarves|hijab)\b", low) or "scarves" in str(ptype).lower()):
+        return {"category": "Modest Wear", "gender": "Women"}
+    return result
+
+
+_NS_HANDLERS["beechtree"] = _ns_beechtree_manual
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -171,7 +171,7 @@ def test_new_brand_fragrance_uses_description_and_unknown_becomes_unisex_with_al
     assert men["category"] == "Fragrances" and men["gender"] == "Men"
 
     sss._page_lookups["count"] = sss.MAX_PAGE_LOOKUPS  # product page par jaana band
-    unknown = run("Bonanza Satrangi", title="Two of a Kind Deal", product_type="Fragrance", body="<p>deal</p>")
+    unknown = run("Bonanza Satrangi", title="Mystery Scent Gift Box", product_type="Fragrance", body="<p>deal</p>")
     assert unknown["gender"] == "Unisex"
     sss._flush_alerts("Bonanza Satrangi")
     assert "[ALERT] Bonanza Satrangi: perfume ka gender nahi mila" in capsys.readouterr().out
