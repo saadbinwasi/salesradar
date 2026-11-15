@@ -1138,6 +1138,8 @@ export default function App() {
   const [wishSort, setWishSort] = useState("discount-desc");
   const [listTotal, setListTotal] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
+  const [browseOpen, setBrowseOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [listLoadingMore, setListLoadingMore] = useState(false);
   const [listError, setListError] = useState("");
@@ -1409,6 +1411,32 @@ export default function App() {
     setWishLoading(true);
     setPage("wishlist");
     window.scrollTo({ top: 0 });
+  }
+
+  function mobileActiveChips() {
+    const chips = [];
+    const brands = selectedBrand === "All" ? [] : String(selectedBrand).split(",").filter(Boolean);
+    const sizes = selectedSizes === "All" ? [] : String(selectedSizes).split(",").filter(Boolean);
+    brands.forEach((name) =>
+      chips.push({ key: `b:${name}`, label: name, remove: () => {
+        const next = brands.filter((b) => b !== name);
+        setSelectedBrand(next.length ? next.join(",") : "All");
+      } }),
+    );
+    sizes.forEach((name) =>
+      chips.push({ key: `s:${name}`, label: name, remove: () => {
+        const next = sizes.filter((x) => x !== name);
+        setSelectedSizes(next.length ? next.join(",") : "All");
+      } }),
+    );
+    if (minPrice !== "" || maxPrice !== "") {
+      chips.push({
+        key: "price",
+        label: `Rs ${minPrice || 0} – ${maxPrice || "∞"}`,
+        remove: () => { setMinPrice(""); setMaxPrice(""); },
+      });
+    }
+    return chips;
   }
 
   function resetFilters() {
@@ -1687,7 +1715,21 @@ export default function App() {
         .side-filters .price-filters{margin:0}
         .side-filters .reset-btn{width:100%}
         .side-filters.mobile-filters{display:none}
-        @media(max-width:900px){.side-filters.mobile-filters{display:grid;margin:0 0 14px}}
+        .mbar{display:none}
+        @media(max-width:900px){
+          .side-filters.mobile-filters.open{display:grid;margin:0 0 14px}
+          .mbar{display:block;margin:0 0 12px}
+          .mbar-crumb{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+          .mbar-path{flex:1;min-width:0;font-size:15px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+          .mbar-path span{color:var(--muted);font-weight:500}
+          .mbar-change{flex:none;border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:9px 15px;cursor:pointer}
+          .mbar-row{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+          .mbar-row::-webkit-scrollbar{display:none}
+          .mbar-btn,.mbar-chip{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:999px;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;cursor:pointer}
+          .mbar-btn{border:1.5px solid var(--ink);background:#fff;color:var(--ink)}
+          .mbar-btn.on{background:var(--ink);color:#fff}
+          .mbar-chip{border:1px solid var(--accent);background:var(--accent);color:#fff}
+        }
         @media (min-width:1100px){.deals-layout .menu-side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto}}
         .deals-main{min-width:0}
         .deals-main .toolbar{grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr);margin-top:0}
@@ -2265,7 +2307,62 @@ export default function App() {
 
             </div>
 
-            <div className="side-filters mobile-filters">
+            <div className="mbar">
+              <div className="mbar-crumb">
+                <div className="mbar-path">
+                  {(() => {
+                    const parts = [gender, category, rtwType].filter((x) => x && x !== "All");
+                    if (!parts.length) return "All products";
+                    return parts.map((part, i) => (
+                      <span key={i} style={i === parts.length - 1 ? { color: "inherit", fontWeight: 800 } : undefined}>
+                        {i > 0 ? " › " : ""}{part}
+                      </span>
+                    ));
+                  })()}
+                </div>
+                <button type="button" className="mbar-change" onClick={() => setBrowseOpen(true)}>
+                  Change ▾
+                </button>
+              </div>
+              <div className="mbar-row">
+                <button
+                  type="button"
+                  className={`mbar-btn ${filtersOpen ? "on" : ""}`}
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen((open) => !open)}
+                >
+                  ⚙ Filters{mobileActiveChips().length ? ` · ${mobileActiveChips().length}` : ""}
+                </button>
+                {mobileActiveChips().map((chip) => (
+                  <button key={chip.key} type="button" className="mbar-chip" onClick={chip.remove} aria-label={`Remove ${chip.label}`}>
+                    {chip.label} ✕
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {browseOpen && (
+              <MobileNav
+                tree={menuTree}
+                onClose={() => setBrowseOpen(false)}
+                onGo={(target) => {
+                  setPage(target);
+                  setBrowseOpen(false);
+                }}
+                onSelect={(nextGender, nextCategory, nextType) => {
+                  setGender(nextGender);
+                  setCategory(nextCategory);
+                  setRtwType(nextType);
+                  setSelectedBrand("All");
+                  setSelectedSizes("All");
+                  setBrowseOpen(false);
+                  setFiltersOpen(false);
+                  window.scrollTo({ top: 0 });
+                }}
+              />
+            )}
+
+            <div className={`side-filters mobile-filters${filtersOpen ? " open" : ""}`}>
             <BrandChips
               brands={productBrands.filter((item) => item !== "All")}
               value={selectedBrand}
