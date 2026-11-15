@@ -678,6 +678,23 @@ function RecentlyAdded({ brands, onPick }) {
 
 import SplashLoader from "./components/SplashLoader/SplashLoader";
 
+const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Other"];
+const SHOE_SIZES_KIDS = Array.from({ length: 12 }, (_, i) => `EU ${24 + i}`);
+const SHOE_SIZES_ADULT = Array.from({ length: 12 }, (_, i) => `EU ${35 + i}`);
+const SHOE_SIZES_ALL = Array.from({ length: 23 }, (_, i) => `EU ${24 + i}`);
+
+function isShoeCategory(category) {
+  return /shoe|footwear|sandal|slide|boot|sneaker|pump|heel|wedge|stiletto|slingback|lace/i.test(String(category || ""));
+}
+
+function sizeChipsFor(gender, category) {
+  if (!isShoeCategory(category)) return CLOTHING_SIZES;
+  const g = String(gender || "").toLowerCase();
+  if (g === "kids") return SHOE_SIZES_KIDS;
+  if (g === "men" || g === "women") return SHOE_SIZES_ADULT;
+  return SHOE_SIZES_ALL;
+}
+
 export default function App() {
   const [page, setPage] = useState("home");
   const [isAdminRoute, setIsAdminRoute] = useState(
@@ -867,6 +884,10 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [gender, setGender] = useState("All");
   const [category, setCategory] = useState("All");
+  const _shoeMode = isShoeCategory(category);
+  useEffect(() => {
+    setSelectedSizes("All");
+  }, [_shoeMode]);
   const [rtwType, setRtwType] = useState("All");
   const rtwActive = ["ready to wear", "bags", "modest wear"].includes(String(category).toLowerCase());
   const rtwTypeParam = rtwActive ? rtwType : "All";
@@ -2195,12 +2216,12 @@ export default function App() {
             />
 
             <BrandChips
-              brands={["XS", "S", "M", "L", "XL", "XXL", "Other"]}
+              brands={sizeChipsFor(gender, category)}
               value={selectedSizes}
               onChange={setSelectedSizes}
               allLabel="All sizes"
-              label="Filter by size"
-              limit={7}
+              label={isShoeCategory(category) ? "Filter by shoe size (EU)" : "Filter by size"}
+              limit={40}
             />
 
             <div className="price-filters">
@@ -2252,12 +2273,12 @@ export default function App() {
             />
 
             <BrandChips
-              brands={["XS", "S", "M", "L", "XL", "XXL", "Other"]}
+              brands={sizeChipsFor(gender, category)}
               value={selectedSizes}
               onChange={setSelectedSizes}
               allLabel="All sizes"
-              label="Filter by size"
-              limit={7}
+              label={isShoeCategory(category) ? "Filter by shoe size (EU)" : "Filter by size"}
+              limit={40}
             />
 
             <div className="price-filters">

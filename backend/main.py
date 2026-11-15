@@ -12,12 +12,12 @@ from fastapi.middleware.cors import CORSMiddleware
 try:
     from .category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from .category_tree import build_category_tree
-    from .size_utils import derive_sizes, filter_sizes, canonical_sizes
+    from .size_utils import derive_sizes, filter_sizes, canonical_sizes, shoe_size
     from .menu_tree import MENU_GROUP_MEMBERS, build_menu_tree
 except ImportError:
     from category_rules import RULE_GROUPS, apply_category_rules, rtw_type_of
     from category_tree import build_category_tree
-    from size_utils import derive_sizes, filter_sizes, canonical_sizes
+    from size_utils import derive_sizes, filter_sizes, canonical_sizes, shoe_size
     from menu_tree import MENU_GROUP_MEMBERS, build_menu_tree
 
 try:  # backend.main ke naam se import ho (tests) ya seedha main (uvicorn)
@@ -1268,7 +1268,11 @@ def get_sale_products(
     if size:
         wanted_sizes = set()
         for part in size.split(","):
-            wanted_sizes.update(canonical_sizes(part))
+            _shoe = shoe_size(part)
+            if _shoe:
+                wanted_sizes.add(_shoe)
+            else:
+                wanted_sizes.update(canonical_sizes(part))
         if wanted_sizes:
             products = [
                 product for product in products

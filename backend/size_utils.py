@@ -77,10 +77,60 @@ def derive_sizes(product):
     return found
 
 
+_SHOE = re.compile(r"^(?:eu\s*)?(\d{2})(\.5)?$", re.I)
+
+
+def shoe_size(label):
+    """Jootay ka size ("40", "40.5"): 24 se 50 ke darmiyan ka number, warna None."""
+    match = _SHOE.match(str(label or "").strip())
+    if match and 24 <= int(match.group(1)) <= 50:
+        return match.group(1) + (match.group(2) or "")
+    return None
+
+
 def filter_sizes(product):
     """Product ke available sizes ka canonical set (size filter ke liye)."""
     result = set()
     for item in derive_sizes(product):
         if isinstance(item, dict) and item.get("available"):
             result.update(canonical_sizes(item.get("size")))
+            shoe = shoe_size(item.get("size"))
+            if shoe:
+                result.add(shoe)
     return result
+
+
+# ---------- UK -> EU (Women ke jootay) ----------
+# Kuch brands (jaise J. ka khussa) UK sizes 5-11 dete hain. Site par sab EU mein dikhta hai.
+UK_TO_EU = {str(n): str(n + 33) for n in range(3, 13)}  # 5 -> 38 ... 11 -> 44
+_SHOE_CATEGORY = re.compile(
+    r"shoe|footwear|sandal|slide|boot|sneaker|pump|heel|wedge|stiletto|slingback|lace", re.I
+)
+_UK_LABEL = re.compile(r"^(?:uk\s*)?(\d{1,2})$", re.I)
+
+_derive_sizes_before_uk = derive_sizes
+
+
+def _uk_to_eu(product, sizes):
+    if not isinstance(sizes, list) or not sizes:
+        return sizes
+    if str(product.get("gender") or "").strip().lower() != "women":
+        return sizes
+    if not _SHOE_CATEGORY.search(str(product.get("category") or "")):
+        return sizes
+    labels = []
+    for item in sizes:
+        label = item.get("size") if isinstance(item, dict) else item
+        match = _UK_LABEL.match(str(label or "").strip())
+        if not match or match.group(1) not in UK_TO_EU:
+            return sizes  # koi bhi size UK jaisa nahi (jaise 38) -> kuch mat badlo
+        labels.append(match.group(1))
+    converted = []
+    for item, uk in zip(sizes, labels):
+        eu = UK_TO_EU[uk]
+        converted.append({**item, "size": eu} if isinstance(item, dict) else eu)
+    return converted
+
+
+def derive_sizes(product):
+    return _uk_to_eu(product, _derive_sizes_before_uk(product))
