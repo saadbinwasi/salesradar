@@ -5,8 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
-MAX_UNKNOWN_RATIO = 0.2
-
 
 def check(product):
     """("live", updated) / ("dead", None) / ("unknown", None)"""
@@ -56,14 +54,14 @@ def merge_verified(old_raw, new_path):
         return False
     seen = {p.get("product_url") for p in new_list}
     missing = [p for p in old_list if p.get("product_url") not in seen]
+    if any("/products/" not in str(p.get("product_url")) for p in missing):
+        return False
     with ThreadPoolExecutor(max_workers=5) as pool:
         results = list(pool.map(check, missing))
     unknown = sum(1 for state, _ in results if state == "unknown")
     live = [p for state, p in results if state == "live"]
     print(f"[verify] {new_path.name}: {len(missing)} gayab, {len(live)} live, "
           f"{len(missing) - len(live) - unknown} sold out/hate, {unknown} check nahi huay", flush=True)
-    if unknown > len(missing) * MAX_UNKNOWN_RATIO:
-        return False
     new_list.extend(live)
     new_path.write_text(json.dumps(new, ensure_ascii=False), encoding="utf-8")
     return True
