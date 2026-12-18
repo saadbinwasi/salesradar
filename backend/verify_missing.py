@@ -37,12 +37,11 @@ def check_page(product, url):
                 if not in_stock:
                     return "dead", None
                 soup = BeautifulSoup(r.text, "html.parser")
-                box = (soup.select_one(".name-and-price .price") if khaadi else
-                       soup.select_one(".product-detail .prices") or soup.select_one(".prices"))
+                box = soup.select_one(".product-detail .prices") or soup.select_one(".prices")
                 if box is None:
                     return "unknown", None
-                original = get_price(box.select_one(".strike-through" if khaadi else ".strike-through .value"))
-                price = get_price(box.select_one(".sales" if khaadi else ".sales .value"))
+                original = get_price(box.select_one(".strike-through .value"))
+                price = get_price(box.select_one(".sales .value"))
                 if not original or not price or original <= price:
                     return "dead", None
                 return "live", {**product, "sizes": sizes, "price": price, "original_price": original,
@@ -101,6 +100,8 @@ def merge_verified(old_raw, new_path):
         return False
     seen = {p.get("product_url") for p in new_list}
     missing = [p for p in old_list if p.get("product_url") not in seen]
+    if any(x in str(m.get("product_url")) for m in missing for x in ("khaadi",)):
+        return False  # in ka checker abhi bharose ke qabil nahi
     with ThreadPoolExecutor(max_workers=5) as pool:
         results = list(pool.map(check, missing))
     unknown = sum(1 for state, _ in results if state == "unknown")
