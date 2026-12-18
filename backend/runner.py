@@ -613,7 +613,7 @@ def step_script(step_id, label, script, outputs):
                 and not migrating
                 and not sale_ended
                 and old_count >= MIN_OLD_FOR_CHECK
-                and (new_count is None or new_count < old_count * MIN_KEEP_RATIO)
+                and new_count is None  # file bani hi nahi: tab purana data; sirf drop par nahi
             ):
                 if backups[name] is not None:
                     (BASE_DIR / name).write_bytes(keep_in_stock_only(backups[name]))
