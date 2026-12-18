@@ -6,57 +6,11 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 
 
-def check_page(product, url):
-    """Sapphire / Khaadi: product page par stock aur sale price dono dekho."""
-    from bs4 import BeautifulSoup
-    from khaadi_scraper import get_price, proxy_kwargs
-    import khaadi_sizes
-    import sapphire_sizes
-
-    khaadi = "khaadi.com" in url
-    if not khaadi and "sapphire" not in url:
-        return "unknown", None
-    for attempt in range(3):
-        try:
-            r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"},
-                             **(proxy_kwargs() if khaadi else {}))
-            if r.status_code in (404, 410):
-                return "dead", None
-            if r.status_code == 200:
-                if khaadi and "pk.khaadi.com" not in r.url:
-                    return "unknown", None
-                if khaadi:
-                    sizes = khaadi_sizes.parse_sizes(r.text, khaadi_sizes.product_id_from_url(url))
-                    if sizes is None:
-                        return "unknown", None
-                    in_stock = any(s["available"] for s in sizes)
-                else:
-                    sizes = sapphire_sizes.parse_sizes(r.text)
-                    in_stock = (any(s["available"] for s in sizes) if sizes
-                                else sapphire_sizes.page_in_stock(r.text))
-                if not in_stock:
-                    return "dead", None
-                soup = BeautifulSoup(r.text, "html.parser")
-                box = soup.select_one(".product-detail .prices") or soup.select_one(".prices")
-                if box is None:
-                    return "unknown", None
-                original = get_price(box.select_one(".strike-through .value"))
-                price = get_price(box.select_one(".sales .value"))
-                if not original or not price or original <= price:
-                    return "dead", None
-                return "live", {**product, "sizes": sizes, "price": price, "original_price": original,
-                                "discount_percentage": round((original - price) / original * 100, 2)}
-        except requests.RequestException:
-            pass
-        time.sleep(3 * (attempt + 1))
-    return "unknown", None
-
-
 def check(product):
     """("live", updated) / ("dead", None) / ("unknown", None)"""
     url = str(product.get("product_url") or "").split("?")[0].rstrip("/")
-    if "sapphire" in url or "/products/" not in url:
-        return check_page(product, url)
+    if "/products/" not in url:
+        return "unknown", None
     for attempt in range(3):
         try:
             r = requests.get(url + ".js", timeout=15, headers={"User-Agent": "Mozilla/5.0"})
@@ -100,8 +54,8 @@ def merge_verified(old_raw, new_path):
         return False
     seen = {p.get("product_url") for p in new_list}
     missing = [p for p in old_list if p.get("product_url") not in seen]
-    if any(x in str(m.get("product_url")) for m in missing for x in ("sapphire", "khaadi")):
-        return False  # in ka checker abhi bharose ke qabil nahi
+    if any("/products/" not in str(p.get("product_url")) for p in missing):
+        return False
     with ThreadPoolExecutor(max_workers=5) as pool:
         results = list(pool.map(check, missing))
     unknown = sum(1 for state, _ in results if state == "unknown")
