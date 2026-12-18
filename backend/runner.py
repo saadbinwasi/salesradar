@@ -440,7 +440,7 @@ def track_products(outputs):
             )
         # track_products sirf tab chalta hai jab scraper ka run poora "ok" raha (partial/failed nahi).
         # Is liye bada drop asli maana jata hai. Sirf khali file (0 products) par kuch remove nahi karte.
-        if not seen and not sale_ended:
+        if not seen:
             summary["skipped_files"].append(name)
             continue
         big_drop = len(active_keys) >= 10 and len(seen) < len(active_keys) * 0.5
@@ -615,12 +615,6 @@ def step_script(step_id, label, script, outputs):
                 and old_count >= MIN_OLD_FOR_CHECK
                 and (new_count is None or new_count < old_count * MIN_KEEP_RATIO)
             ):
-                from verify_missing import merge_verified
-
-                if new_count is not None and ok and backups[name] is not None \
-                        and merge_verified(backups[name], BASE_DIR / name):
-                    _SALE_ENDED_FILES.add(name)  # verify ho gaya: foran hatao
-                    continue
                 if backups[name] is not None:
                     (BASE_DIR / name).write_bytes(keep_in_stock_only(backups[name]))
                 rejected.append(f"{name}: {old_count} -> {new_count}")
@@ -645,10 +639,9 @@ def step_script(step_id, label, script, outputs):
 
     tracking = None
 
-    bad_files = [r.split(":")[0] for r in rejected]
-    if ok and not warnings and status in ("ok", "rejected_drop") and step_id != "catalog":
+    if status == "ok" and step_id != "catalog":
         try:
-            tracking = track_products([n for n in outputs if n not in bad_files])
+            tracking = track_products(outputs)
             for _d in tracking.get("big_drops", []):
                 alerts.append(_d)
             for _f in tracking.get("skipped_files", []):
@@ -661,7 +654,6 @@ def step_script(step_id, label, script, outputs):
         "label": label,
         "status": status,
         "tracking": tracking,
-        "rejected_files": bad_files,
         "duration_seconds": round(time.time() - started),
         "old_counts": old_counts,
         "products": {name: count_products(name) for name in outputs},

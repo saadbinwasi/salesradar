@@ -84,9 +84,6 @@ def _multi_brand_lines(step, products, olds):
 
     for name, new in products.items():
         old = olds.get(name)
-        if step.get("status") == "rejected_drop" and "rejected_files" in step:
-            status = "rejected_drop" if name in step["rejected_files"] else "ok"
-            icon = ICONS[status]
         if isinstance(new, int) and isinstance(old, int) and old != new:
             counts = f"{old}→{new}"
         else:
