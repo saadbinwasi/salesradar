@@ -608,13 +608,6 @@ def step_script(step_id, label, script, outputs):
                     flush=True,
                 )
 
-            from verify_missing import merge_verified
-
-            if ok and new_count is not None and backups[name] is not None \
-                    and merge_verified(backups[name], BASE_DIR / name):
-                _SALE_ENDED_FILES.add(name)  # verify ho gaya: foran hatao
-                continue
-
             if (
                 old_count
                 and not migrating
@@ -622,6 +615,12 @@ def step_script(step_id, label, script, outputs):
                 and old_count >= MIN_OLD_FOR_CHECK
                 and (new_count is None or new_count < old_count * MIN_KEEP_RATIO)
             ):
+                from verify_missing import merge_verified
+
+                if new_count is not None and ok and backups[name] is not None \
+                        and merge_verified(backups[name], BASE_DIR / name):
+                    _SALE_ENDED_FILES.add(name)  # verify ho gaya: foran hatao
+                    continue
                 if backups[name] is not None:
                     (BASE_DIR / name).write_bytes(keep_in_stock_only(backups[name]))
                 rejected.append(f"{name}: {old_count} -> {new_count}")
@@ -647,13 +646,9 @@ def step_script(step_id, label, script, outputs):
     tracking = None
 
     bad_files = [r.split(":")[0] for r in rejected]
-    if step_id != "catalog":
+    if ok and not warnings and status in ("ok", "rejected_drop") and step_id != "catalog":
         try:
-            if ok and not warnings and status in ("ok", "rejected_drop"):
-                names = [n for n in outputs if n not in bad_files]
-            else:  # adhoora run: sirf woh files jin ke products check ho chuke
-                names = [n for n in outputs if n in _SALE_ENDED_FILES]
-            tracking = track_products(names)
+            tracking = track_products([n for n in outputs if n not in bad_files])
             for _d in tracking.get("big_drops", []):
                 alerts.append(_d)
             for _f in tracking.get("skipped_files", []):
