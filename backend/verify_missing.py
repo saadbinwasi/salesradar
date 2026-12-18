@@ -100,7 +100,7 @@ def merge_verified(old_raw, new_path):
         return False
     seen = {p.get("product_url") for p in new_list}
     missing = [p for p in old_list if p.get("product_url") not in seen]
-    if any(x in str(m.get("product_url")) for m in missing for x in ("khaadi",)):
+    if any(x in str(m.get("product_url")) for m in missing for x in ("sapphire", "khaadi")):
         return False  # in ka checker abhi bharose ke qabil nahi
     with ThreadPoolExecutor(max_workers=5) as pool:
         results = list(pool.map(check, missing))
